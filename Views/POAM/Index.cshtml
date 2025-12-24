@@ -1,0 +1,280 @@
+@model List<Compliance_Tracker.Models.POAM>
+@{
+    ViewData["Title"] = "Plan of Action & Milestones";
+    var sites = ViewData["Sites"] as List<Compliance_Tracker.Models.Site> ?? new List<Compliance_Tracker.Models.Site>();
+    var searchTerm = ViewData["SearchTerm"] as string;
+    var selectedStatus = ViewData["SelectedStatus"] as string;
+    var selectedRiskLevel = ViewData["SelectedRiskLevel"] as string;
+    var selectedSiteId = ViewData["SelectedSiteId"] as int?;
+    var totalPOAMs = (int)(ViewData["TotalPOAMs"] ?? 0);
+    var openPOAMs = (int)(ViewData["OpenPOAMs"] ?? 0);
+    var overduePOAMs = (int)(ViewData["OverduePOAMs"] ?? 0);
+    var criticalPOAMs = (int)(ViewData["CriticalPOAMs"] ?? 0);
+    var highPOAMs = (int)(ViewData["HighPOAMs"] ?? 0);
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">Plan of Action & Milestones</h1>
+            <p class="text-muted-foreground">Professional ATO Package POAM Management</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "POA&M", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+        <div class="col-auto">
+            <a asp-action="Create" class="btn btn-primary">
+                @{ ViewData["Icon"] = "plus"; }
+                <partial name="_Icon" />
+                Create POAM
+            </a>
+        </div>
+    </div>
+
+    <!-- Dashboard Cards -->
+    <div class="row mb-4">
+        <div class="col-md">
+            @{
+                ViewData["Body"] = $"<p class='text-muted-foreground small mb-1'>Total POAMs</p><h3 class='mb-0'>{totalPOAMs}</h3>";
+                ViewData["Variant"] = "default";
+            }
+            <partial name="_Card" />
+        </div>
+        <div class="col-md">
+            @{
+                ViewData["Body"] = $"<p class='text-muted-foreground small mb-1'>Open/In Progress</p><h3 class='mb-0 text-info'>{openPOAMs}</h3>";
+                ViewData["Variant"] = "info";
+            }
+            <partial name="_Card" />
+        </div>
+        <div class="col-md">
+            @{
+                ViewData["Body"] = $"<p class='text-muted-foreground small mb-1'>Overdue</p><h3 class='mb-0 text-danger'>{overduePOAMs}</h3>";
+                ViewData["Variant"] = "danger";
+            }
+            <partial name="_Card" />
+        </div>
+        <div class="col-md">
+            @{
+                ViewData["Body"] = $"<p class='text-muted-foreground small mb-1'>Critical Risk</p><h3 class='mb-0 text-danger'>{criticalPOAMs}</h3>";
+                ViewData["Variant"] = "danger";
+            }
+            <partial name="_Card" />
+        </div>
+        <div class="col-md">
+            @{
+                ViewData["Body"] = $"<p class='text-muted-foreground small mb-1'>High Risk</p><h3 class='mb-0 text-warning'>{highPOAMs}</h3>";
+                ViewData["Variant"] = "warning";
+            }
+            <partial name="_Card" />
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label for="searchTerm" class="form-label">Search</label>
+                    <input type="text" class="form-control" id="searchTerm" name="searchTerm"
+                           value="@searchTerm" placeholder="POAM number, title, control, POC...">
+                </div>
+                <div class="col-md-2">
+                    <label for="status" class="form-label">Status</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="">All Statuses</option>
+                        <option value="Open" selected="@(selectedStatus == "Open")">Open</option>
+                        <option value="In Progress" selected="@(selectedStatus == "In Progress")">In Progress</option>
+                        <option value="Completed" selected="@(selectedStatus == "Completed")">Completed</option>
+                        <option value="Closed" selected="@(selectedStatus == "Closed")">Closed</option>
+                        <option value="Delayed" selected="@(selectedStatus == "Delayed")">Delayed</option>
+                        <option value="Risk Accepted" selected="@(selectedStatus == "Risk Accepted")">Risk Accepted</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="riskLevel" class="form-label">Risk Level</label>
+                    <select class="form-select" id="riskLevel" name="riskLevel">
+                        <option value="">All Risk Levels</option>
+                        <option value="Critical" selected="@(selectedRiskLevel == "Critical")">Critical</option>
+                        <option value="High" selected="@(selectedRiskLevel == "High")">High</option>
+                        <option value="Medium" selected="@(selectedRiskLevel == "Medium")">Medium</option>
+                        <option value="Low" selected="@(selectedRiskLevel == "Low")">Low</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="siteId" class="form-label">Site</label>
+                    <select class="form-select" id="siteId" name="siteId">
+                        <option value="">All Sites</option>
+                        @foreach (var site in sites)
+                        {
+                            <option value="@site.Id" selected="@(site.Id == selectedSiteId)">@site.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        @{ ViewData["Icon"] = "filter"; }
+                        <partial name="_Icon" />
+                        Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- POAMs Table -->
+    <div class="card">
+        <div class="card-header bg-card">
+            <h5 class="card-title mb-0 text-foreground">POAMs (@Model.Count)</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-muted">
+                        <tr>
+                            <th style="width: 120px;">POAM #</th>
+                            <th>Title / Control</th>
+                            <th style="width: 150px;">Site</th>
+                            <th style="width: 80px;" class="text-center">Risk</th>
+                            <th style="width: 120px;" class="text-center">Status</th>
+                            <th style="width: 100px;">Due Date</th>
+                            <th style="width: 80px;" class="text-center">Progress</th>
+                            <th style="width: 80px;" class="text-center">Tasks</th>
+                            <th style="width: 100px;" class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted-foreground">
+                                    No POAMs found. Click "Create POAM" to add your first Plan of Action & Milestones.
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var poam in Model)
+                        {
+                            var riskVariant = poam.RiskLevel switch {
+                                "Critical" => "danger",
+                                "High" => "warning",
+                                "Medium" => "info",
+                                _ => "secondary"
+                            };
+
+                            var statusVariant = poam.Status switch {
+                                "Completed" => "success",
+                                "Closed" => "secondary",
+                                "In Progress" => "info",
+                                "Delayed" => "warning",
+                                "Risk Accepted" => "secondary",
+                                _ => "primary"
+                            };
+
+                            var isOverdue = (poam.Status == "Open" || poam.Status == "In Progress") &&
+                                           poam.ScheduledCompletionDate.HasValue &&
+                                           poam.ScheduledCompletionDate < DateTime.Today;
+
+                            var totalTasks = poam.Milestones.Count;
+                            var completedTasks = poam.Milestones.Count(m => m.Status == "Completed");
+
+                            <tr class="@(isOverdue ? "table-danger" : "")">
+                                <td>
+                                    <strong class="text-primary">@poam.POAMNumber</strong>
+                                </td>
+                                <td>
+                                    <strong>@poam.Title</strong>
+                                    <br/>
+                                    <div class="d-flex gap-1 align-items-center mt-1">
+                                        <small class="text-muted-foreground">
+                                            <code>@poam.ControlId</code>
+                                        </small>
+                                        @if (poam.AssignedToUser != null)
+                                        {
+                                            <span class="badge bg-success" style="font-size: 0.7rem;" title="Assigned to user">
+                                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width: 10px; height: 10px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                                @poam.AssignedToUser.FirstName @poam.AssignedToUser.LastName
+                                            </span>
+                                        }
+                                        else if (poam.AssignedToTeam != null)
+                                        {
+                                            <span class="badge bg-info" style="font-size: 0.7rem;" title="Assigned to team">
+                                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width: 10px; height: 10px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                                @poam.AssignedToTeam.Name
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>@poam.Site?.Name</td>
+                                <td class="text-center">
+                                    @{
+                                        ViewData["Text"] = poam.RiskLevel;
+                                        ViewData["Variant"] = riskVariant;
+                                    }
+                                    <partial name="_Badge" />
+                                </td>
+                                <td class="text-center">
+                                    @{
+                                        ViewData["Text"] = poam.Status;
+                                        ViewData["Variant"] = statusVariant;
+                                    }
+                                    <partial name="_Badge" />
+                                    @if (isOverdue)
+                                    {
+                                        <br/><small class="text-danger fw-bold">OVERDUE</small>
+                                    }
+                                </td>
+                                <td>
+                                    @if (poam.ScheduledCompletionDate.HasValue)
+                                    {
+                                        <small>@poam.ScheduledCompletionDate.Value.ToString("MM/dd/yyyy")</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted-foreground">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @{
+                                        ViewData["Value"] = poam.PercentComplete.ToString();
+                                        ViewData["Variant"] = poam.PercentComplete == 100 ? "success" : "primary";
+                                        ViewData["Height"] = "20px";
+                                        ViewData["ShowPercentage"] = "True";
+                                    }
+                                    <partial name="_ProgressBar" />
+                                </td>
+                                <td class="text-center">
+                                    @if (totalTasks > 0)
+                                    {
+                                        ViewData["Text"] = $"{completedTasks}/{totalTasks}";
+                                        ViewData["Variant"] = completedTasks == totalTasks ? "success" : "secondary";
+                                        <partial name="_Badge" />
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted-foreground">0</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="Details" asp-route-id="@poam.Id" class="btn btn-sm btn-outline-primary" title="View Details">
+                                        <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@poam.Id" class="btn btn-sm btn-outline-secondary" title="Edit">
+                                        <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                                        </svg>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

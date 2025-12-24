@@ -1,0 +1,146 @@
+@*
+    Software Baseline Table Component
+    Displays software baseline data with dark/light mode support
+    Usage: <partial name="_SoftwareBaselineTable" model="softwareBaselines" />
+*@
+@model IEnumerable<Compliance_Tracker.Models.SoftwareBaseline>
+
+@if (Model != null && Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table-themed table-hover table-sm">
+            <thead>
+                <tr>
+                    <th>Software Name</th>
+                    <th>Version</th>
+                    <th>Vendor</th>
+                    <th>Category</th>
+                    <th>License</th>
+                    <th>Security</th>
+                    <th>Compliance</th>
+                    <th>Approved</th>
+                    <th>Linked Assets</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var baseline in Model.OrderBy(b => b.Name))
+                {
+                    <tr>
+                        <td>
+                            <div class="d-flex flex-column">
+                                <strong>@baseline.Name</strong>
+                                @if (!string.IsNullOrEmpty(baseline.Description))
+                                {
+                                    <small class="text-muted-foreground">@(baseline.Description.Length > 50 ? baseline.Description.Substring(0, 50) + "..." : baseline.Description)</small>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-column">
+                                <span>@baseline.Version</span>
+                                @if (!string.IsNullOrEmpty(baseline.BuildNumber))
+                                {
+                                    <small class="text-muted-foreground">Build @baseline.BuildNumber</small>
+                                }
+                            </div>
+                        </td>
+                        <td>@baseline.Vendor</td>
+                        <td><span class="badge bg-primary">@baseline.Category</span></td>
+                        <td>
+                            <div class="d-flex flex-column">
+                                <span class="badge bg-secondary">@baseline.LicenseType</span>
+                                @if (baseline.LicenseExpiration.HasValue)
+                                {
+                                    var daysUntilExpiration = (baseline.LicenseExpiration.Value - DateTime.UtcNow).Days;
+                                    var expirationClass = daysUntilExpiration <= 30 ? "text-danger" : daysUntilExpiration <= 90 ? "text-warning" : "text-muted-foreground";
+                                    <small class="@expirationClass">Exp: @baseline.LicenseExpiration.Value.ToString("MM/dd/yyyy")</small>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            @{
+                                var securityBadge = baseline.SecurityStatus switch
+                                {
+                                    SecurityStatus.Secure => "bg-success",
+                                    SecurityStatus.Vulnerable => "bg-warning",
+                                    SecurityStatus.CriticalVulnerabilities => "bg-danger",
+                                    SecurityStatus.Patched => "bg-success",
+                                    SecurityStatus.EndOfLife => "bg-danger",
+                                    SecurityStatus.UnderInvestigation => "bg-warning",
+                                    _ => "bg-secondary"
+                                };
+                            }
+                            <div class="d-flex flex-column">
+                                <span class="badge @securityBadge">@baseline.SecurityStatus</span>
+                                @if (baseline.HasKnownVulnerabilities)
+                                {
+                                    <small class="text-danger">
+                                        @{ ViewData["Icon"] = "alert-triangle"; ViewData["IconClass"] = "icon icon-sm"; }
+                                        <partial name="_Icon" />
+                                        Vulnerabilities
+                                    </small>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            @{
+                                var complianceBadge = baseline.ComplianceStatus switch
+                                {
+                                    ComplianceStatus.Compliant => "bg-success",
+                                    ComplianceStatus.NonCompliant => "bg-danger",
+                                    ComplianceStatus.ConditionallyCompliant => "bg-warning",
+                                    ComplianceStatus.UnderReview => "bg-info",
+                                    ComplianceStatus.Exempted => "bg-secondary",
+                                    ComplianceStatus.NotApplicable => "bg-secondary",
+                                    _ => "bg-secondary"
+                                };
+                            }
+                            <span class="badge @complianceBadge">@baseline.ComplianceStatus</span>
+                        </td>
+                        <td>
+                            @if (baseline.IsApproved)
+                            {
+                                <span class="badge bg-success" title="Approved on @baseline.ApprovalDate?.ToLocalTime().ToString("MM/dd/yyyy")">
+                                    @{ ViewData["Icon"] = "check"; ViewData["IconClass"] = "icon icon-sm"; }
+                                    <partial name="_Icon" />
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">No</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge bg-primary rounded-pill">@baseline.AssetLinks.Count</span>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a asp-controller="SoftwareBaseline" asp-action="Details" asp-route-id="@baseline.Id" class="btn btn-sm btn-outline-primary" title="View Details">
+                                    @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-sm"; }
+                                    <partial name="_Icon" />
+                                </a>
+                                <a asp-controller="SoftwareBaseline" asp-action="LinkAssets" asp-route-id="@baseline.Id" class="btn btn-sm btn-outline-primary" title="Link Assets">
+                                    @{ ViewData["Icon"] = "link"; ViewData["IconClass"] = "icon icon-sm"; }
+                                    <partial name="_Icon" />
+                                </a>
+                                <a asp-controller="SoftwareBaseline" asp-action="Edit" asp-route-id="@baseline.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                    @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-sm"; }
+                                    <partial name="_Icon" />
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="alert alert-info mb-0">
+        @{ ViewData["Icon"] = "info"; ViewData["IconClass"] = "icon"; }
+        <partial name="_Icon" />
+        No software baselines found. Create your first baseline to get started.
+    </div>
+}

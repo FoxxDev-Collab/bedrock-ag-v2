@@ -1,0 +1,100 @@
+@model IEnumerable<Compliance_Tracker.Models.Site>
+
+@{
+    ViewData["Title"] = "Sites Management";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3">Sites Management</h1>
+        <a asp-action="Create" class="btn btn-primary">
+            @{ ViewData["Icon"] = "plus"; }
+            <partial name="_Icon" />
+            Create New Site
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        ViewData["Message"] = TempData["SuccessMessage"]!.ToString();
+        ViewData["Variant"] = "success";
+        ViewData["Dismissible"] = "True";
+        <partial name="_Alert" />
+    }
+
+    @if (Model.Any())
+    {
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>@Html.DisplayNameFor(model => model.Name)</th>
+                                <th>@Html.DisplayNameFor(model => model.Location)</th>
+                                <th>@Html.DisplayNameFor(model => model.Description)</th>
+                                <th>@Html.DisplayNameFor(model => model.CreatedDate)</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@Html.DisplayFor(modelItem => item.Name)</strong>
+                                    </td>
+                                    <td>@Html.DisplayFor(modelItem => item.Location)</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(item.Description))
+                                        {
+                                            @(item.Description.Length > 100 ? item.Description.Substring(0, 100) + "..." : item.Description)
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground">No description</span>
+                                        }
+                                    </td>
+                                    <td>@item.CreatedDate.ToLocalTime().ToString("MM/dd/yyyy")</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Details">
+                                                @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Delete">
+                                                @{ ViewData["Icon"] = "trash"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        var createButton = $"<a href=\"{Url.Action("Create")}\" class=\"btn btn-primary\"><svg class=\"icon\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"16\"/><line x1=\"8\" y1=\"12\" x2=\"16\" y2=\"12\"/></svg> Create Your First Site</a>";
+        ViewData["Title"] = "No Sites Found";
+        ViewData["Message"] = $"<p>You haven't created any sites yet. Sites represent physical or virtual locations where your assets are deployed.</p><hr><p class=\"mb-0\">{createButton}</p>";
+        ViewData["Variant"] = "info";
+        <partial name="_Alert" />
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+    </script>
+}

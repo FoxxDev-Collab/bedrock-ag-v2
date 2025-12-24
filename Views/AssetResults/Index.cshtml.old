@@ -1,0 +1,225 @@
+@model List<Compliance_Tracker.Models.AssetScan>
+
+@{
+    ViewData["Title"] = "Asset Results";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Asset STIG Scan Results</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Asset Results</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["WarningMessage"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            @Html.Raw(TempData["WarningMessage"])
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Dashboard Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6">@ViewData["TotalScans"]</div>
+                    <small class="text-muted-foreground">Total Scans</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6">@ViewData["TotalAssets"]</div>
+                    <small class="text-muted-foreground">Assets Scanned</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6">@ViewData["TotalFindings"]</div>
+                    <small class="text-muted-foreground">Total Findings</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6 text-danger">@ViewData["OpenFindings"]</div>
+                    <small class="text-muted-foreground">Open Findings</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="row">
+            <div class="col-md-8 mx-auto">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <svg class="icon" style="width: 64px; height: 64px; margin-bottom: 1rem;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        <h3>No Scan Results</h3>
+                        <p class="text-muted-foreground">
+                            No XCCDF scan results have been imported yet. Upload SCAP/SCC scan results to begin tracking asset compliance.
+                        </p>
+                        <a asp-action="Upload" class="btn btn-primary mt-3">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Import Scan Results
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Scan Results (@Model.Count)</h5>
+                        <a asp-action="Upload" class="btn btn-sm btn-primary">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Bulk Import
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <!-- Search and Filter -->
+                        <form method="get" class="mb-4">
+                            <div class="row g-3">
+                                <div class="col-md-5">
+                                    <input type="text" class="form-control" name="searchTerm" placeholder="Search hostname, benchmark, or STIG ID..." value="@Context.Request.Query["searchTerm"]" />
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" name="hostname">
+                                        <option value="">All Hostnames</option>
+                                        @if (ViewData["Hostnames"] is List<string> hostnames)
+                                        {
+                                            foreach (var host in hostnames)
+                                            {
+                                                <option value="@host" selected="@(Context.Request.Query["hostname"] == host)">@host</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" name="benchmarkId">
+                                        <option value="">All Benchmarks</option>
+                                        @if (ViewData["Benchmarks"] is List<string> benchmarks)
+                                        {
+                                            foreach (var benchmark in benchmarks)
+                                            {
+                                                <option value="@benchmark" selected="@(Context.Request.Query["benchmarkId"] == benchmark)">@benchmark</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-1">
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- Scan Results Table -->
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Asset</th>
+                                        <th>Benchmark</th>
+                                        <th>Scan Date</th>
+                                        <th>Total Rules</th>
+                                        <th>Pass</th>
+                                        <th>Fail</th>
+                                        <th>Compliance</th>
+                                        <th>Score</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var scan in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@scan.Asset?.Name</strong>
+                                                @if (!string.IsNullOrEmpty(scan.Hostname))
+                                                {
+                                                    <br />
+                                                    <small class="text-muted-foreground">XCCDF: @scan.Hostname</small>
+                                                }
+                                            </td>
+                                            <td>
+                                                @scan.BenchmarkId
+                                                @if (!string.IsNullOrEmpty(scan.BenchmarkVersion))
+                                                {
+                                                    <br />
+                                                    <small class="text-muted-foreground">v@scan.BenchmarkVersion</small>
+                                                }
+                                            </td>
+                                            <td>
+                                                @scan.ScanStartTime.ToLocalTime().ToString("MM/dd/yyyy HH:mm")
+                                            </td>
+                                            <td class="text-center">@scan.TotalRules</td>
+                                            <td class="text-center">
+                                                <span class="badge bg-success">@scan.PassCount</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-danger">@scan.FailCount</span>
+                                            </td>
+                                            <td>
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar bg-success" role="progressbar" style="width: @scan.CompliancePercentage%" aria-valuenow="@scan.CompliancePercentage" aria-valuemin="0" aria-valuemax="100">
+                                                        @scan.CompliancePercentage%
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @if (scan.DefaultScore.HasValue)
+                                                {
+                                                    <span class="badge @(scan.DefaultScore >= 70 ? "bg-success" : scan.DefaultScore >= 50 ? "bg-warning" : "bg-danger")">
+                                                        @scan.DefaultScore.Value.ToString("0.0")
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <a asp-action="Details" asp-route-id="@scan.Id" class="btn btn-sm btn-outline-primary">
+                                                    <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,250 @@
+@model Compliance_Tracker.Models.SetupDatabaseViewModel
+
+@{
+    ViewData["Title"] = "Database Configuration";
+    Layout = "_SetupLayout";
+}
+
+<h2 class="mb-4">Database Configuration</h2>
+<p class="text-muted mb-4">Choose your database provider and configure the connection. The application needs a database to store all compliance management data.</p>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <strong>Database Provider</strong>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-check card p-3 mb-2" style="cursor: pointer;" onclick="selectProvider('SQLite')">
+                    <input class="form-check-input" type="radio" name="Provider" id="providerSQLite" value="SQLite" checked>
+                    <label class="form-check-label w-100" for="providerSQLite" style="cursor: pointer;">
+                        <strong>SQLite</strong>
+                        <p class="mb-0 text-muted small">Lightweight, file-based database. Perfect for development, testing, or small deployments. No separate server required.</p>
+                    </label>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-check card p-3 mb-2" style="cursor: pointer;" onclick="selectProvider('SqlServer')">
+                    <input class="form-check-input" type="radio" name="Provider" id="providerSqlServer" value="SqlServer">
+                    <label class="form-check-label w-100" for="providerSqlServer" style="cursor: pointer;">
+                        <strong>SQL Server</strong>
+                        <p class="mb-0 text-muted small">Enterprise-grade database. Recommended for production deployments with multiple users and high availability requirements.</p>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="databaseForm">
+    @Html.AntiForgeryToken()
+
+    <!-- SQLite Configuration -->
+    <div id="sqliteConfig" class="card">
+        <div class="card-header">
+            <strong>SQLite Configuration</strong>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label asp-for="DatabasePath" class="form-label">Database File Path</label>
+                <input asp-for="DatabasePath" class="form-control" placeholder="bedrock.db" />
+                <div class="form-text">Relative path from the application directory, or an absolute path. The file will be created if it doesn't exist.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SQL Server Configuration -->
+    <div id="sqlServerConfig" class="card" style="display: none;">
+        <div class="card-header">
+            <strong>SQL Server Configuration</strong>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="mb-3">
+                        <label asp-for="Server" class="form-label">Server</label>
+                        <input asp-for="Server" class="form-control" placeholder=".\SQLEXPRESS or server.domain.com" />
+                        <div class="form-text">Enter the SQL Server instance name or address</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label asp-for="DatabaseName" class="form-label">Database Name</label>
+                        <input asp-for="DatabaseName" class="form-control" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Authentication Type</label>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="AuthType" id="authWindows" value="Windows" checked onchange="toggleAuthFields()">
+                    <label class="form-check-label" for="authWindows">
+                        Windows Authentication (Trusted Connection)
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="AuthType" id="authSQL" value="SQL" onchange="toggleAuthFields()">
+                    <label class="form-check-label" for="authSQL">
+                        SQL Server Authentication
+                    </label>
+                </div>
+            </div>
+
+            <div id="sqlAuthFields" style="display: none;">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label asp-for="Username" class="form-label">Username</label>
+                            <input asp-for="Username" class="form-control" autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label asp-for="Password" class="form-label">Password</label>
+                            <input asp-for="Password" class="form-control" type="password" autocomplete="new-password" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <div class="form-check">
+                    <input asp-for="TrustServerCertificate" class="form-check-input" type="checkbox" checked />
+                    <label asp-for="TrustServerCertificate" class="form-check-label"></label>
+                    <div class="form-text">Enable this for development or self-signed certificates</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="connectionStatus" class="alert d-none mt-4" role="alert"></div>
+
+    <div class="d-flex gap-2 mt-4">
+        <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+        <button type="button" class="btn btn-outline-primary" onclick="testConnection()">
+            <span id="testSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+            Test Connection
+        </button>
+        <button type="button" class="btn btn-primary" onclick="saveAndContinue()" id="continueBtn" disabled>
+            <span id="saveSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+            Save & Continue
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        function selectProvider(provider) {
+            document.querySelector(`input[value="${provider}"]`).checked = true;
+            toggleProviderConfig();
+        }
+
+        function toggleProviderConfig() {
+            const isSqlite = document.getElementById('providerSQLite').checked;
+            document.getElementById('sqliteConfig').style.display = isSqlite ? 'block' : 'none';
+            document.getElementById('sqlServerConfig').style.display = isSqlite ? 'none' : 'block';
+
+            // Reset connection status when switching providers
+            document.getElementById('connectionStatus').classList.add('d-none');
+            document.getElementById('continueBtn').disabled = true;
+        }
+
+        function toggleAuthFields() {
+            const sqlAuth = document.getElementById('authSQL').checked;
+            document.getElementById('sqlAuthFields').style.display = sqlAuth ? 'block' : 'none';
+        }
+
+        function getFormData() {
+            const isSqlite = document.getElementById('providerSQLite').checked;
+            return {
+                provider: isSqlite ? 'SQLite' : 'SqlServer',
+                databasePath: document.querySelector('[name="DatabasePath"]').value,
+                server: document.querySelector('[name="Server"]').value,
+                databaseName: document.querySelector('[name="DatabaseName"]').value,
+                authType: document.querySelector('input[name="AuthType"]:checked')?.value || 'Windows',
+                username: document.querySelector('[name="Username"]').value,
+                password: document.querySelector('[name="Password"]').value,
+                trustServerCertificate: document.querySelector('[name="TrustServerCertificate"]').checked
+            };
+        }
+
+        function showStatus(message, isSuccess) {
+            const status = document.getElementById('connectionStatus');
+            status.className = `alert ${isSuccess ? 'alert-success' : 'alert-danger'}`;
+            status.textContent = message;
+            status.classList.remove('d-none');
+        }
+
+        function getToken() {
+            return document.querySelector('input[name="__RequestVerificationToken"]').value;
+        }
+
+        async function testConnection() {
+            const btn = event.target;
+            const spinner = document.getElementById('testSpinner');
+            spinner.classList.remove('d-none');
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('@Url.Action("TestConnection", "Setup")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': getToken()
+                    },
+                    body: JSON.stringify(getFormData())
+                });
+
+                const result = await response.json();
+                showStatus(result.message, result.success);
+
+                if (result.success) {
+                    document.getElementById('continueBtn').disabled = false;
+                }
+            } catch (error) {
+                showStatus('Error testing connection: ' + error.message, false);
+            } finally {
+                spinner.classList.add('d-none');
+                btn.disabled = false;
+            }
+        }
+
+        async function saveAndContinue() {
+            const btn = document.getElementById('continueBtn');
+            const spinner = document.getElementById('saveSpinner');
+            spinner.classList.remove('d-none');
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('@Url.Action("SaveDatabase", "Setup")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': getToken()
+                    },
+                    body: JSON.stringify(getFormData())
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    window.location.href = '@Url.Action("Migrations", "Setup")';
+                } else {
+                    showStatus(result.message, false);
+                    spinner.classList.add('d-none');
+                    btn.disabled = false;
+                }
+            } catch (error) {
+                showStatus('Error saving configuration: ' + error.message, false);
+                spinner.classList.add('d-none');
+                btn.disabled = false;
+            }
+        }
+
+        // Initialize provider selection listeners
+        document.querySelectorAll('input[name="Provider"]').forEach(radio => {
+            radio.addEventListener('change', toggleProviderConfig);
+        });
+    </script>
+}

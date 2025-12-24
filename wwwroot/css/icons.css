@@ -1,0 +1,51 @@
+/* ============================================
+   Inline SVG Icon System
+   Lucide-inspired minimalist icons
+   ============================================ */
+
+.icon {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    vertical-align: middle;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.icon-sm {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.icon-lg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.icon-xl {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+/* Icon inherits color from parent */
+.btn .icon {
+    margin-right: 0.375rem;
+}
+
+.btn-sm .icon {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.btn-lg .icon {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+/* Standalone icon button */
+.btn .icon-only {
+    margin-right: 0;
+}

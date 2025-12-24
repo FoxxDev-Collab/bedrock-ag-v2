@@ -1,0 +1,258 @@
+@model Compliance_Tracker.Models.BannerSettingsViewModel
+@using Compliance_Tracker.Models
+@{
+    ViewData["Title"] = "Banners & Classification";
+}
+
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h3 mb-0"><i class="bi bi-flag me-2"></i>Banners & Classification</h1>
+            <p class="text-muted-foreground">Configure data classification level and system warning banners</p>
+        </div>
+    </div>
+
+    <!-- Classification Settings -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-shield-lock me-2"></i>Data Classification Settings</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="SaveClassificationSettings" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="ClassificationLevel" class="form-label">Classification Level</label>
+                                <select asp-for="ClassificationLevel" class="form-select" id="ClassificationLevel">
+                                    <option value="0">UNCLASSIFIED</option>
+                                    <option value="1">CUI (Controlled Unclassified Information)</option>
+                                    <option value="2">CONFIDENTIAL</option>
+                                    <option value="3">SECRET</option>
+                                    <option value="4">TOP SECRET</option>
+                                    <option value="5">TOP SECRET//SCI</option>
+                                </select>
+                                <div class="form-text">Select the appropriate DoD classification level for this system</div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="DisplayMode" class="form-label">Banner Display Location</label>
+                                <select asp-for="DisplayMode" class="form-select" id="DisplayMode">
+                                    <option value="0">Everywhere (All Pages)</option>
+                                    <option value="1">Splash Page Only</option>
+                                    <option value="2">Both (Admin Configurable)</option>
+                                </select>
+                                <div class="form-text">Where classification banners should appear</div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Banner Visibility</label>
+                                <div class="form-check form-switch mt-2">
+                                    <input asp-for="ShowClassificationBanner" class="form-check-input" type="checkbox" id="ShowClassificationBanner">
+                                    <label class="form-check-label" for="ShowClassificationBanner">Show Classification Banner</label>
+                                </div>
+                                <div class="form-text">Enable or disable the classification banner</div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Preview</label>
+                                <div id="classificationPreview" class="p-3 text-center rounded">
+                                    <span class="classification-badge" id="previewBadge">
+                                        @ClassificationLevelHelper.GetDisplayName(Model.ClassificationLevel)
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i>Save Classification Settings
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Warning Banners -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Warning Banners</h5>
+                    <a asp-action="CreateBanner" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i>Add Banner
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (Model.WarningBanners.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 60px;">Order</th>
+                                        <th>Title</th>
+                                        <th style="width: 120px;">Type</th>
+                                        <th style="width: 100px;">Status</th>
+                                        <th style="width: 120px;">Display</th>
+                                        <th style="width: 150px;">Expiration</th>
+                                        <th style="width: 150px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var banner in Model.WarningBanners)
+                                    {
+                                        <tr class="@(banner.IsActive ? "" : "text-muted")">
+                                            <td>@banner.DisplayOrder</td>
+                                            <td>
+                                                <strong>@banner.Title</strong>
+                                                @if (banner.IsExpired)
+                                                {
+                                                    <span class="badge bg-secondary ms-2">Expired</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="badge banner-type-badge banner-type-@banner.BannerType.ToLower()">
+                                                    @banner.BannerType
+                                                </span>
+                                            </td>
+                                            <td>
+                                                @if (banner.IsActive && !banner.IsExpired)
+                                                {
+                                                    <span class="badge bg-success">Active</span>
+                                                }
+                                                else if (banner.IsExpired)
+                                                {
+                                                    <span class="badge bg-secondary">Expired</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning text-dark">Inactive</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (banner.ShowOnSplashOnly)
+                                                {
+                                                    <small class="text-muted">Splash Only</small>
+                                                }
+                                                else if (banner.ShowOnAllPages)
+                                                {
+                                                    <small class="text-muted">All Pages</small>
+                                                }
+                                                else
+                                                {
+                                                    <small class="text-muted">None</small>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (banner.ExpirationDate.HasValue)
+                                                {
+                                                    <small class="@(banner.IsExpired ? "text-danger" : "text-muted")">
+                                                        @banner.ExpirationDate.Value.ToString("MMM dd, yyyy")
+                                                    </small>
+                                                }
+                                                else
+                                                {
+                                                    <small class="text-muted">Never</small>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a asp-action="EditBanner" asp-route-id="@banner.Id" class="btn btn-outline-primary" title="Edit">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </a>
+                                                    <form asp-action="ToggleBanner" asp-route-id="@banner.Id" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="btn btn-outline-secondary" title="@(banner.IsActive ? "Deactivate" : "Activate")">
+                                                            <i class="bi bi-@(banner.IsActive ? "eye-slash" : "eye")"></i>
+                                                        </button>
+                                                    </form>
+                                                    <form asp-action="DeleteBanner" asp-route-id="@banner.Id" method="post" class="d-inline"
+                                                          onsubmit="return confirm('Are you sure you want to delete this banner?');">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="btn btn-outline-danger" title="Delete">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-flag display-4 text-muted mb-3"></i>
+                            <p class="text-muted mb-3">No warning banners configured.</p>
+                            <a asp-action="CreateBanner" class="btn btn-primary">
+                                <i class="bi bi-plus-lg me-1"></i>Create Your First Banner
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/banners.css" />
+    <style>
+        .banner-type-badge {
+            font-size: 0.75rem;
+            padding: 0.35em 0.65em;
+        }
+        .banner-type-info { background-color: #0d6efd; color: white; }
+        .banner-type-warning { background-color: #ffc107; color: #000; }
+        .banner-type-critical { background-color: #dc3545; color: white; }
+        .banner-type-maintenance { background-color: #fd7e14; color: white; }
+
+        #classificationPreview {
+            border: 2px dashed var(--border);
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const levelSelect = document.getElementById('ClassificationLevel');
+            const previewBadge = document.getElementById('previewBadge');
+
+            const levelConfig = {
+                0: { name: 'UNCLASSIFIED', bg: '#228b22', color: '#fff', class: 'unclassified' },
+                1: { name: 'CUI', bg: '#4b0082', color: '#fff', class: 'cui' },
+                2: { name: 'CONFIDENTIAL', bg: '#0000ff', color: '#fff', class: 'confidential' },
+                3: { name: 'SECRET', bg: '#ff0000', color: '#fff', class: 'secret' },
+                4: { name: 'TOP SECRET', bg: '#ffa500', color: '#000', class: 'top-secret' },
+                5: { name: 'TOP SECRET//SCI', bg: '#ffff00', color: '#000', class: 'ts-sci' }
+            };
+
+            function updatePreview() {
+                const level = parseInt(levelSelect.value);
+                const config = levelConfig[level];
+                if (config) {
+                    previewBadge.textContent = config.name;
+                    previewBadge.style.backgroundColor = config.bg;
+                    previewBadge.style.color = config.color;
+                    previewBadge.className = 'classification-badge ' + config.class;
+                }
+            }
+
+            levelSelect.addEventListener('change', updatePreview);
+            updatePreview();
+        });
+    </script>
+}

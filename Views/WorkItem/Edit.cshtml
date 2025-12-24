@@ -1,0 +1,178 @@
+@model Compliance_Tracker.Models.WorkItem
+@{
+    ViewData["Title"] = "Edit Work Item";
+}
+
+<div class="container-fluid" style="max-width: 900px;">
+    <div class="mb-4">
+        <h1 class="h3">Edit Work Item</h1>
+        <p class="text-muted-foreground">Update task, bug, or story details</p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="CreatedBy" />
+                <input type="hidden" asp-for="CreatedDate" />
+
+                <div class="row">
+                    <div class="col-md-8 mb-3">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" placeholder="Enter task title" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="WorkItemType" class="form-label"></label>
+                        <select asp-for="WorkItemType" class="form-select">
+                            <option value="Task">Task</option>
+                            <option value="Bug">Bug</option>
+                            <option value="Story">Story</option>
+                            <option value="Epic">Epic</option>
+                            <option value="Spike">Spike</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="4" placeholder="Describe the work item"></textarea>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="Priority" class="form-label"></label>
+                        <select asp-for="Priority" class="form-select">
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                            <option value="Critical">Critical</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="Status" class="form-label"></label>
+                        <select asp-for="Status" class="form-select">
+                            <option value="To Do">To Do</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="In Review">In Review</option>
+                            <option value="Blocked">Blocked</option>
+                            <option value="Done">Done</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="DueDate" class="form-label"></label>
+                        <input asp-for="DueDate" type="date" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="AssignedToUserId" class="form-label">Assigned To (User)</label>
+                        <select asp-for="AssignedToUserId" class="form-select">
+                            <option value="">-- Unassigned --</option>
+                            @if (ViewBag.Users is List<Compliance_Tracker.Models.ApplicationUser> users)
+                            {
+                                @foreach (var user in users)
+                                {
+                                    <option value="@user.Id">@user.FirstName @user.LastName</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="AssignedToTeamId" class="form-label">Assigned To (Team)</label>
+                        <select asp-for="AssignedToTeamId" class="form-select">
+                            <option value="">-- No Team --</option>
+                            @if (ViewBag.Teams is List<Compliance_Tracker.Models.Team> teams)
+                            {
+                                @foreach (var team in teams)
+                                {
+                                    <option value="@team.Id">@team.Name</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="StartDate" class="form-label"></label>
+                        <input asp-for="StartDate" type="date" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="CompletedDate" class="form-label"></label>
+                        <input asp-for="CompletedDate" type="date" class="form-control" readonly />
+                        <small class="text-muted">Automatically set when status is Done</small>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="EstimatedHours" class="form-label"></label>
+                        <input asp-for="EstimatedHours" type="number" class="form-control" placeholder="Hours" min="0" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ActualHours" class="form-label"></label>
+                        <input asp-for="ActualHours" type="number" class="form-control" placeholder="Hours" min="0" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Tags" class="form-label"></label>
+                    <input asp-for="Tags" class="form-control" placeholder="tag1, tag2, tag3" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="AcceptanceCriteria" class="form-label"></label>
+                    <textarea asp-for="AcceptanceCriteria" class="form-control" rows="3" placeholder="Define when this work item is considered complete"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Notes" class="form-label"></label>
+                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Additional notes"></textarea>
+                </div>
+
+                <hr class="my-4" />
+
+                <!-- Audit Trail -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <small class="text-muted">
+                            <strong>Created:</strong> @Model.CreatedDate.ToString("MM/dd/yyyy HH:mm") by @Model.CreatedBy
+                        </small>
+                    </div>
+                    <div class="col-md-6">
+                        @if (Model.ModifiedDate.HasValue)
+                        {
+                            <small class="text-muted">
+                                <strong>Last Modified:</strong> @Model.ModifiedDate.Value.ToString("MM/dd/yyyy HH:mm") by @Model.ModifiedBy
+                            </small>
+                        }
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <a asp-controller="TaskBoard" asp-action="Index" class="btn btn-secondary">Cancel</a>
+                    </div>
+                    <div>
+                        <button type="submit" name="action" value="archive" class="btn btn-outline-warning me-2">Archive</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

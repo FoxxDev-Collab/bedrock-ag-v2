@@ -1,0 +1,396 @@
+@model Compliance_Tracker.Models.Report
+@{
+    ViewData["Title"] = "Edit Report Template";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2>
+                @{ ViewData["Icon"] = "edit"; }
+                <partial name="_Icon" />
+                Edit Report Template
+            </h2>
+            <p class="text-muted-foreground">Modify report template: <strong>@Model.ReportName</strong></p>
+        </div>
+        <div class="col-auto">
+            <a href="@Url.Action("Details", new { id = Model.Id })" class="btn btn-outline-secondary">
+                @{ ViewData["Icon"] = "arrow-left"; ViewData["IconClass"] = "icon icon-sm"; }
+                <partial name="_Icon" />
+                Back to Details
+            </a>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <form asp-action="Edit" method="post" id="reportForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="CreatedDate" />
+        <input type="hidden" asp-for="CreatedBy" />
+
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Report Information -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            @{ ViewData["Icon"] = "file-text"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Report Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label asp-for="ReportName" class="form-label">Report Name <span class="text-danger">*</span></label>
+                                <input asp-for="ReportName" class="form-control" placeholder="e.g., Monthly Compliance Status Report" required>
+                                <span asp-validation-for="ReportName" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="ReportType" class="form-label">Report Type <span class="text-danger">*</span></label>
+                                <select asp-for="ReportType" class="form-select" required>
+                                    @foreach (var type in Enum.GetValues<Compliance_Tracker.Models.ReportType>())
+                                    {
+                                        <option value="@type" selected="@(Model.ReportType == type)">@type</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="ReportType" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-12">
+                                <label asp-for="Description" class="form-label">Description</label>
+                                <textarea asp-for="Description" class="form-control" rows="3"
+                                          placeholder="Describe the purpose and content of this report..."></textarea>
+                                <span asp-validation-for="Description" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="ReportCategory" class="form-label">Category</label>
+                                <input asp-for="ReportCategory" class="form-control" list="categoryList"
+                                       placeholder="e.g., Compliance, Security, Audit">
+                                <datalist id="categoryList">
+                                    <option value="Compliance"></option>
+                                    <option value="Security"></option>
+                                    <option value="Audit"></option>
+                                    <option value="Asset Management"></option>
+                                    <option value="Vulnerability Management"></option>
+                                    <option value="Risk Management"></option>
+                                    <option value="General"></option>
+                                </datalist>
+                                <small class="text-muted-foreground">Enter a category or choose from suggestions</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Output Settings -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            @{ ViewData["Icon"] = "settings"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Output Settings
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="OutputFormat" class="form-label">Output Format <span class="text-danger">*</span></label>
+                                <select asp-for="OutputFormat" class="form-select" required>
+                                    <option value="Excel" selected="@(Model.OutputFormat == "Excel")">Excel (.xlsx)</option>
+                                    <option value="HTML" selected="@(Model.OutputFormat == "HTML")">HTML (.html)</option>
+                                    <option value="PDF" selected="@(Model.OutputFormat == "PDF")">PDF (.pdf)</option>
+                                    <option value="CSV" selected="@(Model.OutputFormat == "CSV")">CSV (.csv)</option>
+                                </select>
+                                <small class="text-muted-foreground">Choose the output file format</small>
+                            </div>
+
+                            <div class="col-md-6 d-flex align-items-center">
+                                <div class="form-check form-switch">
+                                    <input asp-for="AutoSave" class="form-check-input" type="checkbox" role="switch">
+                                    <label asp-for="AutoSave" class="form-check-label">
+                                        Auto-Save to Evidence Locker
+                                        <br />
+                                        <small class="text-muted-foreground">Automatically save generated reports to the Evidence Locker</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scheduling -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            @{ ViewData["Icon"] = "clock"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Scheduling (Optional)
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <div class="form-check form-switch">
+                                    <input asp-for="IsScheduled" class="form-check-input" type="checkbox" role="switch" id="isScheduledToggle">
+                                    <label asp-for="IsScheduled" class="form-check-label">
+                                        <strong>Enable Scheduled Generation</strong>
+                                        <br />
+                                        <small class="text-muted-foreground">Automatically generate this report on a recurring schedule</small>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div id="schedulingFields" style="display: @(Model.IsScheduled ? "block" : "none");">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label asp-for="ScheduleFrequency" class="form-label">Schedule Frequency</label>
+                                        <select asp-for="ScheduleFrequency" class="form-select">
+                                            <option value="">Select Frequency...</option>
+                                            <option value="Daily" selected="@(Model.ScheduleFrequency == "Daily")">Daily</option>
+                                            <option value="Weekly" selected="@(Model.ScheduleFrequency == "Weekly")">Weekly</option>
+                                            <option value="Biweekly" selected="@(Model.ScheduleFrequency == "Biweekly")">Bi-Weekly</option>
+                                            <option value="Monthly" selected="@(Model.ScheduleFrequency == "Monthly")">Monthly</option>
+                                            <option value="Quarterly" selected="@(Model.ScheduleFrequency == "Quarterly")">Quarterly</option>
+                                            <option value="Semiannual" selected="@(Model.ScheduleFrequency == "Semiannual")">Semi-Annual</option>
+                                            <option value="Annual" selected="@(Model.ScheduleFrequency == "Annual")">Annual</option>
+                                        </select>
+                                        <small class="text-muted-foreground">How often should this report be generated?</small>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label asp-for="NextRunDate" class="form-label">Next Run Date</label>
+                                        <input asp-for="NextRunDate" type="datetime-local" class="form-control"
+                                               value="@(Model.NextRunDate?.ToString("yyyy-MM-ddTHH:mm"))">
+                                        <small class="text-muted-foreground">When should the next scheduled run occur?</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Access Control -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            @{ ViewData["Icon"] = "lock"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Access Control
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="AccessLevel" class="form-label">Access Level <span class="text-danger">*</span></label>
+                            <select asp-for="AccessLevel" class="form-select" required>
+                                <option value="Internal" selected="@(Model.AccessLevel == "Internal")">Internal</option>
+                                <option value="External" selected="@(Model.AccessLevel == "External")">External</option>
+                                <option value="FOUO" selected="@(Model.AccessLevel == "FOUO")">FOUO (For Official Use Only)</option>
+                                <option value="Confidential" selected="@(Model.AccessLevel == "Confidential")">Confidential</option>
+                                <option value="Restricted" selected="@(Model.AccessLevel == "Restricted")">Restricted</option>
+                            </select>
+                            <small class="text-muted-foreground">Classification level for this report</small>
+                        </div>
+
+                        <div class="form-check form-switch">
+                            <input asp-for="IsPublic" class="form-check-input" type="checkbox" role="switch">
+                            <label asp-for="IsPublic" class="form-check-label">
+                                Public Report
+                                <br />
+                                <small class="text-muted-foreground">Allow access without authentication</small>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Report Statistics -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">
+                            @{ ViewData["Icon"] = "info"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Template Statistics
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <small class="text-muted-foreground">Created</small>
+                            <div>@Model.CreatedDate.ToString("MMM dd, yyyy h:mm tt")</div>
+                            <small class="text-muted-foreground">by @Model.CreatedBy</small>
+                        </div>
+                        <hr class="my-2">
+                        <div class="mb-2">
+                            <small class="text-muted-foreground">Last Modified</small>
+                            <div>@Model.ModifiedDate.ToString("MMM dd, yyyy h:mm tt")</div>
+                            <small class="text-muted-foreground">by @Model.ModifiedBy</small>
+                        </div>
+                        <hr class="my-2">
+                        <div class="mb-2">
+                            <small class="text-muted-foreground">Last Run</small>
+                            <div>@Model.FormattedLastRun</div>
+                        </div>
+                        <hr class="my-2">
+                        <div>
+                            <small class="text-muted-foreground">Total Generated</small>
+                            <div><strong>@Model.GeneratedReports.Count</strong> reports</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Help & Tips -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">
+                            @{ ViewData["Icon"] = "help-circle"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Tips
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <ul class="small mb-0 ps-3">
+                            <li class="mb-2">Changes to the template only affect future report generations</li>
+                            <li class="mb-2">Previously generated reports remain unchanged</li>
+                            <li class="mb-2">Changing the schedule frequency will recalculate the next run date</li>
+                            <li class="mb-0">Test your changes by generating a report manually</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="d-flex gap-2 justify-content-between">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            @{ ViewData["Icon"] = "save"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Save Changes
+                        </button>
+                        <a href="@Url.Action("Details", new { id = Model.Id })" class="btn btn-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                    <button type="button" class="btn btn-outline-danger" onclick="deleteReport(@Model.Id, '@Model.ReportName')">
+                        @{ ViewData["Icon"] = "trash-2"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Delete Template
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="deleteForm" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="deleteReportId" name="id">
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger">
+                        @{ ViewData["Icon"] = "alert-triangle"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Confirm Delete
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete the report template <strong id="deleteReportName"></strong>?</p>
+                    <p class="text-warning">
+                        <strong>Warning:</strong> This will not delete previously generated reports, only the template.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        @{ ViewData["Icon"] = "trash-2"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Delete Template
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        // Toggle scheduling fields
+        document.getElementById('isScheduledToggle').addEventListener('change', function() {
+            const schedulingFields = document.getElementById('schedulingFields');
+            schedulingFields.style.display = this.checked ? 'block' : 'none';
+        });
+
+        // Form validation
+        document.getElementById('reportForm').addEventListener('submit', function(e) {
+            const isScheduled = document.getElementById('isScheduledToggle').checked;
+            if (isScheduled) {
+                const frequency = document.querySelector('[name="ScheduleFrequency"]').value;
+                if (!frequency) {
+                    e.preventDefault();
+                    alert('Please select a schedule frequency.');
+                    return false;
+                }
+            }
+        });
+
+        // Delete report template
+        function deleteReport(reportId, reportName) {
+            document.getElementById('deleteReportId').value = reportId;
+            document.getElementById('deleteReportName').textContent = reportName;
+            document.getElementById('deleteForm').action = '@Url.Action("Delete")';
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+
+        // Show success/error messages from TempData
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3`;
+            toast.style.zIndex = '9999';
+            toast.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        }
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <text>
+            showToast('@TempData["SuccessMessage"]', 'success');
+            </text>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <text>
+            showToast('@TempData["ErrorMessage"]', 'danger');
+            </text>
+        }
+    </script>
+}
+
+<style>
+    .icon-sm {
+        width: 18px;
+        height: 18px;
+        stroke-width: 2;
+    }
+
+    .form-check-input:checked {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+    }
+
+</style>

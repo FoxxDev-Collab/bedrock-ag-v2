@@ -1,0 +1,157 @@
+@*
+    Software Lifecycle Table Component
+    Displays software installation and lifecycle data with dark/light mode support
+    Usage: <partial name="_SoftwareTable" model="softwareInstallations" />
+*@
+@model IEnumerable<Compliance_Tracker.Models.Software>
+
+@if (Model != null && Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table-themed table-hover table-sm">
+            <thead>
+                <tr>
+                    <th>Software Name</th>
+                    <th>Version</th>
+                    <th>Vendor</th>
+                    <th>Category</th>
+                    <th>License</th>
+                    <th>Security</th>
+                    <th>Compliance</th>
+                    <th>Approved</th>
+                    <th>Asset</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var software in Model.OrderBy(s => s.Name))
+                {
+                    <tr>
+                        <td>
+                            <div class="d-flex flex-column">
+                                <strong>@software.Name</strong>
+                                @if (!string.IsNullOrEmpty(software.Description))
+                                {
+                                    <small class="text-muted-foreground">@(software.Description.Length > 50 ? software.Description.Substring(0, 50) + "..." : software.Description)</small>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-column">
+                                <span>@software.Version</span>
+                                @if (!string.IsNullOrEmpty(software.LatestVersion) && software.LatestVersion != software.Version)
+                                {
+                                    <small class="text-warning">Latest: @software.LatestVersion</small>
+                                }
+                            </div>
+                        </td>
+                        <td>@software.Vendor</td>
+                        <td><span class="badge bg-primary">@software.Category</span></td>
+                        <td>
+                            <div class="d-flex flex-column">
+                                <span class="badge bg-secondary">@software.LicenseType</span>
+                                @if (software.LicenseExpiration.HasValue)
+                                {
+                                    var daysUntilExpiration = (software.LicenseExpiration.Value - DateTime.UtcNow).Days;
+                                    var expirationClass = daysUntilExpiration <= 30 ? "text-danger" : daysUntilExpiration <= 90 ? "text-warning" : "text-muted-foreground";
+                                    <small class="@expirationClass">Exp: @software.LicenseExpiration.Value.ToString("MM/dd/yyyy")</small>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            @{
+                                var securityBadge = software.SecurityStatus switch
+                                {
+                                    SecurityStatus.Secure => "bg-success",
+                                    SecurityStatus.Vulnerable => "bg-warning",
+                                    SecurityStatus.CriticalVulnerabilities => "bg-danger",
+                                    SecurityStatus.Patched => "bg-success",
+                                    SecurityStatus.EndOfLife => "bg-danger",
+                                    SecurityStatus.UnderInvestigation => "bg-warning",
+                                    _ => "bg-secondary"
+                                };
+                            }
+                            <div class="d-flex flex-column">
+                                <span class="badge @securityBadge">@software.SecurityStatus</span>
+                                @if (software.HasKnownVulnerabilities)
+                                {
+                                    <small class="text-danger">
+                                        <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                                        </svg>
+                                        Vulnerabilities
+                                    </small>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            @{
+                                var complianceBadge = software.ComplianceStatus switch
+                                {
+                                    ComplianceStatus.Compliant => "bg-success",
+                                    ComplianceStatus.NonCompliant => "bg-danger",
+                                    ComplianceStatus.ConditionallyCompliant => "bg-warning",
+                                    ComplianceStatus.UnderReview => "bg-info",
+                                    ComplianceStatus.Exempted => "bg-secondary",
+                                    ComplianceStatus.NotApplicable => "bg-secondary",
+                                    _ => "bg-secondary"
+                                };
+                            }
+                            <span class="badge @complianceBadge">@software.ComplianceStatus</span>
+                        </td>
+                        <td>
+                            @if (software.IsApproved)
+                            {
+                                <span class="badge bg-success" title="Approved on @software.ApprovalDate?.ToLocalTime().ToString("MM/dd/yyyy")">
+                                    <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">No</span>
+                            }
+                        </td>
+                        <td>
+                            @if (software.Asset != null)
+                            {
+                                <a asp-controller="Assets" asp-action="Details" asp-route-id="@software.AssetId" class="text-primary">
+                                    @software.Asset.Name
+                                </a>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a asp-controller="Software" asp-action="Details" asp-route-id="@software.Id" class="btn btn-sm btn-outline-primary" title="View Details">
+                                    <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </a>
+                                <a asp-controller="Software" asp-action="Edit" asp-route-id="@software.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                    <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                                    </svg>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="alert alert-info mb-0">
+        <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        No software installations found for this site.
+    </div>
+}

@@ -1,0 +1,217 @@
+@model Compliance_Tracker.Models.AssetScan
+
+@{
+    ViewData["Title"] = $"{Model.Asset?.Name} - {Model.BenchmarkId}";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Scan Details: @Model.Asset?.Name</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Asset Results</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@Model.Asset?.Name</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Scan Information -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Scan Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-3">Asset</dt>
+                        <dd class="col-sm-9">
+                            <strong>@Model.Asset?.Name</strong>
+                            @if (Model.Asset != null)
+                            {
+                                <br />
+                                <small class="text-muted-foreground">Site: @Model.Asset.Site</small>
+                            }
+                        </dd>
+
+                        @if (!string.IsNullOrEmpty(Model.Hostname))
+                        {
+                            <dt class="col-sm-3">XCCDF Hostname</dt>
+                            <dd class="col-sm-9">@Model.Hostname</dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.IPAddresses))
+                        {
+                            <dt class="col-sm-3">XCCDF IPs</dt>
+                            <dd class="col-sm-9">@Model.IPAddresses</dd>
+                        }
+
+                        <dt class="col-sm-3">Benchmark</dt>
+                        <dd class="col-sm-9">
+                            @Model.BenchmarkId
+                            @if (!string.IsNullOrEmpty(Model.BenchmarkVersion))
+                            {
+                                <span class="badge bg-secondary">v@Model.BenchmarkVersion</span>
+                            }
+                        </dd>
+
+                        @if (!string.IsNullOrEmpty(Model.STIGId))
+                        {
+                            <dt class="col-sm-3">STIG ID</dt>
+                            <dd class="col-sm-9">@Model.STIGId</dd>
+                        }
+
+                        <dt class="col-sm-3">Scan Time</dt>
+                        <dd class="col-sm-9">
+                            @Model.ScanStartTime.ToLocalTime().ToString("MM/dd/yyyy HH:mm:ss")
+                            @if (Model.ScanEndTime.HasValue)
+                            {
+                                var duration = Model.ScanEndTime.Value - Model.ScanStartTime;
+                                <small class="text-muted-foreground">(Duration: @duration.TotalSeconds.ToString("0") seconds)</small>
+                            }
+                        </dd>
+
+                        @if (!string.IsNullOrEmpty(Model.ToolName))
+                        {
+                            <dt class="col-sm-3">Scan Tool</dt>
+                            <dd class="col-sm-9">@Model.ToolName @Model.ToolVersion</dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.ProfileId))
+                        {
+                            <dt class="col-sm-3">Profile</dt>
+                            <dd class="col-sm-9">@Model.ProfileId</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Scan Results Summary</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span>Compliance</span>
+                            <strong>@Model.CompliancePercentage%</strong>
+                        </div>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: @Model.CompliancePercentage%" aria-valuenow="@Model.CompliancePercentage" aria-valuemin="0" aria-valuemax="100">
+                                @Model.CompliancePercentage%
+                            </div>
+                        </div>
+                    </div>
+
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-6">Total Rules:</dt>
+                        <dd class="col-sm-6 text-end">@Model.TotalRules</dd>
+
+                        <dt class="col-sm-6">Passed:</dt>
+                        <dd class="col-sm-6 text-end"><span class="badge bg-success">@Model.PassCount</span></dd>
+
+                        <dt class="col-sm-6">Failed:</dt>
+                        <dd class="col-sm-6 text-end"><span class="badge bg-danger">@Model.FailCount</span></dd>
+
+                        <dt class="col-sm-6">Not Checked:</dt>
+                        <dd class="col-sm-6 text-end"><span class="badge bg-warning">@Model.NotCheckedCount</span></dd>
+
+                        @if (Model.NotApplicableCount > 0)
+                        {
+                            <dt class="col-sm-6">Not Applicable:</dt>
+                            <dd class="col-sm-6 text-end"><span class="badge bg-secondary">@Model.NotApplicableCount</span></dd>
+                        }
+
+                        @if (Model.DefaultScore.HasValue)
+                        {
+                            <dt class="col-sm-6">XCCDF Score:</dt>
+                            <dd class="col-sm-6 text-end"><strong>@Model.DefaultScore.Value.ToString("0.00")</strong></dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Findings Table -->
+    <div class="row">
+        <div class="col">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Findings (@Model.Findings.Count)</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Filter Tabs -->
+                    <ul class="nav nav-tabs mb-3" id="findingsTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button" role="tab">
+                                All (@Model.Findings.Count)
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="failed-tab" data-bs-toggle="tab" data-bs-target="#failed" type="button" role="tab">
+                                Failed (@Model.FailCount)
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="passed-tab" data-bs-toggle="tab" data-bs-target="#passed" type="button" role="tab">
+                                Passed (@Model.PassCount)
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="notchecked-tab" data-bs-toggle="tab" data-bs-target="#notchecked" type="button" role="tab">
+                                Not Checked (@Model.NotCheckedCount)
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="findingsTabsContent">
+                        <!-- All Findings -->
+                        <div class="tab-pane fade show active" id="all" role="tabpanel">
+                            @await Html.PartialAsync("_FindingsTable", Model.Findings.OrderBy(f => f.Result).ThenBy(f => f.VulnId).ToList())
+                        </div>
+
+                        <!-- Failed Findings -->
+                        <div class="tab-pane fade" id="failed" role="tabpanel">
+                            @await Html.PartialAsync("_FindingsTable", Model.Findings.Where(f => f.Result.ToLower() == "fail").OrderBy(f => f.VulnId).ToList())
+                        </div>
+
+                        <!-- Passed Findings -->
+                        <div class="tab-pane fade" id="passed" role="tabpanel">
+                            @await Html.PartialAsync("_FindingsTable", Model.Findings.Where(f => f.Result.ToLower() == "pass").OrderBy(f => f.VulnId).ToList())
+                        </div>
+
+                        <!-- Not Checked Findings -->
+                        <div class="tab-pane fade" id="notchecked" role="tabpanel">
+                            @await Html.PartialAsync("_FindingsTable", Model.Findings.Where(f => f.Result.ToLower() == "notchecked").OrderBy(f => f.VulnId).ToList())
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <a asp-action="Index" class="btn btn-secondary">
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Back to Asset Results
+        </a>
+        <button type="button" class="btn btn-primary" disabled>
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Build Checklist (Coming Soon)
+        </button>
+    </div>
+</div>

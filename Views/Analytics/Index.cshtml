@@ -1,0 +1,127 @@
+@model Compliance_Tracker.Models.AnalyticsDashboardViewModel
+@{
+    ViewData["Title"] = "RMF/Compliance Analytics";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                <div>
+                    <h1 class="h3 mb-1">
+                        <i class="bi bi-graph-up-arrow me-2"></i>
+                        RMF/Compliance Analytics
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Comprehensive metrics for executives, ISSOs, and ATO package preparation
+                    </p>
+                    @{
+                        ViewData["Items"] = new List<dynamic> {
+                            new { Text = "Home", Url = Url.Action("Index", "Home") },
+                            new { Text = "Analytics", Url = "" }
+                        };
+                    }
+                    <partial name="_Breadcrumb" />
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    <span class="text-muted small">
+                        <i class="bi bi-clock me-1"></i>
+                        Generated: @Model.GeneratedAt.ToString("MMM dd, yyyy HH:mm") UTC
+                    </span>
+                    <form asp-action="ExportAll" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-file-earmark-excel me-1"></i>
+                            Export All
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Executive Summary Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <partial name="_ExecutiveSummary" model="Model.ExecutiveSummary" />
+        </div>
+    </div>
+
+    <!-- Tabbed Sections -->
+    <div class="row">
+        <div class="col-12">
+            <ul class="nav nav-tabs" id="analyticsTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="poam-tab" data-bs-toggle="tab" data-bs-target="#poam-panel" type="button" role="tab" aria-controls="poam-panel" aria-selected="true">
+                        <i class="bi bi-list-check me-1"></i>
+                        POA&M Analytics
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="vuln-tab" data-bs-toggle="tab" data-bs-target="#vuln-panel" type="button" role="tab" aria-controls="vuln-panel" aria-selected="false">
+                        <i class="bi bi-shield-exclamation me-1"></i>
+                        Vulnerability Trends
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="control-tab" data-bs-toggle="tab" data-bs-target="#control-panel" type="button" role="tab" aria-controls="control-panel" aria-selected="false">
+                        <i class="bi bi-diagram-3 me-1"></i>
+                        Control Compliance
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="conmon-tab" data-bs-toggle="tab" data-bs-target="#conmon-panel" type="button" role="tab" aria-controls="conmon-panel" aria-selected="false">
+                        <i class="bi bi-calendar-check me-1"></i>
+                        ConMon Execution
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="analyticsTabContent">
+                <!-- POA&M Analytics Tab -->
+                <div class="tab-pane fade show active" id="poam-panel" role="tabpanel" aria-labelledby="poam-tab">
+                    <partial name="_POAMAnalytics" model="Model.POAMAnalytics" />
+                </div>
+
+                <!-- Vulnerability Trends Tab -->
+                <div class="tab-pane fade" id="vuln-panel" role="tabpanel" aria-labelledby="vuln-tab">
+                    <partial name="_VulnerabilityAnalytics" model="Model.VulnerabilityAnalytics" />
+                </div>
+
+                <!-- Control Compliance Tab -->
+                <div class="tab-pane fade" id="control-panel" role="tabpanel" aria-labelledby="control-tab">
+                    <partial name="_ControlCompliance" model="Model.ControlCompliance" />
+                </div>
+
+                <!-- ConMon Execution Tab -->
+                <div class="tab-pane fade" id="conmon-panel" role="tabpanel" aria-labelledby="conmon-tab">
+                    <partial name="_ConMonExecution" model="Model.ConMonExecution" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Preserve active tab across page refreshes
+    document.addEventListener('DOMContentLoaded', function() {
+        const activeTab = localStorage.getItem('analyticsActiveTab');
+        if (activeTab) {
+            const tabEl = document.querySelector(`button[data-bs-target="${activeTab}"]`);
+            if (tabEl) {
+                const tab = new bootstrap.Tab(tabEl);
+                tab.show();
+            }
+        }
+
+        // Save active tab when changed
+        document.querySelectorAll('#analyticsTabs button').forEach(function(tabEl) {
+            tabEl.addEventListener('shown.bs.tab', function(event) {
+                localStorage.setItem('analyticsActiveTab', event.target.dataset.bsTarget);
+            });
+        });
+    });
+</script>
+}

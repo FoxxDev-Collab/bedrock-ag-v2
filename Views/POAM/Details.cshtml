@@ -1,0 +1,950 @@
+@model Compliance_Tracker.Models.POAM
+@{
+    ViewData["Title"] = $"POAM {Model.POAMNumber}";
+    var totalMilestones = (int)(ViewData["TotalMilestones"] ?? 0);
+    var completedMilestones = (int)(ViewData["CompletedMilestones"] ?? 0);
+    var delayedMilestones = (int)(ViewData["DelayedMilestones"] ?? 0);
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">POAM @Model.POAMNumber</h1>
+            <p class="text-muted-foreground">@Model.Title</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "POA&M", Url = Url.Action("Index") },
+                    new { Text = Model.POAMNumber, Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+        <div class="col-auto">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                @{ ViewData["Icon"] = "edit"; }
+                <partial name="_Icon" />
+                Edit POAM
+            </a>
+        </div>
+    </div>
+
+    <!-- Status Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Status</p>
+                    <h4 class="mb-0">
+                        @{
+                            var statusClass = Model.Status switch {
+                                "Completed" => "text-success",
+                                "Closed" => "text-secondary",
+                                "In Progress" => "text-info",
+                                "Delayed" => "text-warning",
+                                "Risk Accepted" => "text-secondary",
+                                _ => "text-primary"
+                            };
+                        }
+                        <span class="@statusClass">@Model.Status</span>
+                    </h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Risk Level</p>
+                    <h4 class="mb-0">
+                        @{
+                            var riskClass = Model.RiskLevel switch {
+                                "Critical" => "text-danger",
+                                "High" => "text-warning",
+                                "Medium" => "text-info",
+                                _ => "text-secondary"
+                            };
+                        }
+                        <span class="@riskClass">@Model.RiskLevel</span>
+                    </h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Progress</p>
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar @(Model.PercentComplete == 100 ? "bg-success" : "bg-primary")"
+                             role="progressbar" style="width: @Model.PercentComplete%">
+                            <strong>@Model.PercentComplete%</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Milestones</p>
+                    <h4 class="mb-0">
+                        <span class="text-success">@completedMilestones</span> / @totalMilestones
+                        @if (delayedMilestones > 0)
+                        {
+                            <small class="text-danger">(@delayedMilestones delayed)</small>
+                        }
+                    </h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column -->
+        <div class="col-lg-8">
+            <!-- Identification -->
+            <div class="card mb-3">
+                <div class="card-header bg-card">
+                    <h5 class="card-title mb-0 text-foreground">Identification</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-2">
+                        <div class="col-md-4"><strong>POAM Number:</strong></div>
+                        <div class="col-md-8">@Model.POAMNumber</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-md-4"><strong>Control ID:</strong></div>
+                        <div class="col-md-8"><code>@Model.ControlId</code></div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-md-4"><strong>Site:</strong></div>
+                        <div class="col-md-8">@Model.Site?.Name</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-md-4"><strong>Weakness Source:</strong></div>
+                        <div class="col-md-8">@Model.WeaknessSource</div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.CCIReferences))
+                    {
+                        <div class="row mb-2">
+                            <div class="col-md-4"><strong>CCI References:</strong></div>
+                            <div class="col-md-8">@Model.CCIReferences</div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.VulnerabilityIds))
+                    {
+                        <div class="row">
+                            <div class="col-md-4"><strong>Vulnerability IDs:</strong></div>
+                            <div class="col-md-8">@Model.VulnerabilityIds</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Weakness Description -->
+            <div class="card mb-3">
+                <div class="card-header bg-card">
+                    <h5 class="card-title mb-0 text-foreground">Weakness Description</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0">@Model.WeaknessDescription</p>
+                </div>
+            </div>
+
+            <!-- Risk Assessment -->
+            <div class="card mb-3">
+                <div class="card-header bg-card">
+                    <h5 class="card-title mb-0 text-foreground">Risk Assessment</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <strong>Likelihood:</strong> @Model.Likelihood
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Impact:</strong> @Model.Impact
+                        </div>
+                        <div class="col-md-4">
+                            <strong>CIA Triad:</strong>
+                            @if (Model.AffectsConfidentiality) { <span class="badge bg-danger">C</span> }
+                            @if (Model.AffectsIntegrity) { <span class="badge bg-warning">I</span> }
+                            @if (Model.AffectsAvailability) { <span class="badge bg-info">A</span> }
+                        </div>
+                    </div>
+                    <p class="mb-0">@Model.RiskAssessment</p>
+                </div>
+            </div>
+
+            <!-- Mitigation Strategy -->
+            <div class="card mb-3">
+                <div class="card-header bg-card">
+                    <h5 class="card-title mb-0 text-foreground">Mitigation Strategy</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Type:</strong> @Model.MitigationType
+                    </div>
+                    <div class="mb-3">
+                        <strong>Strategy:</strong>
+                        <p class="mt-1">@Model.MitigationStrategy</p>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.TemporaryMitigations))
+                    {
+                        <div class="mb-3">
+                            <strong>Temporary Mitigations:</strong>
+                            <p class="mt-1">@Model.TemporaryMitigations</p>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.ResourcesRequired))
+                    {
+                        <div class="mb-0">
+                            <strong>Resources Required:</strong> @Model.ResourcesRequired
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Milestones/Tasks -->
+            <div class="card mb-3">
+                <div class="card-header bg-card d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0 text-foreground">Milestones / Tasks (@totalMilestones)</h5>
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addMilestoneModal">
+                        @{ ViewData["Icon"] = "plus"; }
+                        <partial name="_Icon" />
+                        Add Task
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.Milestones.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-muted">
+                                    <tr>
+                                        <th>Title</th>
+                                        <th style="width: 120px;">Status</th>
+                                        <th style="width: 100px;">Due Date</th>
+                                        <th style="width: 100px;">Assigned To</th>
+                                        <th style="width: 80px;" class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var milestone in Model.Milestones)
+                                    {
+                                        var milestoneStatusClass = milestone.Status switch {
+                                            "Done" => "badge bg-success",
+                                            "In Progress" => "badge bg-info",
+                                            "In Review" => "badge bg-warning",
+                                            "Blocked" => "badge bg-danger",
+                                            "To Do" => "badge bg-secondary",
+                                            _ => "badge bg-secondary"
+                                        };
+
+                                        var isDelayed = milestone.Status == "Blocked";
+
+                                        <tr class="@(isDelayed ? "table-danger" : "")">
+                                            <td>
+                                                <strong>@milestone.Title</strong>
+                                                @if (!string.IsNullOrEmpty(milestone.Description))
+                                                {
+                                                    <br/><small class="text-muted-foreground">@milestone.Description</small>
+                                                }
+                                            </td>
+                                            <td><span class="@milestoneStatusClass">@milestone.Status</span></td>
+                                            <td>
+                                                @if (milestone.ScheduledCompletionDate.HasValue)
+                                                {
+                                                    <small>@milestone.ScheduledCompletionDate.Value.ToString("MM/dd/yyyy")</small>
+                                                }
+                                            </td>
+                                            <td><small>@milestone.AssignedTo</small></td>
+                                            <td class="text-end">
+                                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                                        onclick="editMilestone(@milestone.Id, '@milestone.Title', '@milestone.Description', '@milestone.Status', @milestone.Priority, '@milestone.ScheduledStartDate?.ToString("yyyy-MM-dd")', '@milestone.ScheduledCompletionDate?.ToString("yyyy-MM-dd")', '@milestone.AssignedToUserId', @(milestone.AssignedToTeamId?.ToString() ?? "null"))">
+                                                    @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-only"; }
+                                                    <partial name="_Icon" />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="p-4 text-center text-muted-foreground">
+                            No milestones/tasks added yet. Click "Add Task" to create your first milestone.
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Comments -->
+            <div class="card mb-3">
+                <div class="card-header bg-card">
+                    <h5 class="card-title mb-0 text-foreground">Comments & Updates (@Model.Comments.Count)</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Add Comment Form -->
+                    <form asp-action="AddComment" method="post" class="mb-4">
+                        <input type="hidden" name="poamId" value="@Model.Id" />
+                        <div class="mb-3">
+                            <label for="commentText" class="form-label">Add Comment</label>
+                            <textarea class="form-control" id="commentText" name="commentText" rows="3" required></textarea>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="commentType" class="form-label">Comment Type</label>
+                                <select class="form-select" id="commentType" name="commentType">
+                                    <option value="General">General</option>
+                                    <option value="Status Update">Status Update</option>
+                                    <option value="Risk Update">Risk Update</option>
+                                    <option value="Escalation">Escalation</option>
+                                    <option value="AO Response">AO Response</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary">Add Comment</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Comments List -->
+                    @if (Model.Comments.Any())
+                    {
+                        @foreach (var comment in Model.Comments)
+                        {
+                            var commentBadgeClass = comment.CommentType switch {
+                                "Status Update" => "badge bg-info",
+                                "Risk Update" => "badge bg-warning",
+                                "Escalation" => "badge bg-danger",
+                                "AO Response" => "badge bg-success",
+                                _ => "badge bg-secondary"
+                            };
+
+                            <div class="border-bottom pb-3 mb-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <strong>@comment.CreatedBy</strong>
+                                    <div>
+                                        <span class="@commentBadgeClass">@comment.CommentType</span>
+                                        <small class="text-muted-foreground ms-2">@comment.CreatedDate.ToString("MM/dd/yyyy HH:mm")</small>
+                                    </div>
+                                </div>
+                                <p class="mb-0">@comment.CommentText</p>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted-foreground">No comments yet.</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Evidence & Documentation -->
+            <div class="card">
+                <div class="card-header bg-card d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0 text-foreground">
+                        @{ ViewData["Icon"] = "folder"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Evidence & Documentation
+                    </h5>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline-primary me-2" data-bs-toggle="modal" data-bs-target="#linkEvidenceModal">
+                            @{ ViewData["Icon"] = "link"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Link Evidence
+                        </button>
+                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#uploadEvidenceModal">
+                            @{ ViewData["Icon"] = "upload"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Upload
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (Model.EvidenceLinks != null && Model.EvidenceLinks.Any())
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var link in Model.EvidenceLinks.Where(e => e.EvidenceFile != null && !e.EvidenceFile.IsDeleted))
+                            {
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-1">
+                                                @{ ViewData["Icon"] = link.EvidenceFile?.FileIconClass; ViewData["IconClass"] = "icon icon-sm"; }
+                                                <partial name="_Icon" />
+                                                @link.EvidenceFile?.OriginalFileName
+                                            </h6>
+                                            @if (!string.IsNullOrEmpty(link.EvidenceFile?.Description))
+                                            {
+                                                <p class="mb-1 small text-muted-foreground">@link.EvidenceFile?.Description</p>
+                                            }
+                                            <div class="small text-muted-foreground">
+                                                <span class="badge badge-secondary">@link.LinkType</span>
+                                                @if (!string.IsNullOrEmpty(link.Notes))
+                                                {
+                                                    <span class="ms-2">@link.Notes</span>
+                                                }
+                                            </div>
+                                            <div class="small text-muted-foreground mt-1">
+                                                Linked by @link.LinkedBy on @link.LinkedDate.ToString("MM/dd/yyyy")
+                                            </div>
+                                        </div>
+                                        <div class="ms-3">
+                                            <a href="@Url.Action("Download", "EvidenceLocker", new { id = link.EvidenceFileId })" class="btn btn-sm btn-outline-primary">
+                                                @{ ViewData["Icon"] = "download"; ViewData["IconClass"] = "icon icon-sm"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="unlinkEvidence(@link.Id)">
+                                                @{ ViewData["Icon"] = "unlink"; ViewData["IconClass"] = "icon icon-sm"; }
+                                                <partial name="_Icon" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted-foreground text-center py-4">
+                            @{ ViewData["Icon"] = "inbox"; ViewData["IconClass"] = "icon icon-lg"; }
+                            <partial name="_Icon" />
+                            <br/>
+                            No evidence files linked to this POAM yet.
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-lg-4">
+            <!-- Schedule -->
+            <div class="card mb-3">
+                <div class="card-header bg-card">
+                    <h5 class="card-title mb-0 text-foreground">Schedule</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <strong>Scheduled Start:</strong><br/>
+                        @(Model.ScheduledStartDate?.ToString("MM/dd/yyyy") ?? "Not set")
+                    </div>
+                    <div class="mb-2">
+                        <strong>Scheduled Completion:</strong><br/>
+                        @(Model.ScheduledCompletionDate?.ToString("MM/dd/yyyy") ?? "Not set")
+                    </div>
+                    <div class="mb-2">
+                        <strong>Actual Start:</strong><br/>
+                        @(Model.ActualStartDate?.ToString("MM/dd/yyyy") ?? "Not started")
+                    </div>
+                    <div>
+                        <strong>Actual Completion:</strong><br/>
+                        @(Model.ActualCompletionDate?.ToString("MM/dd/yyyy") ?? "Not completed")
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assignment -->
+            <div class="card mb-3">
+                <div class="card-header bg-card">
+                    <h5 class="card-title mb-0 text-foreground">Assignment & Accountability</h5>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(Model.AssignedTo))
+                    {
+                        <div>
+                            <strong>Assigned To:</strong><br/>
+                            @Model.AssignedTo
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted-foreground">Not assigned</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Cost -->
+            @if (Model.EstimatedCost.HasValue || Model.ActualCost.HasValue)
+            {
+                <div class="card mb-3">
+                    <div class="card-header bg-card">
+                        <h5 class="card-title mb-0 text-foreground">Cost</h5>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.EstimatedCost.HasValue)
+                        {
+                            <div class="mb-2">
+                                <strong>Estimated:</strong> $@Model.EstimatedCost.Value.ToString("N2")
+                            </div>
+                        }
+                        @if (Model.ActualCost.HasValue)
+                        {
+                            <div>
+                                <strong>Actual:</strong> $@Model.ActualCost.Value.ToString("N2")
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- Audit Trail -->
+            <div class="card">
+                <div class="card-header bg-card">
+                    <h5 class="card-title mb-0 text-foreground">Audit Trail</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <strong>Created:</strong><br/>
+                        @Model.CreatedDate.ToString("MM/dd/yyyy HH:mm")<br/>
+                        <small class="text-muted-foreground">by @Model.CreatedBy</small>
+                    </div>
+                    <div>
+                        <strong>Last Modified:</strong><br/>
+                        @Model.ModifiedDate.ToString("MM/dd/yyyy HH:mm")<br/>
+                        <small class="text-muted-foreground">by @Model.ModifiedBy</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Milestone Modal -->
+<div class="modal fade" id="addMilestoneModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-action="AddMilestone" method="post">
+                <input type="hidden" name="poamId" value="@Model.Id" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Milestone / Task</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="Title" class="form-label">Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="Title" name="Title" required />
+                        </div>
+                        <div class="col-12">
+                            <label for="Description" class="form-label">Description</label>
+                            <textarea class="form-control" id="Description" name="Description" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Status" class="form-label">Status</label>
+                            <select class="form-select" id="Status" name="Status">
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Delayed">Delayed</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Priority" class="form-label">Priority</label>
+                            <select class="form-select" id="Priority" name="Priority">
+                                <option value="1">1 - Critical</option>
+                                <option value="2">2 - High</option>
+                                <option value="3" selected>3 - Medium</option>
+                                <option value="4">4 - Low</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="ScheduledStartDate" class="form-label">Scheduled Start</label>
+                            <input type="date" class="form-control" id="ScheduledStartDate" name="ScheduledStartDate" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="ScheduledCompletionDate" class="form-label">Scheduled Completion</label>
+                            <input type="date" class="form-control" id="ScheduledCompletionDate" name="ScheduledCompletionDate" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="AssignedTo" class="form-label">Assigned To</label>
+                            <input type="text" class="form-control" id="AssignedTo" name="AssignedTo" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Team" class="form-label">Team</label>
+                            <input type="text" class="form-control" id="Team" name="Team" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Milestone</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Milestone Modal -->
+<div class="modal fade" id="editMilestoneModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-action="UpdateMilestone" method="post">
+                <input type="hidden" id="editMilestoneId" name="id" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Milestone / Task</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="editTitle" class="form-label">Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editTitle" name="Title" required />
+                        </div>
+                        <div class="col-12">
+                            <label for="editDescription" class="form-label">Description</label>
+                            <textarea class="form-control" id="editDescription" name="Description" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editStatus" class="form-label">Status</label>
+                            <select class="form-select" id="editStatus" name="Status">
+                                <option value="To Do">To Do</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="In Review">In Review</option>
+                                <option value="Done">Done</option>
+                                <option value="Blocked">Blocked</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editPriority" class="form-label">Priority</label>
+                            <select class="form-select" id="editPriority" name="Priority">
+                                <option value="1">1 - Critical</option>
+                                <option value="2">2 - High</option>
+                                <option value="3">3 - Medium</option>
+                                <option value="4">4 - Low</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editScheduledStartDate" class="form-label">Scheduled Start</label>
+                            <input type="date" class="form-control" id="editScheduledStartDate" name="ScheduledStartDate" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editScheduledCompletionDate" class="form-label">Scheduled Completion</label>
+                            <input type="date" class="form-control" id="editScheduledCompletionDate" name="ScheduledCompletionDate" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editAssignedToUserId" class="form-label">Assigned To (User)</label>
+                            <select class="form-select" id="editAssignedToUserId" name="AssignedToUserId">
+                                <option value="">-- Unassigned --</option>
+                                @foreach (var user in ViewBag.Users as List<Compliance_Tracker.Models.UserDto> ?? new List<Compliance_Tracker.Models.UserDto>())
+                                {
+                                    <option value="@user.Id">@user.FullName (@user.Email)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editAssignedToTeamId" class="form-label">Assigned To (Team)</label>
+                            <select class="form-select" id="editAssignedToTeamId" name="AssignedToTeamId">
+                                <option value="">-- No Team --</option>
+                                @foreach (var team in ViewBag.Teams as List<Compliance_Tracker.Models.Team> ?? new List<Compliance_Tracker.Models.Team>())
+                                {
+                                    <option value="@team.Id">@team.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Milestone</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Link Evidence Modal -->
+<div class="modal fade" id="linkEvidenceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="linkEvidenceForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="poamId" value="@Model.Id" />
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        @{ ViewData["Icon"] = "link"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Link Existing Evidence
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="evidenceSearch" class="form-label">Search Evidence Files</label>
+                        <input type="text" class="form-control" id="evidenceSearch" placeholder="Type to search...">
+                    </div>
+
+                    <div id="evidenceFilesList" class="border rounded" style="max-height: 300px; overflow-y: auto;">
+                        <p class="text-center text-muted-foreground py-3">Loading evidence files...</p>
+                    </div>
+
+                    <input type="hidden" id="selectedEvidenceFileId" name="evidenceFileId" />
+
+                    <div class="mt-3">
+                        <label for="linkType" class="form-label">Link Type <span class="text-danger">*</span></label>
+                        <select class="form-select" id="linkType" name="linkType" required>
+                            <option value="General">General</option>
+                            <option value="Evidence of Completion">Evidence of Completion</option>
+                            <option value="Test Results">Test Results</option>
+                            <option value="Mitigation">Mitigation</option>
+                            <option value="Screenshot">Screenshot</option>
+                            <option value="Policy">Policy</option>
+                            <option value="Procedure">Procedure</option>
+                            <option value="Report">Report</option>
+                        </select>
+                    </div>
+
+                    <div class="mt-3">
+                        <label for="linkNotes" class="form-label">Notes (Optional)</label>
+                        <textarea class="form-control" id="linkNotes" name="notes" rows="2"
+                                  placeholder="Why is this evidence being linked?"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Link Evidence</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Evidence Modal -->
+<div class="modal fade" id="uploadEvidenceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="uploadEvidenceForm" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="poamId" value="@Model.Id" />
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        @{ ViewData["Icon"] = "upload"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Upload Evidence File
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="evidenceFile" class="form-label">Select File <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="evidenceFile" name="file" required>
+                        <small class="text-muted-foreground">Maximum file size: 100 MB</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="fileDescription" class="form-label">Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="fileDescription" name="description" rows="3" required
+                                  placeholder="Describe the evidence file..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="uploadLinkType" class="form-label">Link Type <span class="text-danger">*</span></label>
+                        <select class="form-select" id="uploadLinkType" name="linkType" required>
+                            <option value="General">General</option>
+                            <option value="Evidence of Completion">Evidence of Completion</option>
+                            <option value="Test Results">Test Results</option>
+                            <option value="Mitigation">Mitigation</option>
+                            <option value="Screenshot">Screenshot</option>
+                            <option value="Policy">Policy</option>
+                            <option value="Procedure">Procedure</option>
+                            <option value="Report">Report</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="uploadCategory" class="form-label">Category (Optional)</label>
+                        <input type="text" class="form-control" id="uploadCategory" name="category"
+                               placeholder="e.g., POAM Evidence, Test Results">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="uploadTags" class="form-label">Tags (Optional)</label>
+                        <input type="text" class="form-control" id="uploadTags" name="tags"
+                               placeholder="Comma-separated tags">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Upload & Link</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function editMilestone(id, title, description, status, priority, startDate, completionDate, assignedToUserId, assignedToTeamId) {
+    document.getElementById('editMilestoneId').value = id;
+    document.getElementById('editTitle').value = title || '';
+    document.getElementById('editDescription').value = description || '';
+    document.getElementById('editStatus').value = status || 'To Do';
+    document.getElementById('editPriority').value = priority || 3;
+    document.getElementById('editScheduledStartDate').value = startDate || '';
+    document.getElementById('editScheduledCompletionDate').value = completionDate || '';
+    document.getElementById('editAssignedToUserId').value = assignedToUserId || '';
+    document.getElementById('editAssignedToTeamId').value = assignedToTeamId || '';
+
+    var modal = new bootstrap.Modal(document.getElementById('editMilestoneModal'));
+    modal.show();
+}
+
+// Evidence Linking Functions
+let evidenceFiles = [];
+let selectedFileId = null;
+
+// Load evidence files when modal opens
+document.getElementById('linkEvidenceModal').addEventListener('show.bs.modal', function () {
+    loadEvidenceFiles();
+});
+
+async function loadEvidenceFiles(searchTerm = '') {
+    try {
+        const response = await fetch(`/EvidenceLocker/GetFileList?searchTerm=${encodeURIComponent(searchTerm)}`);
+        evidenceFiles = await response.json();
+        renderEvidenceList();
+    } catch (error) {
+        console.error('Error loading evidence files:', error);
+        document.getElementById('evidenceFilesList').innerHTML =
+            '<p class="text-center text-danger py-3">Error loading evidence files</p>';
+    }
+}
+
+function renderEvidenceList() {
+    const container = document.getElementById('evidenceFilesList');
+
+    if (!evidenceFiles || evidenceFiles.length === 0) {
+        container.innerHTML = '<p class="text-center text-muted-foreground py-3">No evidence files found</p>';
+        return;
+    }
+
+    container.innerHTML = evidenceFiles.map(file => `
+        <div class="list-group-item list-group-item-action ${selectedFileId === file.id ? 'active' : ''}"
+             style="cursor: pointer;" onclick="selectEvidenceFile(${file.id})">
+            <div class="d-flex w-100 justify-content-between">
+                <h6 class="mb-1">${file.originalFileName}</h6>
+                <small>${file.fileSizeFormatted}</small>
+            </div>
+            <p class="mb-1 small">${file.description || 'No description'}</p>
+            <small>Uploaded: ${file.uploadedDate}</small>
+        </div>
+    `).join('');
+}
+
+function selectEvidenceFile(fileId) {
+    selectedFileId = fileId;
+    document.getElementById('selectedEvidenceFileId').value = fileId;
+    renderEvidenceList();
+}
+
+// Search evidence files
+document.getElementById('evidenceSearch').addEventListener('input', function(e) {
+    loadEvidenceFiles(e.target.value);
+});
+
+// Link Evidence Form Submit
+document.getElementById('linkEvidenceForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    if (!selectedFileId) {
+        alert('Please select an evidence file to link');
+        return;
+    }
+
+    const formData = new FormData(this);
+    const submitBtn = this.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Linking...';
+
+    try {
+        const response = await fetch('@Url.Action("LinkEvidence", "POAM")', {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            alert('Evidence linked successfully');
+            location.reload();
+        } else {
+            alert(result.message || 'Failed to link evidence');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Link Evidence';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('An error occurred while linking evidence');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Link Evidence';
+    }
+});
+
+// Upload Evidence Form Submit
+document.getElementById('uploadEvidenceForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+    const submitBtn = this.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Uploading...';
+
+    try {
+        const response = await fetch('@Url.Action("UploadAndLinkEvidence", "POAM")', {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            alert('Evidence uploaded and linked successfully');
+            location.reload();
+        } else {
+            alert(result.message || 'Failed to upload evidence');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Upload & Link';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('An error occurred while uploading evidence');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Upload & Link';
+    }
+});
+
+// Unlink Evidence
+async function unlinkEvidence(linkId) {
+    if (!confirm('Are you sure you want to unlink this evidence file from this POAM?')) {
+        return;
+    }
+
+    try {
+        const formData = new FormData();
+        formData.append('linkId', linkId);
+
+        // Get antiforgery token
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        formData.append('__RequestVerificationToken', token);
+
+        const response = await fetch('@Url.Action("UnlinkEvidence", "POAM")', {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            alert('Evidence unlinked successfully');
+            location.reload();
+        } else {
+            alert(result.message || 'Failed to unlink evidence');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('An error occurred while unlinking evidence');
+    }
+}
+</script>

@@ -1,0 +1,264 @@
+@model Compliance_Tracker.Models.Team
+@{
+    ViewData["Title"] = $"Team - {Model.Name}";
+    var activeMembers = Model.TeamMembers.Where(tm => tm.IsActive).ToList();
+    var activeWorkItems = Model.WorkItems.Where(wi => !wi.IsArchived && wi.Status != "Done").ToList();
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 d-flex align-items-center gap-2">
+                @if (!string.IsNullOrEmpty(Model.Color))
+                {
+                    <div style="width: 24px; height: 24px; border-radius: 50%; background-color: @Model.Color;"></div>
+                }
+                @Model.Name
+            </h1>
+            @if (!string.IsNullOrEmpty(Model.Description))
+            {
+                <p class="text-muted-foreground">@Model.Description</p>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="MessageBoard" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-success">
+                <i class="bi bi-chat-dots-fill"></i>
+                Open Chat
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                @{ ViewData["Icon"] = "edit"; }
+                <partial name="_Icon" />
+                Edit Team
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary">Back to Teams</a>
+        </div>
+    </div>
+
+    <!-- Team Info -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">@activeMembers.Count</h3>
+                    <small class="text-muted-foreground">Active Members</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">@activeWorkItems.Count</h3>
+                    <small class="text-muted-foreground">Active Tasks</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    @if (Model.TeamLead != null)
+                    {
+                        <h6 class="mb-0">@Model.TeamLead.FirstName @Model.TeamLead.LastName</h6>
+                        <small class="text-muted-foreground">Team Lead</small>
+                    }
+                    else
+                    {
+                        <h6 class="mb-0 text-muted-foreground">No Lead</h6>
+                        <small class="text-muted-foreground">Team Lead</small>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    @{
+                        ViewData["Text"] = Model.IsActive ? "Active" : "Inactive";
+                        ViewData["Variant"] = Model.IsActive ? "success" : "secondary";
+                    }
+                    <partial name="_Badge" />
+                    <br />
+                    <small class="text-muted-foreground">Status</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Members -->
+    <div class="card mb-4">
+        <div class="card-header bg-card d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 text-foreground">Team Members</h5>
+            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+                @{ ViewData["Icon"] = "plus"; }
+                <partial name="_Icon" />
+                Add Member
+            </button>
+        </div>
+        <div class="card-body">
+            @if (activeMembers.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Joined</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var member in activeMembers.OrderBy(m => m.User.LastName))
+                            {
+                                <tr>
+                                    <td>@member.User.FirstName @member.User.LastName</td>
+                                    <td>@member.User.Email</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(member.Role))
+                                        {
+                                            <span class="badge bg-info">@member.Role</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground">Member</span>
+                                        }
+                                    </td>
+                                    <td>@member.JoinedDate.ToString("MM/dd/yyyy")</td>
+                                    <td class="text-end">
+                                        <form asp-action="RemoveMember" method="post" class="d-inline" onsubmit="return confirm('Remove this member from the team?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="teamId" value="@Model.Id" />
+                                            <input type="hidden" name="membershipId" value="@member.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                @{ ViewData["Icon"] = "x"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted-foreground mb-0">No team members yet. Click "Add Member" to get started.</p>
+            }
+        </div>
+    </div>
+
+    <!-- Active Work Items -->
+    @if (activeWorkItems.Any())
+    {
+        <div class="card">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Active Work Items</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Priority</th>
+                                <th>Due Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in activeWorkItems.OrderBy(wi => wi.DueDate ?? DateTime.MaxValue))
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-controller="WorkItem" asp-action="Edit" asp-route-id="@item.Id">@item.Title</a>
+                                    </td>
+                                    <td>@item.WorkItemType</td>
+                                    <td>
+                                        @{
+                                            ViewData["Text"] = item.Status;
+                                            ViewData["Variant"] = item.Status switch {
+                                                "To Do" => "secondary",
+                                                "In Progress" => "primary",
+                                                "In Review" => "info",
+                                                "Done" => "success",
+                                                "Blocked" => "danger",
+                                                _ => "secondary"
+                                            };
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td>
+                                        @{
+                                            ViewData["Text"] = item.Priority;
+                                            ViewData["Variant"] = item.Priority switch {
+                                                "Critical" => "danger",
+                                                "High" => "warning",
+                                                "Medium" => "primary",
+                                                "Low" => "secondary",
+                                                _ => "secondary"
+                                            };
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td>
+                                        @if (item.DueDate.HasValue)
+                                        {
+                                            var isOverdue = item.DueDate < DateTime.Today;
+                                            <span class="@(isOverdue ? "text-danger fw-bold" : "")">
+                                                @item.DueDate.Value.ToString("MM/dd/yyyy")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground">-</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Add Member Modal -->
+<div class="modal fade" id="addMemberModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="AddMember" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="teamId" value="@Model.Id" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Team Member</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="userId" class="form-label">Select User</label>
+                        <select name="userId" id="userId" class="form-select" required>
+                            <option value="">-- Select User --</option>
+                            @foreach (var user in ViewBag.AvailableUsers as List<Compliance_Tracker.Models.ApplicationUser> ?? new List<Compliance_Tracker.Models.ApplicationUser>())
+                            {
+                                <option value="@user.Id">@user.FirstName @user.LastName (@user.Email)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Role (Optional)</label>
+                        <input type="text" name="role" id="role" class="form-control" placeholder="e.g., Developer, Tester, Lead" />
+                        <div class="form-text">Specify the member's role within the team</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,244 @@
+@{
+    ViewData["Title"] = "Link Assets to Baseline";
+    var baseline = ViewBag.Baseline as Compliance_Tracker.Models.SoftwareBaseline;
+    var linkedAssetIds = ViewBag.LinkedAssetIds as HashSet<int>;
+    var allAssets = ViewBag.AllAssets as List<Compliance_Tracker.Models.Asset>;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Link Assets to Baseline</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Software Baselines</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@baseline?.Id">@baseline?.Name</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Link Assets</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Info Card -->
+            <div class="card mb-3 border-info">
+                <div class="card-body bg-info-subtle">
+                    <div class="d-flex">
+                        <svg class="icon icon-lg me-3 text-info" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        <div>
+                            <h5 class="mb-1">Linking @baseline?.Name @baseline?.Version</h5>
+                            <p class="mb-0 text-muted-foreground">
+                                Select the assets that have this software installed. You can select entire sites or individual assets.
+                                Currently <strong>@linkedAssetIds?.Count</strong> asset(s) are linked.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <form asp-action="LinkAssets" asp-route-id="@baseline?.Id" method="post">
+                @Html.AntiForgeryToken()
+
+                <!-- Bulk Actions -->
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Quick Select</h5>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="selectAll">Select All</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="deselectAll">Deselect All</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assets by Site -->
+                @if (allAssets != null && allAssets.Any())
+                {
+                    var assetsBySite = allAssets.GroupBy(a => new { a.Site?.Id, a.Site?.Name }).OrderBy(g => g.Key.Name);
+
+                    foreach (var siteGroup in assetsBySite)
+                    {
+                        var siteAssetIds = siteGroup.Select(a => a.Id).ToList();
+                        var linkedInSite = siteAssetIds.Count(id => linkedAssetIds?.Contains(id) == true);
+
+                        <div class="card mb-3">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center">
+                                    <div class="form-check me-3">
+                                        <input type="checkbox" class="form-check-input site-checkbox"
+                                               id="site-@siteGroup.Key.Id"
+                                               data-site-id="@siteGroup.Key.Id"
+                                               @(linkedInSite == siteGroup.Count() ? "checked" : "") />
+                                        <label class="form-check-label fw-bold" for="site-@siteGroup.Key.Id">
+                                            @(siteGroup.Key.Name ?? "Unknown Site")
+                                        </label>
+                                    </div>
+                                    <span class="badge bg-secondary">@siteGroup.Count() assets</span>
+                                </div>
+                                <span class="text-muted-foreground small">@linkedInSite linked</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    @foreach (var asset in siteGroup.OrderBy(a => a.Name))
+                                    {
+                                        var isLinked = linkedAssetIds?.Contains(asset.Id) == true;
+                                        <div class="col-md-4 mb-2">
+                                            <div class="form-check">
+                                                <input type="checkbox"
+                                                       class="form-check-input asset-checkbox"
+                                                       name="selectedAssetIds"
+                                                       value="@asset.Id"
+                                                       id="asset-@asset.Id"
+                                                       data-site-id="@siteGroup.Key.Id"
+                                                       @(isLinked ? "checked" : "") />
+                                                <label class="form-check-label @(isLinked ? "fw-semibold" : "")" for="asset-@asset.Id">
+                                                    @asset.Name
+                                                    <br /><small class="text-muted-foreground">@asset.Type</small>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        <h5 class="alert-heading">No Assets Found</h5>
+                        <p class="mb-0">There are no assets in the system. Please create assets first before linking them to software baselines.</p>
+                    </div>
+                }
+
+                <div class="d-flex gap-2 mb-3">
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                        Save Asset Links
+                    </button>
+                    <a asp-action="Details" asp-route-id="@baseline?.Id" class="btn btn-secondary">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Summary Card -->
+            <div class="card mb-3 position-sticky" style="top: 1rem;">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Link Summary</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span>Currently Linked</span>
+                        <span class="badge bg-primary rounded-pill" id="currentlyLinked">@linkedAssetIds?.Count</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span>Selected</span>
+                        <span class="badge bg-success rounded-pill" id="selectedCount">@linkedAssetIds?.Count</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span>Total Assets</span>
+                        <span class="badge bg-secondary rounded-pill">@allAssets?.Count</span>
+                    </div>
+                    <hr />
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>Changes</span>
+                        <span id="changesCount" class="text-muted-foreground">0 changes</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Help Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Tips</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="small text-muted-foreground mb-0">
+                        <li class="mb-2">Check the site checkbox to select/deselect all assets in that site</li>
+                        <li class="mb-2">Use "Select All" to link this baseline to every asset</li>
+                        <li class="mb-2">Unchecking an asset will remove its link to this baseline</li>
+                        <li>Changes are saved when you click "Save Asset Links"</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const assetCheckboxes = document.querySelectorAll('.asset-checkbox');
+        const siteCheckboxes = document.querySelectorAll('.site-checkbox');
+        const selectedCountEl = document.getElementById('selectedCount');
+        const changesCountEl = document.getElementById('changesCount');
+        const initiallyLinked = @linkedAssetIds?.Count;
+
+        // Update counts
+        function updateCounts() {
+            const selected = document.querySelectorAll('.asset-checkbox:checked').length;
+            selectedCountEl.textContent = selected;
+
+            const changes = Math.abs(selected - initiallyLinked);
+            changesCountEl.textContent = changes + ' change' + (changes !== 1 ? 's' : '');
+        }
+
+        // Site checkbox handler
+        siteCheckboxes.forEach(siteCheckbox => {
+            siteCheckbox.addEventListener('change', function() {
+                const siteId = this.dataset.siteId;
+                const siteAssets = document.querySelectorAll(`.asset-checkbox[data-site-id="${siteId}"]`);
+                siteAssets.forEach(asset => {
+                    asset.checked = this.checked;
+                });
+                updateCounts();
+            });
+        });
+
+        // Asset checkbox handler - update site checkbox state
+        assetCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const siteId = this.dataset.siteId;
+                const siteAssets = document.querySelectorAll(`.asset-checkbox[data-site-id="${siteId}"]`);
+                const siteCheckbox = document.querySelector(`.site-checkbox[data-site-id="${siteId}"]`);
+
+                if (siteCheckbox) {
+                    const allChecked = Array.from(siteAssets).every(a => a.checked);
+                    const someChecked = Array.from(siteAssets).some(a => a.checked);
+                    siteCheckbox.checked = allChecked;
+                    siteCheckbox.indeterminate = someChecked && !allChecked;
+                }
+                updateCounts();
+            });
+        });
+
+        // Select All button
+        document.getElementById('selectAll')?.addEventListener('click', function() {
+            assetCheckboxes.forEach(cb => cb.checked = true);
+            siteCheckboxes.forEach(cb => { cb.checked = true; cb.indeterminate = false; });
+            updateCounts();
+        });
+
+        // Deselect All button
+        document.getElementById('deselectAll')?.addEventListener('click', function() {
+            assetCheckboxes.forEach(cb => cb.checked = false);
+            siteCheckboxes.forEach(cb => { cb.checked = false; cb.indeterminate = false; });
+            updateCounts();
+        });
+
+        // Initialize site checkbox states
+        siteCheckboxes.forEach(siteCheckbox => {
+            const siteId = siteCheckbox.dataset.siteId;
+            const siteAssets = document.querySelectorAll(`.asset-checkbox[data-site-id="${siteId}"]`);
+            const allChecked = Array.from(siteAssets).every(a => a.checked);
+            const someChecked = Array.from(siteAssets).some(a => a.checked);
+            siteCheckbox.checked = allChecked;
+            siteCheckbox.indeterminate = someChecked && !allChecked;
+        });
+    });
+</script>
+}

@@ -1,0 +1,198 @@
+@model Compliance_Tracker.Models.Asset
+
+@{
+    ViewData["Title"] = "Edit Asset";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Edit Asset</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="AllAssets">All Assets</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Edit</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <form asp-action="Edit">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="CreatedDate" />
+        <input type="hidden" asp-for="CreatedBy" />
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Basic Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Name" class="form-label"></label>
+                                <input asp-for="Name" class="form-control" />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SiteId" class="form-label"></label>
+                                <select asp-for="SiteId" class="form-select" asp-items="ViewBag.Sites"></select>
+                                <span asp-validation-for="SiteId" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Type" class="form-label"></label>
+                                <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<AssetType>()"></select>
+                                <span asp-validation-for="Type" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Status" class="form-label"></label>
+                                <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<AssetStatus>()"></select>
+                                <span asp-validation-for="Status" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="DeviceCategory" class="form-label"></label>
+                                <input asp-for="DeviceCategory" class="form-control" />
+                                <span asp-validation-for="DeviceCategory" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label"></label>
+                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Network Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Hostname" class="form-label"></label>
+                                <input asp-for="Hostname" class="form-control" />
+                                <span asp-validation-for="Hostname" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="IPAddresses" class="form-label"></label>
+                                <input asp-for="IPAddresses" class="form-control" />
+                                <span asp-validation-for="IPAddresses" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="MACAddress" class="form-label"></label>
+                                <input asp-for="MACAddress" class="form-control" />
+                                <span asp-validation-for="MACAddress" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="OperatingSystem" class="form-label"></label>
+                                <input asp-for="OperatingSystem" class="form-control" />
+                                <span asp-validation-for="OperatingSystem" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Hardware Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Manufacturer" class="form-label"></label>
+                                <input asp-for="Manufacturer" class="form-control" />
+                                <span asp-validation-for="Manufacturer" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Model" class="form-label"></label>
+                                <input asp-for="Model" class="form-control" />
+                                <span asp-validation-for="Model" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SerialNumber" class="form-label"></label>
+                                <input asp-for="SerialNumber" class="form-control" />
+                                <span asp-validation-for="SerialNumber" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="AssetTag" class="form-label"></label>
+                                <input asp-for="AssetTag" class="form-control" />
+                                <span asp-validation-for="AssetTag" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PurchaseDate" class="form-label"></label>
+                                <input asp-for="PurchaseDate" class="form-control" type="date" />
+                                <span asp-validation-for="PurchaseDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="WarrantyExpiration" class="form-label"></label>
+                                <input asp-for="WarrantyExpiration" class="form-control" type="date" />
+                                <span asp-validation-for="WarrantyExpiration" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mb-3">
+                    <button type="submit" class="btn btn-primary">
+                        @{ ViewData["Icon"] = "save"; }
+                        <partial name="_Icon" />
+                        Save Changes
+                    </button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">
+                        @{ ViewData["Icon"] = "x"; }
+                        <partial name="_Icon" />
+                        Cancel
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Audit Information</h6>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row small mb-0 text-muted-foreground">
+                            <dt class="col-sm-5">Created:</dt>
+                            <dd class="col-sm-7">@Model.CreatedDate.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+
+                            @if (!string.IsNullOrEmpty(Model.CreatedBy))
+                            {
+                                <dt class="col-sm-5">Created By:</dt>
+                                <dd class="col-sm-7">@Model.CreatedBy</dd>
+                            }
+
+                            @if (Model.LastModifiedDate.HasValue)
+                            {
+                                <dt class="col-sm-5">Last Modified:</dt>
+                                <dd class="col-sm-7">@Model.LastModifiedDate.Value.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(Model.ModifiedBy))
+                            {
+                                <dt class="col-sm-5">Modified By:</dt>
+                                <dd class="col-sm-7">@Model.ModifiedBy</dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

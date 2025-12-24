@@ -1,0 +1,120 @@
+@model IEnumerable<Compliance_Tracker.Models.Team>
+@{
+    ViewData["Title"] = "Teams";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3">Teams</h1>
+            <p class="text-muted-foreground">Manage teams and team memberships</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary">
+            @{ ViewData["Icon"] = "plus"; }
+            <partial name="_Icon" />
+            Create Team
+        </a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        var createButton = $"<a href=\"{Url.Action("Create")}\" class=\"btn btn-primary\"><svg class=\"icon\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"16\"/><line x1=\"8\" y1=\"12\" x2=\"16\" y2=\"12\"/></svg> Create Your First Team</a>";
+        ViewData["Title"] = "No Teams Found";
+        ViewData["Message"] = $"<p>You haven't created any teams yet. Teams help organize work and assign tasks to groups of people.</p><hr><p class=\"mb-0\">{createButton}</p>";
+        ViewData["Variant"] = "info";
+        <partial name="_Alert" />
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Team Name</th>
+                                <th>Team Lead</th>
+                                <th class="text-center">Members</th>
+                                <th class="text-center">Active Tasks</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var team in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            @if (!string.IsNullOrEmpty(team.Color))
+                                            {
+                                                <div class="me-2" style="width: 12px; height: 12px; border-radius: 50%; background-color: @team.Color;"></div>
+                                            }
+                                            <div>
+                                                <strong>@team.Name</strong>
+                                                @if (!string.IsNullOrEmpty(team.Description))
+                                                {
+                                                    <br/><small class="text-muted-foreground">@team.Description</small>
+                                                }
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if (team.TeamLead != null)
+                                        {
+                                            <text>@team.TeamLead.FirstName @team.TeamLead.LastName</text>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground">No lead assigned</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @{
+                                            var memberCount = team.TeamMembers.Count(tm => tm.IsActive);
+                                            ViewData["Text"] = memberCount.ToString();
+                                            ViewData["Variant"] = "primary";
+                                            ViewData["Pill"] = "true";
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td class="text-center">
+                                        @{
+                                            var activeTaskCount = team.WorkItems.Count(wi => wi.Status != "Done" && wi.Status != "Cancelled");
+                                            ViewData["Text"] = activeTaskCount.ToString();
+                                            ViewData["Variant"] = activeTaskCount > 0 ? "info" : "secondary";
+                                            ViewData["Pill"] = "true";
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td class="text-center">
+                                        @{
+                                            ViewData["Text"] = team.IsActive ? "Active" : "Inactive";
+                                            ViewData["Variant"] = team.IsActive ? "success" : "secondary";
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="btn-group" role="group">
+                                            <a asp-controller="MessageBoard" asp-action="Index" asp-route-id="@team.Id" class="btn btn-sm btn-success" title="Open Chat">
+                                                <i class="bi bi-chat-dots-fill"></i>
+                                            </a>
+                                            <a asp-action="Details" asp-route-id="@team.Id" class="btn btn-sm btn-outline-primary" title="View Details">
+                                                @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@team.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

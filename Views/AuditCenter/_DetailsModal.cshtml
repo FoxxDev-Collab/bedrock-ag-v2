@@ -1,0 +1,199 @@
+@model Compliance_Tracker.Models.AuditEvent
+
+<div class="modal fade" id="detailsEventModal" tabindex="-1" aria-labelledby="detailsEventModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="detailsEventModalLabel">Audit Event Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Category & Status -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-muted-foreground mb-2">Category</h6>
+                        <p class="mb-0">
+                            @{
+                                ViewData["Text"] = Compliance_Tracker.Models.AuditCategoryHelper.GetCategoryDisplayName(Model.Category);
+                                ViewData["Variant"] = "primary";
+                                ViewData["Pill"] = true;
+                            }
+                            <partial name="_Badge" />
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted-foreground mb-2">Event Status</h6>
+                        <p class="mb-0">
+                            @if (Model.IsSuccess)
+                            {
+                                <span class="text-success">
+                                    @{ ViewData["Icon"] = "check"; ViewData["IconClass"] = "icon icon-sm"; }
+                                    <partial name="_Icon" />
+                                    Success
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-danger">
+                                    @{ ViewData["Icon"] = "x-circle"; ViewData["IconClass"] = "icon icon-sm"; }
+                                    <partial name="_Icon" />
+                                    Failure
+                                </span>
+                            }
+                        </p>
+                    </div>
+                </div>
+
+                <partial name="_Divider" />
+
+                <!-- Event Details -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-muted-foreground mb-2">Event Date</h6>
+                        <p class="mb-0">@Model.EventDate.ToString("yyyy-MM-dd HH:mm:ss")</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted-foreground mb-2">Severity</h6>
+                        <p class="mb-0">
+                            @{
+                                var severityVariant = Model.Severity switch
+                                {
+                                    Compliance_Tracker.Models.EventSeverity.Critical => "danger",
+                                    Compliance_Tracker.Models.EventSeverity.High => "warning",
+                                    Compliance_Tracker.Models.EventSeverity.Medium => "info",
+                                    _ => "secondary"
+                                };
+                                ViewData["Text"] = Model.Severity.ToString();
+                                ViewData["Variant"] = severityVariant;
+                            }
+                            <partial name="_Badge" />
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted-foreground mb-2">Source</h6>
+                        <p class="mb-0">@Model.Source</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted-foreground mb-2">User</h6>
+                        <p class="mb-0">@Model.User</p>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.Resource))
+                    {
+                        <div class="col-12">
+                            <h6 class="text-muted-foreground mb-2">Resource</h6>
+                            <p class="mb-0">@Model.Resource</p>
+                        </div>
+                    }
+                    <div class="col-12">
+                        <h6 class="text-muted-foreground mb-2">Description</h6>
+                        <p class="mb-0">@Model.Description</p>
+                    </div>
+                </div>
+
+                <!-- Additional Details (if present) -->
+                @if (!string.IsNullOrEmpty(Model.IpAddress) || !string.IsNullOrEmpty(Model.HostName) ||
+                   !string.IsNullOrEmpty(Model.Command) || !string.IsNullOrEmpty(Model.OldValue) ||
+                   !string.IsNullOrEmpty(Model.NewValue))
+                {
+                    <partial name="_Divider" />
+
+                    <h6 class="mb-3">Additional Details</h6>
+                    <div class="row g-3 mb-4">
+                        @if (!string.IsNullOrEmpty(Model.IpAddress))
+                        {
+                            <div class="col-md-6">
+                                <h6 class="text-muted-foreground mb-2">IP Address</h6>
+                                <p class="mb-0">@Model.IpAddress</p>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.HostName))
+                        {
+                            <div class="col-md-6">
+                                <h6 class="text-muted-foreground mb-2">Host Name</h6>
+                                <p class="mb-0">@Model.HostName</p>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.Command))
+                        {
+                            <div class="col-12">
+                                <h6 class="text-muted-foreground mb-2">Command</h6>
+                                <p class="mb-0"><code>@Model.Command</code></p>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.OldValue))
+                        {
+                            <div class="col-md-6">
+                                <h6 class="text-muted-foreground mb-2">Old Value</h6>
+                                <p class="mb-0">@Model.OldValue</p>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.NewValue))
+                        {
+                            <div class="col-md-6">
+                                <h6 class="text-muted-foreground mb-2">New Value</h6>
+                                <p class="mb-0">@Model.NewValue</p>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <!-- Analysis & Response (if present) -->
+                @if (!string.IsNullOrEmpty(Model.ImpactNotes) || !string.IsNullOrEmpty(Model.RemediationNotes) ||
+                   !string.IsNullOrEmpty(Model.FollowUpRequired))
+                {
+                    <partial name="_Divider" />
+
+                    <h6 class="mb-3">Analysis & Response</h6>
+                    <div class="row g-3 mb-4">
+                        @if (!string.IsNullOrEmpty(Model.ImpactNotes))
+                        {
+                            <div class="col-12">
+                                <h6 class="text-muted-foreground mb-2">Impact Notes</h6>
+                                <p class="mb-0">@Model.ImpactNotes</p>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.RemediationNotes))
+                        {
+                            <div class="col-12">
+                                <h6 class="text-muted-foreground mb-2">Remediation Notes</h6>
+                                <p class="mb-0">@Model.RemediationNotes</p>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.FollowUpRequired))
+                        {
+                            <div class="col-12">
+                                <h6 class="text-muted-foreground mb-2">Follow-up Required</h6>
+                                <p class="mb-0">@Model.FollowUpRequired</p>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <!-- Audit Trail -->
+                <partial name="_Divider" />
+
+                <h6 class="mb-3">Audit Trail</h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="text-muted-foreground mb-2">Created By</h6>
+                        <p class="mb-0">@Model.CreatedBy</p>
+                        <small class="text-muted">@Model.CreatedDate.ToString("yyyy-MM-dd HH:mm:ss")</small>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted-foreground mb-2">Modified By</h6>
+                        <p class="mb-0">@Model.ModifiedBy</p>
+                        <small class="text-muted">@Model.ModifiedDate.ToString("yyyy-MM-dd HH:mm:ss")</small>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="openEditModal(@Model.Id); $('#detailsEventModal').modal('hide');">
+                    @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-sm"; }
+                    <partial name="_Icon" />
+                    Edit Event
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

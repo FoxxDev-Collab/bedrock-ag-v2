@@ -1,0 +1,363 @@
+@model Compliance_Tracker.Models.ScanTrendAnalysis
+@{
+    ViewData["Title"] = "Security Posture Trend Analysis";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+                Security Posture Trend Analysis
+            </h1>
+            <p class="text-muted-foreground">Asset: <strong>@Model.Asset?.Name</strong> (@Model.Asset?.Site?.Name)</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "STIG Analysis", Url = Url.Action("Index", "STIGComparison") },
+                    new { Text = Model.Asset?.Name ?? "Asset", Url = Url.Action("Details", "AssetResults", new { id = Model.Asset?.Id }) },
+                    new { Text = "Trend Analysis", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" asp-controller="STIGComparison" class="btn btn-secondary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                </svg>
+                Back to Analysis
+            </a>
+        </div>
+    </div>
+
+    <!-- Trend Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card h-100 @(Model.ComplianceTrend == Compliance_Tracker.Models.TrendDirection.Improving ? "border-success" : Model.ComplianceTrend == Compliance_Tracker.Models.TrendDirection.Declining ? "border-danger" : "")">
+                <div class="card-body text-center">
+                    <h6 class="text-muted-foreground">Compliance Trend</h6>
+                    @{
+                        var complianceIcon = Model.ComplianceTrend switch
+                        {
+                            Compliance_Tracker.Models.TrendDirection.Improving => "trending-up",
+                            Compliance_Tracker.Models.TrendDirection.Declining => "trending-down",
+                            Compliance_Tracker.Models.TrendDirection.Stable => "minus",
+                            _ => "help-circle"
+                        };
+                        var complianceColor = Model.ComplianceTrend switch
+                        {
+                            Compliance_Tracker.Models.TrendDirection.Improving => "text-success",
+                            Compliance_Tracker.Models.TrendDirection.Declining => "text-danger",
+                            Compliance_Tracker.Models.TrendDirection.Stable => "text-warning",
+                            _ => "text-muted"
+                        };
+                    }
+                    <svg class="icon @complianceColor" style="width: 48px; height: 48px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        @if (Model.ComplianceTrend == Compliance_Tracker.Models.TrendDirection.Improving)
+                        {
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                            <polyline points="17 6 23 6 23 12"/>
+                        }
+                        else if (Model.ComplianceTrend == Compliance_Tracker.Models.TrendDirection.Declining)
+                        {
+                            <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+                            <polyline points="17 18 23 18 23 12"/>
+                        }
+                        else if (Model.ComplianceTrend == Compliance_Tracker.Models.TrendDirection.Stable)
+                        {
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        }
+                        else
+                        {
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="16" x2="12" y2="12"/>
+                            <line x1="12" y1="8" x2="12.01" y2="8"/>
+                        }
+                    </svg>
+                    <h4 class="@complianceColor mt-2">@Model.ComplianceTrend</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 @(Model.CriticalFindingsTrend == Compliance_Tracker.Models.TrendDirection.Improving ? "border-success" : Model.CriticalFindingsTrend == Compliance_Tracker.Models.TrendDirection.Declining ? "border-danger" : "")">
+                <div class="card-body text-center">
+                    <h6 class="text-muted-foreground">Critical Findings Trend</h6>
+                    @{
+                        var criticalColor = Model.CriticalFindingsTrend switch
+                        {
+                            Compliance_Tracker.Models.TrendDirection.Improving => "text-success",
+                            Compliance_Tracker.Models.TrendDirection.Declining => "text-danger",
+                            Compliance_Tracker.Models.TrendDirection.Stable => "text-warning",
+                            _ => "text-muted"
+                        };
+                    }
+                    <svg class="icon @criticalColor" style="width: 48px; height: 48px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        @if (Model.CriticalFindingsTrend == Compliance_Tracker.Models.TrendDirection.Improving)
+                        {
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                            <polyline points="17 6 23 6 23 12"/>
+                        }
+                        else if (Model.CriticalFindingsTrend == Compliance_Tracker.Models.TrendDirection.Declining)
+                        {
+                            <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+                            <polyline points="17 18 23 18 23 12"/>
+                        }
+                        else if (Model.CriticalFindingsTrend == Compliance_Tracker.Models.TrendDirection.Stable)
+                        {
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        }
+                        else
+                        {
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="16" x2="12" y2="12"/>
+                            <line x1="12" y1="8" x2="12.01" y2="8"/>
+                        }
+                    </svg>
+                    <h4 class="@criticalColor mt-2">@Model.CriticalFindingsTrend</h4>
+                    <small class="text-muted-foreground">(Lower is better)</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 @(Model.OpenFindingsTrend == Compliance_Tracker.Models.TrendDirection.Improving ? "border-success" : Model.OpenFindingsTrend == Compliance_Tracker.Models.TrendDirection.Declining ? "border-danger" : "")">
+                <div class="card-body text-center">
+                    <h6 class="text-muted-foreground">Open Findings Trend</h6>
+                    @{
+                        var openColor = Model.OpenFindingsTrend switch
+                        {
+                            Compliance_Tracker.Models.TrendDirection.Improving => "text-success",
+                            Compliance_Tracker.Models.TrendDirection.Declining => "text-danger",
+                            Compliance_Tracker.Models.TrendDirection.Stable => "text-warning",
+                            _ => "text-muted"
+                        };
+                    }
+                    <svg class="icon @openColor" style="width: 48px; height: 48px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        @if (Model.OpenFindingsTrend == Compliance_Tracker.Models.TrendDirection.Improving)
+                        {
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                            <polyline points="17 6 23 6 23 12"/>
+                        }
+                        else if (Model.OpenFindingsTrend == Compliance_Tracker.Models.TrendDirection.Declining)
+                        {
+                            <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+                            <polyline points="17 18 23 18 23 12"/>
+                        }
+                        else if (Model.OpenFindingsTrend == Compliance_Tracker.Models.TrendDirection.Stable)
+                        {
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        }
+                        else
+                        {
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="16" x2="12" y2="12"/>
+                            <line x1="12" y1="8" x2="12.01" y2="8"/>
+                        }
+                    </svg>
+                    <h4 class="@openColor mt-2">@Model.OpenFindingsTrend</h4>
+                    <small class="text-muted-foreground">(Lower is better)</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historical Data Table -->
+    <div class="card">
+        <div class="card-header bg-card">
+            <h5 class="mb-0">Historical Scan Data (@Model.Snapshots.Count Scans)</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-muted">
+                        <tr>
+                            <th>Scan Date</th>
+                            <th class="text-end">Total Findings</th>
+                            <th class="text-end">Pass</th>
+                            <th class="text-end">Fail</th>
+                            <th class="text-end">CAT I</th>
+                            <th class="text-end">CAT II</th>
+                            <th class="text-end">CAT III</th>
+                            <th class="text-end">Compliance %</th>
+                            <th class="text-center">Trend</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Snapshots.Count; i++)
+                        {
+                            var snapshot = Model.Snapshots[i];
+                            var trendIcon = "";
+                            var trendClass = "";
+                            
+                            if (i > 0)
+                            {
+                                var previous = Model.Snapshots[i - 1];
+                                var diff = snapshot.CompliancePercentage - previous.CompliancePercentage;
+                                
+                                if (diff > 1)
+                                {
+                                    trendIcon = "?";
+                                    trendClass = "text-success";
+                                }
+                                else if (diff < -1)
+                                {
+                                    trendIcon = "?";
+                                    trendClass = "text-danger";
+                                }
+                                else
+                                {
+                                    trendIcon = "?";
+                                    trendClass = "text-warning";
+                                }
+                            }
+
+                            <tr>
+                                <td>
+                                    <strong>@snapshot.ScanDate.ToString("MM/dd/yyyy")</strong>
+                                    <br/><small class="text-muted-foreground">@snapshot.ScanDate.ToString("HH:mm")</small>
+                                </td>
+                                <td class="text-end">@snapshot.TotalFindings</td>
+                                <td class="text-end">
+                                    <span class="badge bg-success">@snapshot.PassCount</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="badge bg-danger">@snapshot.FailCount</span>
+                                </td>
+                                <td class="text-end">
+                                    @if (snapshot.CATICount > 0)
+                                    {
+                                        <span class="badge bg-danger">@snapshot.CATICount</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (snapshot.CATIICount > 0)
+                                    {
+                                        <span class="badge bg-warning text-dark">@snapshot.CATIICount</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (snapshot.CATIIICount > 0)
+                                    {
+                                        <span class="badge bg-secondary">@snapshot.CATIIICount</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <strong>@snapshot.CompliancePercentage.ToString("F1")%</strong>
+                                </td>
+                                <td class="text-center">
+                                    @if (!string.IsNullOrEmpty(trendIcon))
+                                    {
+                                        <span class="@trendClass" style="font-size: 1.5rem;">@trendIcon</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Insights -->
+    @if (Model.Snapshots.Count >= 2)
+    {
+        var firstScan = Model.Snapshots.First();
+        var lastScan = Model.Snapshots.Last();
+        var complianceChange = lastScan.CompliancePercentage - firstScan.CompliancePercentage;
+        var criticalChange = firstScan.CATICount - lastScan.CATICount;
+        var openChange = firstScan.FailCount - lastScan.FailCount;
+
+        <div class="card mt-4 border-info">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+                    </svg>
+                    Key Insights
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6>Overall Progress</h6>
+                        <p class="mb-0">
+                            From <strong>@firstScan.ScanDate.ToString("MM/dd/yyyy")</strong> to 
+                            <strong>@lastScan.ScanDate.ToString("MM/dd/yyyy")</strong>:
+                        </p>
+                        <ul class="mt-2">
+                            <li>
+                                Compliance: 
+                                <span class="@(complianceChange > 0 ? "text-success" : complianceChange < 0 ? "text-danger" : "text-warning")">
+                                    @(complianceChange > 0 ? "+" : "")@complianceChange.ToString("F1")%
+                                </span>
+                            </li>
+                            <li>
+                                Critical Findings: 
+                                <span class="@(criticalChange > 0 ? "text-success" : criticalChange < 0 ? "text-danger" : "text-warning")">
+                                    @(criticalChange > 0 ? "-" : "+")@Math.Abs(criticalChange)
+                                </span>
+                            </li>
+                            <li>
+                                Open Findings: 
+                                <span class="@(openChange > 0 ? "text-success" : openChange < 0 ? "text-danger" : "text-warning")">
+                                    @(openChange > 0 ? "-" : "+")@Math.Abs(openChange)
+                                </span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Current Status</h6>
+                        <p class="mb-2">
+                            <strong>Latest Scan:</strong> @lastScan.ScanDate.ToString("MM/dd/yyyy")
+                        </p>
+                        <ul class="mb-0">
+                            <li>Compliance: <strong>@lastScan.CompliancePercentage.ToString("F1")%</strong></li>
+                            <li>Pass: <span class="badge bg-success">@lastScan.PassCount</span></li>
+                            <li>Fail: <span class="badge bg-danger">@lastScan.FailCount</span></li>
+                            <li>CAT I Open: <span class="badge bg-danger">@lastScan.CATICount</span></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Recommendations</h6>
+                        <ul class="small mb-0">
+                            @if (complianceChange > 5)
+                            {
+                                <li class="text-success">Great progress! Continue current remediation efforts.</li>
+                            }
+                            else if (complianceChange < -5)
+                            {
+                                <li class="text-danger">Declining compliance detected. Review recent system changes.</li>
+                            }
+                            @if (lastScan.CATICount > 0)
+                            {
+                                <li class="text-warning">@lastScan.CATICount critical finding(s) require immediate attention.</li>
+                            }
+                            else
+                            {
+                                <li class="text-success">No critical findings - excellent work!</li>
+                            }
+                            @if (Model.Snapshots.Count < 5)
+                            {
+                                <li>Scan more frequently for better trend analysis.</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

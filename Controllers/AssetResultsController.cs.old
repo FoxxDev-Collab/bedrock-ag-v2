@@ -1,0 +1,324 @@
+using Compliance_Tracker.Data;
+using Compliance_Tracker.Models;
+using Compliance_Tracker.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.IO.Compression;
+
+namespace Compliance_Tracker.Controllers;
+
+[Authorize]
+public class AssetResultsController : Controller
+{
+    private readonly ApplicationDbContext _context;
+    private readonly XCCDFParserService _parserService;
+
+    public AssetResultsController(ApplicationDbContext context, XCCDFParserService parserService)
+    {
+        _context = context;
+        _parserService = parserService;
+    }
+
+    // GET: AssetResults
+    public async Task<IActionResult> Index(string? searchTerm, int? assetId, string? benchmarkId, string? result)
+    {
+        var scansQuery = _context.AssetScans
+            .Include(s => s.Findings)
+            .Include(s => s.Asset) // Include Asset for display
+            .AsQueryable();
+
+        if (!string.IsNullOrEmpty(searchTerm))
+        {
+            scansQuery = scansQuery.Where(s =>
+                s.Asset!.Name.Contains(searchTerm) ||
+                s.BenchmarkId.Contains(searchTerm) ||
+                s.STIGId!.Contains(searchTerm));
+        }
+
+        if (assetId.HasValue)
+        {
+            scansQuery = scansQuery.Where(s => s.AssetId == assetId.Value);
+        }
+
+        if (!string.IsNullOrEmpty(benchmarkId))
+        {
+            scansQuery = scansQuery.Where(s => s.BenchmarkId == benchmarkId);
+        }
+
+        var scans = await scansQuery
+            .OrderByDescending(s => s.ScanStartTime)
+            .ToListAsync();
+
+        // Get unique assets and benchmarks for filters
+        ViewData["Assets"] = await _context.AssetScans
+            .Include(s => s.Asset)
+            .Select(s => new { s.AssetId, s.Asset!.Name })
+            .Distinct()
+            .OrderBy(a => a.Name)
+            .ToListAsync();
+
+        ViewData["Benchmarks"] = await _context.AssetScans
+            .Select(s => s.BenchmarkId)
+            .Distinct()
+            .OrderBy(b => b)
+            .ToListAsync();
+
+        // Statistics
+        ViewData["TotalScans"] = await _context.AssetScans.CountAsync();
+        ViewData["TotalAssets"] = await _context.AssetScans.Select(s => s.AssetId).Distinct().CountAsync();
+        ViewData["TotalFindings"] = await _context.AssetFindings.CountAsync();
+        ViewData["OpenFindings"] = await _context.AssetFindings.Where(f => f.Result == "fail" && !f.IsRemediated).CountAsync();
+
+        return View(scans);
+    }
+
+    // GET: AssetResults/Details/5
+    public async Task<IActionResult> Details(int? id)
+    {
+        if (id == null)
+        {
+            return NotFound();
+        }
+
+        var scan = await _context.AssetScans
+            .Include(s => s.Findings)
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (scan == null)
+        {
+            return NotFound();
+        }
+
+        return View(scan);
+    }
+
+    // GET: AssetResults/Upload
+    public async Task<IActionResult> Upload()
+    {
+        var totalScans = await _context.AssetScans.CountAsync();
+        var totalAssets = await _context.AssetScans.Select(s => s.AssetId).Distinct().CountAsync();
+
+        ViewData["TotalScans"] = totalScans;
+        ViewData["TotalAssets"] = totalAssets;
+
+        // Get all assets for dropdown
+        var assets = await _context.Assets
+            .Include(a => a.Site)
+            .OrderBy(a => a.Name)
+            .ToListAsync();
+
+        ViewData["Assets"] = assets;
+
+        return View();
+    }
+
+    // POST: AssetResults/Upload
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Upload(int? assetId, List<IFormFile>? xccdfFiles, bool overwriteExisting = false)
+    {
+        if (!assetId.HasValue)
+        {
+            ModelState.AddModelError("", "Please select an asset to associate with these scan results.");
+
+            // Reload assets for dropdown
+            var assets = await _context.Assets
+                .Include(a => a.Site)
+                .OrderBy(a => a.Name)
+                .ToListAsync();
+            ViewData["Assets"] = assets;
+
+            return View();
+        }
+
+        if (xccdfFiles == null || !xccdfFiles.Any())
+        {
+            ModelState.AddModelError("", "Please select at least one XCCDF result file to upload.");
+
+            // Reload assets for dropdown
+            var assets = await _context.Assets
+                .Include(a => a.Site)
+                .OrderBy(a => a.Name)
+                .ToListAsync();
+            ViewData["Assets"] = assets;
+
+            return View();
+        }
+
+        try
+        {
+            var username = User.Identity?.Name ?? "Unknown";
+            int successCount = 0;
+            int errorCount = 0;
+            var errors = new List<string>();
+
+            foreach (var file in xccdfFiles)
+            {
+                if (file.Length == 0) continue;
+
+                try
+                {
+                    var fileName = Path.GetFileName(file.FileName);
+
+                    AssetScan? scan = null;
+
+                    // Handle ZIP files
+                    if (Path.GetExtension(fileName).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        using var zipArchive = new ZipArchive(file.OpenReadStream(), ZipArchiveMode.Read);
+                        var xmlEntries = zipArchive.Entries.Where(e =>
+                            Path.GetExtension(e.Name).Equals(".xml", StringComparison.OrdinalIgnoreCase));
+
+                        foreach (var xmlEntry in xmlEntries)
+                        {
+                            try
+                            {
+                                using var xmlStream = xmlEntry.Open();
+                                scan = await _parserService.ParseXCCDFAsync(xmlStream, xmlEntry.Name, username, assetId.Value);
+                                await ProcessScan(scan, overwriteExisting);
+                                successCount++;
+                            }
+                            catch (Exception ex)
+                            {
+                                errorCount++;
+                                errors.Add($"{xmlEntry.Name}: {ex.Message}");
+                            }
+                        }
+                    }
+                    else if (Path.GetExtension(fileName).Equals(".xml", StringComparison.OrdinalIgnoreCase))
+                    {
+                        using var xmlStream = file.OpenReadStream();
+                        scan = await _parserService.ParseXCCDFAsync(xmlStream, fileName, username, assetId.Value);
+                        await ProcessScan(scan, overwriteExisting);
+                        successCount++;
+                    }
+                    else
+                    {
+                        errorCount++;
+                        errors.Add($"{fileName}: Invalid file format (must be .xml or .zip)");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errorCount++;
+                    errors.Add($"{file.FileName}: {ex.Message}");
+                }
+            }
+
+            if (errorCount > 0)
+            {
+                var errorMessage = $"Bulk import completed with errors. Success: {successCount}, Errors: {errorCount}";
+                if (errors.Any())
+                {
+                    errorMessage += "<br/><strong>Error details:</strong><ul>" +
+                        string.Join("", errors.Take(10).Select(e => $"<li>{e}</li>")) +
+                        (errors.Count > 10 ? $"<li>...and {errors.Count - 10} more errors</li>" : "") +
+                        "</ul>";
+                }
+                TempData["WarningMessage"] = errorMessage;
+            }
+            else
+            {
+                TempData["SuccessMessage"] = $"Successfully imported {successCount} scan result(s)!";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception ex)
+        {
+            ModelState.AddModelError("", $"Error during bulk import: {ex.Message}");
+            return View();
+        }
+    }
+
+    private async Task ProcessScan(AssetScan scan, bool overwriteExisting)
+    {
+        // Check for existing scan with same asset, benchmark, and scan time
+        var existing = await _context.AssetScans
+            .Include(s => s.Findings)
+            .FirstOrDefaultAsync(s =>
+                s.AssetId == scan.AssetId &&
+                s.BenchmarkId == scan.BenchmarkId &&
+                s.ScanStartTime == scan.ScanStartTime);
+
+        if (existing != null)
+        {
+            if (overwriteExisting)
+            {
+                // Remove old scan and findings (cascade delete handles findings)
+                _context.AssetScans.Remove(existing);
+                await _context.SaveChangesAsync();
+
+                // Add new scan
+                _context.AssetScans.Add(scan);
+                await _context.SaveChangesAsync();
+            }
+            else
+            {
+                // Skip duplicate
+                throw new InvalidOperationException($"Scan already exists for Asset ID {scan.AssetId} - {scan.BenchmarkId} at {scan.ScanStartTime}. Enable overwrite to replace.");
+            }
+        }
+        else
+        {
+            // Add new scan
+            _context.AssetScans.Add(scan);
+            await _context.SaveChangesAsync();
+        }
+    }
+
+    // GET: AssetResults/FindingDetails/5
+    public async Task<IActionResult> FindingDetails(int? id)
+    {
+        if (id == null)
+        {
+            return NotFound();
+        }
+
+        var finding = await _context.AssetFindings
+            .Include(f => f.AssetScan)
+            .FirstOrDefaultAsync(f => f.Id == id);
+
+        if (finding == null)
+        {
+            return NotFound();
+        }
+
+        // Try to get STIG Library details if VulnId exists
+        STIGLibrary? stigDetails = null;
+        if (!string.IsNullOrEmpty(finding.VulnId))
+        {
+            stigDetails = await _context.STIGLibrary
+                .FirstOrDefaultAsync(s => s.VulnId == finding.VulnId);
+        }
+
+        ViewData["STIGDetails"] = stigDetails;
+
+        return View(finding);
+    }
+
+    // POST: AssetResults/MarkRemediated/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkRemediated(int id, string? notes)
+    {
+        var finding = await _context.AssetFindings.FindAsync(id);
+        if (finding == null)
+        {
+            return NotFound();
+        }
+
+        finding.IsRemediated = true;
+        finding.RemediatedDate = DateTime.UtcNow;
+        finding.RemediatedBy = User.Identity?.Name ?? "Unknown";
+        finding.RemediationNotes = notes;
+        finding.LastModifiedDate = DateTime.UtcNow;
+        finding.ModifiedBy = User.Identity?.Name ?? "Unknown";
+
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = $"Finding {finding.VulnId} marked as remediated.";
+        return RedirectToAction(nameof(Details), new { id = finding.AssetScanId });
+    }
+}

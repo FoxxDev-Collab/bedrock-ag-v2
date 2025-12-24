@@ -1,0 +1,104 @@
+@model Compliance_Tracker.Models.Site
+
+@{
+    ViewData["Title"] = "Edit Site";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Edit Site</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Sites</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Edit</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Site Information</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="CreatedDate" />
+                        <input type="hidden" asp-for="CreatedBy" />
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Location" class="form-label"></label>
+                            <input asp-for="Location" class="form-control" />
+                            <span asp-validation-for="Location" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label"></label>
+                            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                @{ ViewData["Icon"] = "save"; }
+                                <partial name="_Icon" />
+                                Save Changes
+                            </button>
+                            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">
+                                @{ ViewData["Icon"] = "x"; }
+                                <partial name="_Icon" />
+                                Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Audit Information</h6>
+                </div>
+                <div class="card-body">
+                    <dl class="row small mb-0 text-muted-foreground">
+                        <dt class="col-sm-5">Created:</dt>
+                        <dd class="col-sm-7">@Model.CreatedDate.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+
+                        @if (!string.IsNullOrEmpty(Model.CreatedBy))
+                        {
+                            <dt class="col-sm-5">Created By:</dt>
+                            <dd class="col-sm-7">@Model.CreatedBy</dd>
+                        }
+
+                        @if (Model.LastModifiedDate.HasValue)
+                        {
+                            <dt class="col-sm-5">Last Modified:</dt>
+                            <dd class="col-sm-7">@Model.LastModifiedDate.Value.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.ModifiedBy))
+                        {
+                            <dt class="col-sm-5">Modified By:</dt>
+                            <dd class="col-sm-7">@Model.ModifiedBy</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

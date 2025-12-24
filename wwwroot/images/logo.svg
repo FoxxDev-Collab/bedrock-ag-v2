@@ -1,0 +1,40 @@
+<svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Shield background -->
+  <defs>
+    <linearGradient id="shieldGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#2563eb;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1e40af;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Main Shield -->
+  <path d="M100 20 L160 40 L160 90 Q160 140 100 180 Q40 140 40 90 L40 40 Z"
+        fill="url(#shieldGradient)"
+        stroke="#1e3a8a"
+        stroke-width="3"/>
+
+  <!-- Checkmark -->
+  <path d="M75 95 L90 115 L130 70"
+        fill="none"
+        stroke="#fff"
+        stroke-width="8"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+
+  <!-- Document lines (representing compliance) -->
+  <g opacity="0.3">
+    <line x1="60" y1="55" x2="85" y2="55" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <line x1="60" y1="65" x2="95" y2="65" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Lock accent (security symbol) -->
+  <g transform="translate(125, 120)">
+    <rect x="0" y="8" width="20" height="15" rx="2" fill="#fbbf24" stroke="#f59e0b" stroke-width="2"/>
+    <path d="M5 8 L5 5 Q5 0 10 0 Q15 0 15 5 L15 8"
+          fill="none"
+          stroke="#f59e0b"
+          stroke-width="2.5"
+          stroke-linecap="round"/>
+    <circle cx="10" cy="15" r="2" fill="#f59e0b"/>
+  </g>
+</svg>

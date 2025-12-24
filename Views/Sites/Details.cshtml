@@ -1,0 +1,418 @@
+@model Compliance_Tracker.Models.Site
+
+@{
+    ViewData["Title"] = "Site Details";
+
+    // Calculate statistics
+    var totalPPSMEntries = Model.Assets.SelectMany(a => a.PPSMEntries).ToList();
+    var totalSoftware = Model.Assets.SelectMany(a => a.SoftwareInstallations).ToList();
+    var approvedPPSMEntries = totalPPSMEntries.Count(p => p.IsApproved);
+    var highRiskPPSM = totalPPSMEntries.Count(p => p.RiskLevel == RiskLevel.High || p.RiskLevel == RiskLevel.Critical);
+    var approvedSoftware = totalSoftware.Count(s => s.IsApproved);
+    var vulnerableSoftware = totalSoftware.Count(s => s.HasKnownVulnerabilities);
+    var expiringSoon = totalSoftware.Count(s => s.LicenseExpiration.HasValue && s.LicenseExpiration.Value <= DateTime.UtcNow.AddDays(90));
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-2">@Model.Name</h1>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a asp-action="Index">Sites</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div class="btn-group" role="group">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                        </svg>
+                        Edit
+                    </a>
+                    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                        Delete
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Overview Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="display-6 mb-2">@Model.Assets.Count</div>
+                    <div class="text-muted-foreground">Total Assets</div>
+                    <div class="mt-2">
+                        <small class="text-success">@Model.Assets.Count(a => a.Status == AssetStatus.Active) Active</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="display-6 mb-2">@totalPPSMEntries.Count</div>
+                    <div class="text-muted-foreground">PPSM Entries</div>
+                    <div class="mt-2">
+                        <small class="text-success">@approvedPPSMEntries Approved</small>
+                        @if (highRiskPPSM > 0)
+                        {
+                            <small class="text-danger ms-2">@highRiskPPSM High Risk</small>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="display-6 mb-2">@totalSoftware.Count</div>
+                    <div class="text-muted-foreground">Software Installed</div>
+                    <div class="mt-2">
+                        <small class="text-success">@approvedSoftware Approved</small>
+                        @if (vulnerableSoftware > 0)
+                        {
+                            <small class="text-danger ms-2">@vulnerableSoftware Vulnerable</small>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="display-6 mb-2">
+                        @if (expiringSoon > 0)
+                        {
+                            <span class="text-warning">@expiringSoon</span>
+                        }
+                        else
+                        {
+                            <span>0</span>
+                        }
+                    </div>
+                    <div class="text-muted-foreground">Licenses Expiring</div>
+                    <div class="mt-2">
+                        <small class="text-muted-foreground">Within 90 Days</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 mb-4">
+            <!-- Site Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Site Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Name)</dt>
+                        <dd class="col-sm-9">@Html.DisplayFor(model => model.Name)</dd>
+
+                        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Location)</dt>
+                        <dd class="col-sm-9">@Html.DisplayFor(model => model.Location)</dd>
+
+                        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Description)</dt>
+                        <dd class="col-sm-9">
+                            @if (!string.IsNullOrEmpty(Model.Description))
+                            {
+                                @Model.Description
+                            }
+                            else
+                            {
+                                <span class="text-muted-foreground">No description provided</span>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+
+            <!-- Assets Table -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Assets (@Model.Assets.Count)</h5>
+                    <a asp-controller="Assets" asp-action="Create" asp-route-siteId="@Model.Id" class="btn btn-sm btn-primary">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="16"></line>
+                            <line x1="8" y1="12" x2="16" y2="12"></line>
+                        </svg>
+                        Add Asset
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (Model.Assets.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table-themed table-hover table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Type</th>
+                                        <th>Status</th>
+                                        <th>Operating System</th>
+                                        <th>IP Address</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var asset in Model.Assets.OrderBy(a => a.Name))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex flex-column">
+                                                    <strong>@asset.Name</strong>
+                                                    @if (!string.IsNullOrEmpty(asset.Description))
+                                                    {
+                                                        <small class="text-muted-foreground">@(asset.Description.Length > 40 ? asset.Description.Substring(0, 40) + "..." : asset.Description)</small>
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td><span class="badge bg-primary">@asset.Type</span></td>
+                                            <td>
+                                                @{
+                                                    var statusBadge = asset.Status switch
+                                                    {
+                                                        AssetStatus.Active => "bg-success",
+                                                        AssetStatus.Inactive => "bg-secondary",
+                                                        AssetStatus.Maintenance => "bg-warning",
+                                                        AssetStatus.Decommissioned => "bg-danger",
+                                                        AssetStatus.Staging => "bg-info",
+                                                        _ => "bg-secondary"
+                                                    };
+                                                }
+                                                <span class="badge @statusBadge">@asset.Status</span>
+                                            </td>
+                                            <td>@(asset.OperatingSystem ?? "-")</td>
+                                            <td>@(asset.IPAddresses ?? "-")</td>
+                                            <td class="text-center">
+                                                <a asp-controller="Assets" asp-action="Details" asp-route-id="@asset.Id" class="btn btn-sm btn-outline-primary" title="View Details">
+                                                    <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                                        <circle cx="12" cy="12" r="3"></circle>
+                                                    </svg>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info mb-0">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                            No assets are currently assigned to this site.
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- PPSM Table -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">PPSM Entries (@totalPPSMEntries.Count)</h5>
+                    @if (Model.Assets.Any())
+                    {
+                        <a asp-controller="PPSM" asp-action="Create" class="btn btn-sm btn-primary">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="16"></line>
+                                <line x1="8" y1="12" x2="16" y2="12"></line>
+                            </svg>
+                            Add PPSM Entry
+                        </a>
+                    }
+                </div>
+                <div class="card-body">
+                    <partial name="_PPSMTable" model="totalPPSMEntries" />
+                </div>
+            </div>
+
+            <!-- Software Lifecycle Table -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Software Installations (@totalSoftware.Count)</h5>
+                    @if (Model.Assets.Any())
+                    {
+                        <a asp-controller="Software" asp-action="Create" class="btn btn-sm btn-primary">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="16"></line>
+                                <line x1="8" y1="12" x2="16" y2="12"></line>
+                            </svg>
+                            Add Software
+                        </a>
+                    }
+                </div>
+                <div class="card-body">
+                    <partial name="_SoftwareTable" model="totalSoftware" />
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Audit Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Audit Information</h6>
+                </div>
+                <div class="card-body">
+                    <dl class="row small mb-0">
+                        <dt class="col-5 text-muted-foreground">Created:</dt>
+                        <dd class="col-7">@Model.CreatedDate.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+
+                        @if (!string.IsNullOrEmpty(Model.CreatedBy))
+                        {
+                            <dt class="col-5 text-muted-foreground">Created By:</dt>
+                            <dd class="col-7">@Model.CreatedBy</dd>
+                        }
+
+                        @if (Model.LastModifiedDate.HasValue)
+                        {
+                            <dt class="col-5 text-muted-foreground">Last Modified:</dt>
+                            <dd class="col-7">@Model.LastModifiedDate.Value.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.ModifiedBy))
+                        {
+                            <dt class="col-5 text-muted-foreground">Modified By:</dt>
+                            <dd class="col-7">@Model.ModifiedBy</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+
+            <!-- Asset Types Breakdown -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Asset Types</h6>
+                </div>
+                <div class="card-body">
+                    @if (Model.Assets.Any())
+                    {
+                        <div class="row text-center">
+                            <div class="col-6 mb-3">
+                                <div class="h4">@Model.Assets.Count(a => a.Type == AssetType.Physical)</div>
+                                <small class="text-muted-foreground">Physical</small>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="h4">@Model.Assets.Count(a => a.Type == AssetType.Virtual)</div>
+                                <small class="text-muted-foreground">Virtual</small>
+                            </div>
+                            <div class="col-6">
+                                <div class="h4">@Model.Assets.Count(a => a.Type == AssetType.Cloud)</div>
+                                <small class="text-muted-foreground">Cloud</small>
+                            </div>
+                            <div class="col-6">
+                                <div class="h4">@Model.Assets.Count(a => a.Type == AssetType.Container)</div>
+                                <small class="text-muted-foreground">Container</small>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted-foreground text-center mb-0">No assets</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Security Overview -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Security Overview</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small text-muted-foreground">PPSM Approval Rate</span>
+                            <span class="small fw-bold">@(totalPPSMEntries.Count > 0 ? Math.Round((double)approvedPPSMEntries / totalPPSMEntries.Count * 100, 1) : 0)%</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: @(totalPPSMEntries.Count > 0 ? (double)approvedPPSMEntries / totalPPSMEntries.Count * 100 : 0)%" aria-valuenow="@approvedPPSMEntries" aria-valuemin="0" aria-valuemax="@totalPPSMEntries.Count"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small text-muted-foreground">Software Approval Rate</span>
+                            <span class="small fw-bold">@(totalSoftware.Count > 0 ? Math.Round((double)approvedSoftware / totalSoftware.Count * 100, 1) : 0)%</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: @(totalSoftware.Count > 0 ? (double)approvedSoftware / totalSoftware.Count * 100 : 0)%" aria-valuenow="@approvedSoftware" aria-valuemin="0" aria-valuemax="@totalSoftware.Count"></div>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        @if (highRiskPPSM > 0 || vulnerableSoftware > 0 || expiringSoon > 0)
+                        {
+                            <div class="alert alert-warning py-2 px-3 mb-2">
+                                <div class="d-flex align-items-center">
+                                    <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                                    </svg>
+                                    <small><strong>Action Required</strong></small>
+                                </div>
+                                <ul class="mb-0 mt-2 small ps-3">
+                                    @if (highRiskPPSM > 0)
+                                    {
+                                        <li>@highRiskPPSM high-risk PPSM entries</li>
+                                    }
+                                    @if (vulnerableSoftware > 0)
+                                    {
+                                        <li>@vulnerableSoftware vulnerable software</li>
+                                    }
+                                    @if (expiringSoon > 0)
+                                    {
+                                        <li>@expiringSoon licenses expiring soon</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-success py-2 px-3 mb-0">
+                                <div class="d-flex align-items-center">
+                                    <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                    <small>No security issues detected</small>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Back Button -->
+    <div class="mb-4">
+        <a asp-action="Index" class="btn btn-secondary">
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            Back to List
+        </a>
+    </div>
+</div>

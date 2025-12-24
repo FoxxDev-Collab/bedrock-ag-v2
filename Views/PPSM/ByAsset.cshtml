@@ -1,0 +1,145 @@
+@model IEnumerable<Compliance_Tracker.Models.PPSM>
+
+@{
+    ViewData["Title"] = $"PPSM - {ViewBag.AssetName}";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">PPSM for @ViewBag.AssetName</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">PPSM Management</a></li>
+                    <li class="breadcrumb-item"><a asp-controller="Assets" asp-action="Details" asp-route-id="@ViewBag.AssetId">@ViewBag.AssetName</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">PPSM Entries</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a asp-controller="Assets" asp-action="Details" asp-route-id="@ViewBag.AssetId" class="btn btn-secondary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                Back to Asset
+            </a>
+        </div>
+        <div>
+            <a asp-action="Create" asp-route-assetId="@ViewBag.AssetId" class="btn btn-primary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                Add PPSM Entry
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (Model.Any())
+    {
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Port</th>
+                                <th>Protocol</th>
+                                <th>Service</th>
+                                <th>Status</th>
+                                <th>Direction</th>
+                                <th>Risk Level</th>
+                                <th>Approved</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td><strong>@item.PortNumber</strong></td>
+                                    <td><span class="badge bg-secondary">@item.Protocol</span></td>
+                                    <td>
+                                        <strong>@item.ServiceName</strong>
+                                        @if (!string.IsNullOrEmpty(item.ServiceDescription))
+                                        {
+                                            <br/><small class="text-muted-foreground">@item.ServiceDescription</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge @(item.Status == PortStatus.Open ? "bg-success" : item.Status == PortStatus.Closed ? "bg-secondary" : item.Status == PortStatus.Filtered ? "bg-warning" : "bg-info")">
+                                            @item.Status
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">@item.Direction</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge @(item.RiskLevel == RiskLevel.Critical ? "bg-danger" : item.RiskLevel == RiskLevel.High ? "bg-warning" : item.RiskLevel == RiskLevel.Medium ? "bg-info" : "bg-success")">
+                                            @item.RiskLevel
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if (item.IsApproved)
+                                        {
+                                            <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                                            @if (item.ApprovalDate.HasValue)
+                                            {
+                                                <br/><small class="text-muted-foreground">@item.ApprovalDate.Value.ToShortDateString()</small>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <svg class="icon text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Details">
+                                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                            </a>
+                                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Delete">
+                                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <h4 class="alert-heading">No PPSM Entries Found</h4>
+            <p>This asset doesn't have any PPSM entries yet. Add ports, protocols, and services to track network access points.</p>
+            <hr>
+            <p class="mb-0">
+                <a asp-action="Create" asp-route-assetId="@ViewBag.AssetId" class="btn btn-primary">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                    Add Your First Entry
+                </a>
+            </p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+    </script>
+}

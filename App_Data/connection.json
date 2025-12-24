@@ -1,0 +1,4 @@
+{
+  "ConnectionString": "Data Source=.\\SQLEXPRESS01;Initial Catalog=BedrockAG123;Integrated Security=True;Trust Server Certificate=True",
+  "Provider": "SqlServer"
+}

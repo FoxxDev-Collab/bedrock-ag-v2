@@ -1,0 +1,486 @@
+@model Compliance_Tracker.Models.Asset
+
+@{
+    ViewData["Title"] = "Asset Details";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Asset Details</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="AllAssets">All Assets</a></li>
+                    <li class="breadcrumb-item"><a asp-action="BySite" asp-route-id="@Model.SiteId">@Model.Site?.Name</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">@Model.Name</h5>
+                    <div class="btn-group">
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                            @{ ViewData["Icon"] = "edit"; }
+                            <partial name="_Icon" />
+                            Edit
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                            @{ ViewData["Icon"] = "trash"; }
+                            <partial name="_Icon" />
+                            Delete
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-3">Site</dt>
+                        <dd class="col-sm-9"><a asp-action="BySite" asp-route-id="@Model.SiteId">@Model.Site?.Name</a></dd>
+
+                        <dt class="col-sm-3">Type</dt>
+                        <dd class="col-sm-9"><span class="badge bg-primary">@Model.Type</span></dd>
+
+                        <dt class="col-sm-3">Status</dt>
+                        <dd class="col-sm-9"><span class="badge bg-success">@Model.Status</span></dd>
+
+                        <dt class="col-sm-3">Device Category</dt>
+                        <dd class="col-sm-9">@(Model.DeviceCategory ?? "-")</dd>
+
+                        <dt class="col-sm-3">Operating System</dt>
+                        <dd class="col-sm-9">@(Model.OperatingSystem ?? "-")</dd>
+
+                        <dt class="col-sm-3">Description</dt>
+                        <dd class="col-sm-9">@(Model.Description ?? "-")</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header"><h5 class="card-title mb-0">Network Information</h5></div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3">Hostname</dt>
+                        <dd class="col-sm-9">@(Model.Hostname ?? "-")</dd>
+
+                        <dt class="col-sm-3">IP Addresses</dt>
+                        <dd class="col-sm-9">@(Model.IPAddresses ?? "-")</dd>
+
+                        <dt class="col-sm-3">MAC Address</dt>
+                        <dd class="col-sm-9">@(Model.MACAddress ?? "-")</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header"><h5 class="card-title mb-0">Hardware Information</h5></div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3">Manufacturer</dt>
+                        <dd class="col-sm-9">@(Model.Manufacturer ?? "-")</dd>
+
+                        <dt class="col-sm-3">Model</dt>
+                        <dd class="col-sm-9">@(Model.Model ?? "-")</dd>
+
+                        <dt class="col-sm-3">Serial Number</dt>
+                        <dd class="col-sm-9">@(Model.SerialNumber ?? "-")</dd>
+
+                        <dt class="col-sm-3">Asset Tag</dt>
+                        <dd class="col-sm-9">@(Model.AssetTag ?? "-")</dd>
+
+                        <dt class="col-sm-3">Purchase Date</dt>
+                        <dd class="col-sm-9">@(Model.PurchaseDate?.ToString("MM/dd/yyyy") ?? "-")</dd>
+
+                        <dt class="col-sm-3">Warranty Expiration</dt>
+                        <dd class="col-sm-9">@(Model.WarrantyExpiration?.ToString("MM/dd/yyyy") ?? "-")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><h6 class="card-title mb-0">Audit Information</h6></div>
+                <div class="card-body">
+                    <dl class="row small mb-0 text-muted-foreground">
+                        <dt class="col-sm-5">Created:</dt>
+                        <dd class="col-sm-7">@Model.CreatedDate.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+
+                        @if (!string.IsNullOrEmpty(Model.CreatedBy))
+                        {
+                            <dt class="col-sm-5">Created By:</dt>
+                            <dd class="col-sm-7">@Model.CreatedBy</dd>
+                        }
+
+                        @if (Model.LastModifiedDate.HasValue)
+                        {
+                            <dt class="col-sm-5">Last Modified:</dt>
+                            <dd class="col-sm-7">@Model.LastModifiedDate.Value.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.ModifiedBy))
+                        {
+                            <dt class="col-sm-5">Modified By:</dt>
+                            <dd class="col-sm-7">@Model.ModifiedBy</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PPSM Section -->
+    <div class="card mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Ports, Protocols, and Services (PPSM)</h5>
+            <a asp-controller="PPSM" asp-action="Create" asp-route-assetId="@Model.Id" class="btn btn-sm btn-primary">
+                @{ ViewData["Icon"] = "plus"; }
+                <partial name="_Icon" />
+                Add PPSM Entry
+            </a>
+        </div>
+        <div class="card-body">
+            @if (Model.PPSMEntries != null && Model.PPSMEntries.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Port</th>
+                                <th>Protocol</th>
+                                <th>Service</th>
+                                <th>Status</th>
+                                <th>Risk</th>
+                                <th>Approved</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ppsm in Model.PPSMEntries.OrderBy(p => p.PortNumber))
+                            {
+                                <tr>
+                                    <td><strong>@ppsm.PortNumber</strong></td>
+                                    <td><span class="badge bg-secondary">@ppsm.Protocol</span></td>
+                                    <td>@ppsm.ServiceName</td>
+                                    <td>
+                                        <span class="badge @(ppsm.Status == PortStatus.Open ? "bg-success" : ppsm.Status == PortStatus.Closed ? "bg-secondary" : "bg-warning")">
+                                            @ppsm.Status
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge @(ppsm.RiskLevel == RiskLevel.Critical ? "bg-danger" : ppsm.RiskLevel == RiskLevel.High ? "bg-warning" : "bg-info")">
+                                            @ppsm.RiskLevel
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if (ppsm.IsApproved)
+                                        {
+                                            ViewData["Icon"] = "check";
+                                            ViewData["IconClass"] = "icon text-success";
+                                            <partial name="_Icon" />
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground">-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a asp-controller="PPSM" asp-action="Details" asp-route-id="@ppsm.Id" class="btn btn-sm btn-outline-primary" title="Details">
+                                                @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <a asp-controller="PPSM" asp-action="Edit" asp-route-id="@ppsm.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3">
+                    <a asp-controller="PPSM" asp-action="ByAsset" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                        View All PPSM Entries for this Asset
+                    </a>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted-foreground mb-0">No PPSM entries found for this asset. <a asp-controller="PPSM" asp-action="Create" asp-route-assetId="@Model.Id">Add the first entry</a>.</p>
+            }
+        </div>
+    </div>
+
+    <!-- Software Section -->
+    <div class="card mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Software Installations</h5>
+            <a asp-controller="Software" asp-action="Create" asp-route-assetId="@Model.Id" class="btn btn-sm btn-primary">
+                @{ ViewData["Icon"] = "plus"; }
+                <partial name="_Icon" />
+                Add Software
+            </a>
+        </div>
+        <div class="card-body">
+            @if (Model.SoftwareInstallations != null && Model.SoftwareInstallations.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Software</th>
+                                <th>Version</th>
+                                <th>Category</th>
+                                <th>License</th>
+                                <th>Security</th>
+                                <th>Compliance</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var software in Model.SoftwareInstallations.OrderBy(s => s.Category).ThenBy(s => s.Name))
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@software.Name</strong>
+                                        <br/><small class="text-muted-foreground">@software.Vendor</small>
+                                    </td>
+                                    <td>@software.Version</td>
+                                    <td><span class="badge bg-secondary">@software.Category</span></td>
+                                    <td>
+                                        <span class="badge bg-info">@software.LicenseType</span>
+                                        @if (software.LicenseExpiration.HasValue && (software.LicenseExpiration.Value - DateTime.UtcNow).Days <= 90)
+                                        {
+                                            <br/><small class="text-warning">Expiring</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge @(software.SecurityStatus == SecurityStatus.Secure ? "bg-success" : software.SecurityStatus == SecurityStatus.Vulnerable ? "bg-warning" : software.SecurityStatus == SecurityStatus.CriticalVulnerabilities ? "bg-danger" : "bg-secondary")">
+                                            @software.SecurityStatus
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge @(software.ComplianceStatus == ComplianceStatus.Compliant ? "bg-success" : software.ComplianceStatus == ComplianceStatus.NonCompliant ? "bg-danger" : "bg-info")">
+                                            @software.ComplianceStatus
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a asp-controller="Software" asp-action="Details" asp-route-id="@software.Id" class="btn btn-sm btn-outline-primary" title="Details">
+                                                @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <a asp-controller="Software" asp-action="Edit" asp-route-id="@software.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3">
+                    <a asp-controller="Software" asp-action="ByAsset" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                        View All Software for this Asset
+                    </a>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted-foreground mb-0">No software installations tracked for this asset. <a asp-controller="Software" asp-action="Create" asp-route-assetId="@Model.Id">Add the first installation</a>.</p>
+            }
+        </div>
+    </div>
+
+    <!-- Software Baselines Section -->
+    @{
+        var availableBaselines = ViewBag.AvailableBaselines as List<Compliance_Tracker.Models.SoftwareBaseline> ?? new List<Compliance_Tracker.Models.SoftwareBaseline>();
+    }
+    <div class="card mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="card-title mb-0">Software Baselines</h5>
+                <small class="text-muted-foreground">Shared software definitions linked to this asset</small>
+            </div>
+            @if (availableBaselines.Any())
+            {
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-primary dropdown-toggle" type="button" id="addBaselineDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        @{ ViewData["Icon"] = "plus"; ViewData["IconClass"] = "icon"; }
+                        <partial name="_Icon" />
+                        Link Baseline
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="addBaselineDropdown" style="max-height: 400px; overflow-y: auto;">
+                        <li><h6 class="dropdown-header">Available Baselines</h6></li>
+                        @foreach (var baseline in availableBaselines)
+                        {
+                            <li>
+                                <form asp-action="LinkBaseline" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="assetId" value="@Model.Id" />
+                                    <input type="hidden" name="baselineId" value="@baseline.Id" />
+                                    <button type="submit" class="dropdown-item">
+                                        <strong>@baseline.Name</strong> <span class="text-muted-foreground">@baseline.Version</span>
+                                        <br /><small class="text-muted-foreground">@baseline.Vendor - @baseline.Category</small>
+                                    </button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            else
+            {
+                <a asp-controller="SoftwareBaseline" asp-action="Create" class="btn btn-sm btn-outline-primary">
+                    @{ ViewData["Icon"] = "plus"; ViewData["IconClass"] = "icon"; }
+                    <partial name="_Icon" />
+                    Create New Baseline
+                </a>
+            }
+        </div>
+        <div class="card-body">
+            @if (Model.BaselineLinks != null && Model.BaselineLinks.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table-themed table-hover table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Software</th>
+                                <th>Version</th>
+                                <th>Category</th>
+                                <th>Security</th>
+                                <th>Compliance</th>
+                                <th>Approved</th>
+                                <th>Linked</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var link in Model.BaselineLinks.OrderBy(l => l.SoftwareBaseline?.Category).ThenBy(l => l.SoftwareBaseline?.Name))
+                            {
+                                var baseline = link.SoftwareBaseline;
+                                if (baseline != null)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@baseline.Name</strong>
+                                            <br /><small class="text-muted-foreground">@baseline.Vendor</small>
+                                        </td>
+                                        <td>
+                                            @baseline.Version
+                                            @if (!string.IsNullOrEmpty(baseline.BuildNumber))
+                                            {
+                                                <br /><small class="text-muted-foreground">Build @baseline.BuildNumber</small>
+                                            }
+                                        </td>
+                                        <td><span class="badge bg-secondary">@baseline.Category</span></td>
+                                        <td>
+                                            @{
+                                                var securityBadge = baseline.SecurityStatus switch
+                                                {
+                                                    SecurityStatus.Secure => "bg-success",
+                                                    SecurityStatus.Vulnerable => "bg-warning",
+                                                    SecurityStatus.CriticalVulnerabilities => "bg-danger",
+                                                    SecurityStatus.Patched => "bg-success",
+                                                    SecurityStatus.EndOfLife => "bg-danger",
+                                                    _ => "bg-secondary"
+                                                };
+                                            }
+                                            <span class="badge @securityBadge">@baseline.SecurityStatus</span>
+                                        </td>
+                                        <td>
+                                            @{
+                                                var complianceBadge = baseline.ComplianceStatus switch
+                                                {
+                                                    ComplianceStatus.Compliant => "bg-success",
+                                                    ComplianceStatus.NonCompliant => "bg-danger",
+                                                    ComplianceStatus.ConditionallyCompliant => "bg-warning",
+                                                    _ => "bg-info"
+                                                };
+                                            }
+                                            <span class="badge @complianceBadge">@baseline.ComplianceStatus</span>
+                                        </td>
+                                        <td>
+                                            @if (baseline.IsApproved)
+                                            {
+                                                ViewData["Icon"] = "check";
+                                                ViewData["IconClass"] = "icon text-success";
+                                                <partial name="_Icon" />
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted-foreground">-</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <small class="text-muted-foreground">@link.LinkedDate.ToString("MM/dd/yyyy")</small>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm" role="group">
+                                                <a asp-controller="SoftwareBaseline" asp-action="Details" asp-route-id="@baseline.Id" class="btn btn-sm btn-outline-primary" title="View Baseline Details">
+                                                    @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-only"; }
+                                                    <partial name="_Icon" />
+                                                </a>
+                                                <form asp-action="UnlinkBaseline" method="post" class="d-inline" onsubmit="return confirm('Unlink this baseline from the asset?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="assetId" value="@Model.Id" />
+                                                    <input type="hidden" name="linkId" value="@link.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Unlink from Asset">
+                                                        @{ ViewData["Icon"] = "x"; ViewData["IconClass"] = "icon icon-only"; }
+                                                        <partial name="_Icon" />
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-4">
+                    @{ ViewData["Icon"] = "link"; ViewData["IconClass"] = "icon icon-xl text-muted-foreground mb-3"; }
+                    <partial name="_Icon" />
+                    <p class="text-muted-foreground mb-3">No software baselines linked to this asset yet.</p>
+                    @if (availableBaselines.Any())
+                    {
+                        <p class="text-muted-foreground small">Use the "Link Baseline" button above to add standard software to this asset.</p>
+                    }
+                    else
+                    {
+                        <p class="text-muted-foreground small">
+                            <a asp-controller="SoftwareBaseline" asp-action="Create">Create a baseline</a> to start tracking standard software across your assets.
+                        </p>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <a asp-action="BySite" asp-route-id="@Model.SiteId" class="btn btn-secondary">
+            @{ ViewData["Icon"] = "arrow-left"; }
+            <partial name="_Icon" />
+            Back to Site Assets
+        </a>
+    </div>
+</div>

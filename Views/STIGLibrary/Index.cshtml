@@ -1,0 +1,490 @@
+@{
+    ViewData["Title"] = "STIG Library";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">STIG Library</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">STIG Library</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Dashboard Cards with Loading Skeletons -->
+    <div class="row mb-4" id="statsCards">
+        <div class="col-md-2">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6 text-primary" id="statTotal">
+                        <div class="skeleton-loader"></div>
+                    </div>
+                    <small class="text-muted-foreground">Total STIGs</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6" id="statBenchmarks">
+                        <div class="skeleton-loader"></div>
+                    </div>
+                    <small class="text-muted-foreground">Benchmarks</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6 text-danger" id="statHigh">
+                        <div class="skeleton-loader"></div>
+                    </div>
+                    <small class="text-muted-foreground">High Severity</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6 text-success" id="statImplemented">
+                        <div class="skeleton-loader"></div>
+                    </div>
+                    <small class="text-muted-foreground">Implemented</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6 text-warning" id="statNotImplemented">
+                        <div class="skeleton-loader"></div>
+                    </div>
+                    <small class="text-muted-foreground">Not Implemented</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="row mb-3">
+        <div class="col">
+            <a asp-action="Upload" class="btn btn-primary">
+                @{ ViewData["Icon"] = "upload"; }
+                <partial name="_Icon" />
+                Import STIG XML
+            </a>
+            <a asp-action="Benchmarks" class="btn btn-outline-primary">
+                @{ ViewData["Icon"] = "book"; }
+                <partial name="_Icon" />
+                View Benchmarks
+            </a>
+            <a asp-controller="STIGComparison" asp-action="Index" class="btn btn-outline-success">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18l6-6-6-6"/>
+                    <line x1="17" y1="12" x2="3" y2="12"/>
+                </svg>
+                Analysis & Comparison
+            </a>
+        </div>
+    </div>
+
+    <!-- Search and Filter Form -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Search and Filter</h5>
+        </div>
+        <div class="card-body">
+            <form id="filterForm" onsubmit="return false;">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Search</label>
+                        <input type="text" id="searchTerm" class="form-control" placeholder="Vuln ID, Rule ID, Title, etc." />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Severity</label>
+                        <select id="severity" class="form-select">
+                            <option value="">All</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Category</label>
+                        <select id="cat" class="form-select">
+                            <option value="">All</option>
+                            <option value="CAT I">CAT I</option>
+                            <option value="CAT II">CAT II</option>
+                            <option value="CAT III">CAT III</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Benchmark</label>
+                        <select id="benchmark" class="form-select">
+                            <option value="">All Benchmarks</option>
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Implementation Status</label>
+                        <select id="isImplemented" class="form-select">
+                            <option value="">All</option>
+                            <option value="true">Implemented</option>
+                            <option value="false">Not Implemented</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <button type="button" onclick="loadSTIGData(1)" class="btn btn-primary me-2">
+                            @{ ViewData["Icon"] = "search"; }
+                            <partial name="_Icon" />
+                            Search
+                        </button>
+                        <button type="button" onclick="clearFilters()" class="btn btn-outline-secondary">Clear</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- STIG Table with Loading State -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+                STIG Rules <span id="ruleCount" class="text-muted-foreground">(Loading...)</span>
+            </h5>
+            <div id="paginationInfo" class="text-muted-foreground small"></div>
+        </div>
+        <div class="card-body">
+            <!-- Loading Spinner -->
+            <div id="loadingSpinner" class="text-center py-5">
+                <div class="spinner-container">
+                    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <div class="mt-3 text-muted-foreground">
+                        <strong>Loading STIG Library...</strong>
+                        <div class="small" id="loadingStatus">Fetching data from server</div>
+                    </div>
+                    <div class="progress mt-3" style="width: 200px; margin: 0 auto;">
+                        <div id="loadingProgress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Table (hidden until loaded) -->
+            <div id="dataContainer" style="display: none;">
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Vuln ID</th>
+                                <th>Rule Version</th>
+                                <th>Title</th>
+                                <th>Severity</th>
+                                <th>CAT</th>
+                                <th>SRG</th>
+                                <th>CCI</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stigTableBody">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-3" id="paginationContainer">
+                    <div>
+                        <select id="pageSize" class="form-select form-select-sm" style="width: auto;" onchange="loadSTIGData(1)">
+                            <option value="25">25 per page</option>
+                            <option value="50" selected>50 per page</option>
+                            <option value="100">100 per page</option>
+                            <option value="250">250 per page</option>
+                        </select>
+                    </div>
+                    <nav aria-label="STIG pagination">
+                        <ul class="pagination pagination-sm mb-0" id="pagination">
+                            <!-- Populated by JavaScript -->
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" style="display: none;">
+                <div class="alert alert-info mb-0">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    No STIG rules found. <a asp-action="Upload" class="alert-link">Import a STIG XML file</a> to get started.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .skeleton-loader {
+        height: 1.5em;
+        width: 60px;
+        background: linear-gradient(90deg, var(--bs-secondary-bg) 25%, var(--bs-tertiary-bg) 50%, var(--bs-secondary-bg) 75%);
+        background-size: 200% 100%;
+        animation: skeleton-loading 1.5s infinite;
+        border-radius: 4px;
+        display: inline-block;
+    }
+
+    @@keyframes skeleton-loading {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    .spinner-container {
+        display: inline-block;
+    }
+
+    .table-row-skeleton td {
+        padding: 0.75rem;
+    }
+
+    .table-row-skeleton .skeleton-cell {
+        height: 1em;
+        background: linear-gradient(90deg, var(--bs-secondary-bg) 25%, var(--bs-tertiary-bg) 50%, var(--bs-secondary-bg) 75%);
+        background-size: 200% 100%;
+        animation: skeleton-loading 1.5s infinite;
+        border-radius: 4px;
+    }
+</style>
+
+@section Scripts {
+<script>
+    let currentPage = 1;
+    let isLoading = false;
+
+    // Load stats and data on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDashboardStats();
+        loadSTIGData(1);
+    });
+
+    async function loadDashboardStats() {
+        try {
+            const response = await fetch('/STIGLibrary/GetDashboardStats');
+            const stats = await response.json();
+
+            document.getElementById('statTotal').textContent = stats.totalSTIGs.toLocaleString();
+            document.getElementById('statBenchmarks').textContent = stats.totalBenchmarks.toLocaleString();
+            document.getElementById('statHigh').textContent = stats.highSeverity.toLocaleString();
+            document.getElementById('statImplemented').textContent = stats.implemented.toLocaleString();
+            document.getElementById('statNotImplemented').textContent = stats.notImplemented.toLocaleString();
+
+            // Populate benchmark dropdown
+            const benchmarkSelect = document.getElementById('benchmark');
+            stats.benchmarks.forEach(b => {
+                const option = document.createElement('option');
+                option.value = b;
+                option.textContent = b;
+                benchmarkSelect.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error loading stats:', error);
+        }
+    }
+
+    async function loadSTIGData(page) {
+        if (isLoading) return;
+        isLoading = true;
+        currentPage = page;
+
+        // Show loading state
+        document.getElementById('loadingSpinner').style.display = 'block';
+        document.getElementById('dataContainer').style.display = 'none';
+        document.getElementById('emptyState').style.display = 'none';
+
+        // Animate progress bar
+        const progressBar = document.getElementById('loadingProgress');
+        const loadingStatus = document.getElementById('loadingStatus');
+        progressBar.style.width = '30%';
+        loadingStatus.textContent = 'Querying database...';
+
+        try {
+            // Build query params
+            const params = new URLSearchParams({
+                page: page,
+                pageSize: document.getElementById('pageSize').value,
+                searchTerm: document.getElementById('searchTerm').value,
+                severity: document.getElementById('severity').value,
+                cat: document.getElementById('cat').value,
+                benchmark: document.getElementById('benchmark').value,
+                isImplemented: document.getElementById('isImplemented').value
+            });
+
+            progressBar.style.width = '60%';
+            loadingStatus.textContent = 'Fetching results...';
+
+            const response = await fetch(`/STIGLibrary/GetSTIGData?${params}`);
+            const result = await response.json();
+
+            progressBar.style.width = '90%';
+            loadingStatus.textContent = 'Rendering table...';
+
+            // Short delay to show progress completion
+            await new Promise(resolve => setTimeout(resolve, 100));
+            progressBar.style.width = '100%';
+
+            // Update UI
+            renderTable(result.data);
+            renderPagination(result.pagination);
+
+            // Update counts
+            document.getElementById('ruleCount').textContent = `(${result.pagination.totalCount.toLocaleString()} total)`;
+            document.getElementById('paginationInfo').textContent =
+                `Showing ${((result.pagination.currentPage - 1) * result.pagination.pageSize) + 1} - ${Math.min(result.pagination.currentPage * result.pagination.pageSize, result.pagination.totalCount)} of ${result.pagination.totalCount.toLocaleString()}`;
+
+            // Show appropriate state
+            if (result.data.length > 0) {
+                document.getElementById('dataContainer').style.display = 'block';
+            } else {
+                document.getElementById('emptyState').style.display = 'block';
+            }
+
+        } catch (error) {
+            console.error('Error loading STIG data:', error);
+            document.getElementById('loadingStatus').textContent = 'Error loading data. Please try again.';
+            document.getElementById('loadingProgress').classList.add('bg-danger');
+        } finally {
+            document.getElementById('loadingSpinner').style.display = 'none';
+            isLoading = false;
+        }
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('stigTableBody');
+        tbody.innerHTML = '';
+
+        data.forEach(stig => {
+            const row = document.createElement('tr');
+
+            // Severity badge variant
+            const severityVariant = {
+                'high': 'danger',
+                'medium': 'warning',
+                'low': 'info'
+            }[stig.severity?.toLowerCase()] || 'secondary';
+
+            // Status badge
+            let statusBadge = '';
+            if (stig.isImplemented) {
+                statusBadge = '<span class="badge bg-success">Implemented</span>';
+            } else {
+                statusBadge = '<span class="badge bg-warning">Pending</span>';
+            }
+
+            row.innerHTML = `
+                <td><strong>${escapeHtml(stig.vulnId)}</strong></td>
+                <td><code class="text-muted-foreground">${escapeHtml(stig.ruleVersion || '-')}</code></td>
+                <td>
+                    <div class="text-truncate" style="max-width: 300px;" title="${escapeHtml(stig.ruleTitle || '')}">
+                        ${escapeHtml(stig.ruleTitle || '-')}
+                    </div>
+                    <small class="text-muted-foreground">${escapeHtml(stig.benchmarkId)}</small>
+                </td>
+                <td><span class="badge bg-${severityVariant}">${escapeHtml((stig.severity || '').toUpperCase())}</span></td>
+                <td><span class="badge bg-secondary">${escapeHtml(stig.cat || '-')}</span></td>
+                <td><small class="text-muted-foreground">${escapeHtml(stig.srgTitle || '-')}</small></td>
+                <td><small class="text-muted-foreground">${escapeHtml(stig.cciReferences || '-')}</small></td>
+                <td>${statusBadge}</td>
+                <td>
+                    <a href="/STIGLibrary/Details/${stig.id}" class="btn btn-sm btn-outline-primary" title="View Details">
+                        <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </a>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function renderPagination(pagination) {
+        const paginationEl = document.getElementById('pagination');
+        paginationEl.innerHTML = '';
+
+        // Previous button
+        const prevLi = document.createElement('li');
+        prevLi.className = `page-item ${!pagination.hasPreviousPage ? 'disabled' : ''}`;
+        prevLi.innerHTML = `<a class="page-link" href="#" onclick="loadSTIGData(${pagination.currentPage - 1}); return false;">Previous</a>`;
+        paginationEl.appendChild(prevLi);
+
+        // Page numbers
+        const startPage = Math.max(1, pagination.currentPage - 2);
+        const endPage = Math.min(pagination.totalPages, pagination.currentPage + 2);
+
+        if (startPage > 1) {
+            const firstLi = document.createElement('li');
+            firstLi.className = 'page-item';
+            firstLi.innerHTML = `<a class="page-link" href="#" onclick="loadSTIGData(1); return false;">1</a>`;
+            paginationEl.appendChild(firstLi);
+
+            if (startPage > 2) {
+                const ellipsisLi = document.createElement('li');
+                ellipsisLi.className = 'page-item disabled';
+                ellipsisLi.innerHTML = `<span class="page-link">...</span>`;
+                paginationEl.appendChild(ellipsisLi);
+            }
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            const li = document.createElement('li');
+            li.className = `page-item ${i === pagination.currentPage ? 'active' : ''}`;
+            li.innerHTML = `<a class="page-link" href="#" onclick="loadSTIGData(${i}); return false;">${i}</a>`;
+            paginationEl.appendChild(li);
+        }
+
+        if (endPage < pagination.totalPages) {
+            if (endPage < pagination.totalPages - 1) {
+                const ellipsisLi = document.createElement('li');
+                ellipsisLi.className = 'page-item disabled';
+                ellipsisLi.innerHTML = `<span class="page-link">...</span>`;
+                paginationEl.appendChild(ellipsisLi);
+            }
+
+            const lastLi = document.createElement('li');
+            lastLi.className = 'page-item';
+            lastLi.innerHTML = `<a class="page-link" href="#" onclick="loadSTIGData(${pagination.totalPages}); return false;">${pagination.totalPages}</a>`;
+            paginationEl.appendChild(lastLi);
+        }
+
+        // Next button
+        const nextLi = document.createElement('li');
+        nextLi.className = `page-item ${!pagination.hasNextPage ? 'disabled' : ''}`;
+        nextLi.innerHTML = `<a class="page-link" href="#" onclick="loadSTIGData(${pagination.currentPage + 1}); return false;">Next</a>`;
+        paginationEl.appendChild(nextLi);
+    }
+
+    function clearFilters() {
+        document.getElementById('searchTerm').value = '';
+        document.getElementById('severity').value = '';
+        document.getElementById('cat').value = '';
+        document.getElementById('benchmark').value = '';
+        document.getElementById('isImplemented').value = '';
+        loadSTIGData(1);
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Allow Enter key to trigger search
+    document.getElementById('searchTerm')?.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            loadSTIGData(1);
+        }
+    });
+</script>
+}

@@ -1,0 +1,696 @@
+@{
+    ViewData["Title"] = "Import STIG Benchmarks";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Import STIG Benchmarks</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Benchmarks">Benchmarks</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Import</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Step Indicator -->
+            <div class="card mb-3">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="step-item active" id="step1-indicator">
+                            <span class="step-number">1</span>
+                            <span class="step-label">Select Files</span>
+                        </div>
+                        <div class="step-connector"></div>
+                        <div class="step-item" id="step2-indicator">
+                            <span class="step-number">2</span>
+                            <span class="step-label">Review & Configure</span>
+                        </div>
+                        <div class="step-connector"></div>
+                        <div class="step-item" id="step3-indicator">
+                            <span class="step-number">3</span>
+                            <span class="step-label">Import</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 1: File Selection -->
+            <div class="card" id="step1-card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Select STIG Files</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <strong>Version-Aware Import:</strong> Files are analyzed before import. You can review existing versions and choose how to handle each benchmark.
+                    </div>
+
+                    <form id="analyzeForm" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label for="stigFiles" class="form-label">Select STIG File(s)</label>
+                            <input type="file" class="form-control" id="stigFiles" name="stigFiles" accept=".xml,.zip" multiple required />
+                            <div class="form-text">
+                                Select one or more STIG XML/ZIP files. Hold <kbd>Ctrl</kbd> to select multiple files.
+                            </div>
+                        </div>
+
+                        <div id="selectedFiles" class="mb-3" style="display: none;">
+                            <label class="form-label">Selected Files:</label>
+                            <div id="fileList" class="list-group list-group-flush"></div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex">
+                            <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                                <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                Analyze Files
+                            </button>
+                            <a asp-action="Benchmarks" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Step 2: Preview & Configure -->
+            <div class="card d-none" id="step2-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Review Benchmarks</h5>
+                    <div>
+                        <button class="btn btn-sm btn-outline-primary me-2" id="importAllNewBtn">Import All New Versions</button>
+                        <button class="btn btn-sm btn-outline-secondary" id="skipAllExistingBtn">Skip All Existing</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="previewContainer"></div>
+
+                    <div class="d-grid gap-2 d-md-flex mt-4">
+                        <button class="btn btn-primary" id="executeImportBtn">
+                            <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                            Execute Import
+                        </button>
+                        <button class="btn btn-secondary" id="backToStep1Btn">Back</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Import Progress & Results -->
+            <div class="card d-none" id="step3-card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Import Progress</h5>
+                </div>
+                <div class="card-body">
+                    <div id="importProgress">
+                        <div class="progress mb-3" style="height: 25px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;" id="importProgressBar">0%</div>
+                        </div>
+                        <div id="currentImportStatus" class="text-muted text-center">Preparing import...</div>
+                    </div>
+
+                    <div id="importResults" class="d-none">
+                        <div class="alert alert-success" id="importSuccessAlert">
+                            <strong>Import Complete!</strong>
+                            <div id="importSummary"></div>
+                        </div>
+
+                        <div id="importResultsDetail"></div>
+
+                        <div class="d-grid gap-2 d-md-flex mt-4">
+                            <a asp-action="Benchmarks" class="btn btn-primary">View Benchmarks</a>
+                            <button class="btn btn-secondary" id="importMoreBtn">Import More Files</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">About Version Handling</h6>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-2"><strong>This import process:</strong></p>
+                    <ul class="text-muted small mb-3">
+                        <li>Analyzes files before importing</li>
+                        <li>Detects existing benchmark versions</li>
+                        <li>Keeps full version history</li>
+                        <li>Auto-creates Benchmark records</li>
+                        <li>Calculates severity statistics</li>
+                    </ul>
+
+                    <p class="text-muted small mb-2"><strong>Import Actions:</strong></p>
+                    <ul class="text-muted small mb-0">
+                        <li><span class="badge bg-success">Create New</span> First time importing this benchmark</li>
+                        <li><span class="badge bg-primary">Add Version</span> Add as new version, keep old</li>
+                        <li><span class="badge bg-secondary">Skip</span> Don't import, already exists</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Download STIGs</h6>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">
+                        Download the latest STIG files from DISA:
+                    </p>
+                    <a href="https://public.cyber.mil/stigs/downloads/" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm w-100">
+                        Visit DISA STIG Downloads
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .step-item {
+        display: flex;
+        align-items: center;
+        opacity: 0.5;
+    }
+    .step-item.active {
+        opacity: 1;
+    }
+    .step-item.completed {
+        opacity: 1;
+    }
+    .step-item.completed .step-number {
+        background-color: var(--bs-success);
+    }
+    .step-number {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background-color: var(--bs-primary);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-right: 8px;
+    }
+    .step-label {
+        font-size: 0.9rem;
+    }
+    .step-connector {
+        flex: 1;
+        height: 2px;
+        background-color: var(--bs-border-color);
+        margin: 0 15px;
+    }
+
+    .benchmark-preview-card {
+        border: 1px solid var(--bs-border-color);
+        border-radius: var(--bs-border-radius);
+        padding: 1rem;
+        margin-bottom: 1rem;
+        background: var(--bs-body-bg);
+    }
+    .benchmark-preview-card.selected-import {
+        border-color: var(--bs-success);
+        background: rgba(25, 135, 84, 0.05);
+    }
+    .benchmark-preview-card.selected-skip {
+        border-color: var(--bs-secondary);
+        background: rgba(108, 117, 125, 0.05);
+    }
+    .benchmark-preview-card .version-info {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin: 0.5rem 0;
+    }
+    .benchmark-preview-card .stats {
+        display: flex;
+        gap: 1rem;
+        font-size: 0.85rem;
+        color: var(--bs-secondary);
+        margin: 0.75rem 0;
+    }
+    .benchmark-preview-card .actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+    .benchmark-preview-card .existing-versions {
+        font-size: 0.8rem;
+        color: var(--bs-secondary);
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px dashed var(--bs-border-color);
+    }
+
+    .import-result-item {
+        padding: 0.75rem;
+        border: 1px solid var(--bs-border-color);
+        border-radius: var(--bs-border-radius);
+        margin-bottom: 0.5rem;
+    }
+    .import-result-item.success {
+        border-color: var(--bs-success);
+        background: rgba(25, 135, 84, 0.05);
+    }
+    .import-result-item.skipped {
+        border-color: var(--bs-secondary);
+        background: rgba(108, 117, 125, 0.05);
+    }
+    .import-result-item.failed {
+        border-color: var(--bs-danger);
+        background: rgba(220, 53, 69, 0.05);
+    }
+</style>
+
+@section Scripts {
+<script>
+    let analyzedPreviews = [];
+    let importDecisions = {};
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const analyzeForm = document.getElementById('analyzeForm');
+        const stigFilesInput = document.getElementById('stigFiles');
+        const selectedFilesDiv = document.getElementById('selectedFiles');
+        const fileListDiv = document.getElementById('fileList');
+
+        // Show selected files
+        stigFilesInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                selectedFilesDiv.style.display = 'block';
+                fileListDiv.innerHTML = '';
+                for (let i = 0; i < this.files.length; i++) {
+                    const item = document.createElement('div');
+                    item.className = 'list-group-item d-flex justify-content-between align-items-center py-2';
+                    item.innerHTML = `
+                        <span>${this.files[i].name}</span>
+                        <span class="badge bg-secondary">${formatFileSize(this.files[i].size)}</span>
+                    `;
+                    fileListDiv.appendChild(item);
+                }
+            } else {
+                selectedFilesDiv.style.display = 'none';
+            }
+        });
+
+        // Analyze files
+        analyzeForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const btn = document.getElementById('analyzeBtn');
+            const spinner = btn.querySelector('.spinner-border');
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+
+            const formData = new FormData(this);
+
+            try {
+                const response = await fetch('@Url.Action("AnalyzeUpload")', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    analyzedPreviews = result.previews;
+                    showStep2(result.previews);
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                alert('Error analyzing files: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('d-none');
+            }
+        });
+
+        // Back to step 1
+        document.getElementById('backToStep1Btn').addEventListener('click', function() {
+            showStep1();
+        });
+
+        // Import all new versions
+        document.getElementById('importAllNewBtn').addEventListener('click', function() {
+            document.querySelectorAll('.benchmark-preview-card').forEach(card => {
+                const tempFileId = card.dataset.tempFileId;
+                const comparison = card.dataset.comparison;
+                if (comparison === 'New' || comparison === 'Newer') {
+                    setImportDecision(tempFileId, comparison === 'New' ? 'CreateNew' : 'AddNewVersion');
+                }
+            });
+            updatePreviewCards();
+        });
+
+        // Skip all existing
+        document.getElementById('skipAllExistingBtn').addEventListener('click', function() {
+            document.querySelectorAll('.benchmark-preview-card').forEach(card => {
+                const tempFileId = card.dataset.tempFileId;
+                const comparison = card.dataset.comparison;
+                if (comparison === 'Same' || comparison === 'Older') {
+                    setImportDecision(tempFileId, 'SkipExisting');
+                }
+            });
+            updatePreviewCards();
+        });
+
+        // Execute import
+        document.getElementById('executeImportBtn').addEventListener('click', async function() {
+            const btn = this;
+            const spinner = btn.querySelector('.spinner-border');
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+
+            showStep3();
+            await executeImports();
+        });
+
+        // Import more files
+        document.getElementById('importMoreBtn').addEventListener('click', function() {
+            analyzedPreviews = [];
+            importDecisions = {};
+            document.getElementById('stigFiles').value = '';
+            document.getElementById('selectedFiles').style.display = 'none';
+            showStep1();
+        });
+    });
+
+    function showStep1() {
+        document.getElementById('step1-card').classList.remove('d-none');
+        document.getElementById('step2-card').classList.add('d-none');
+        document.getElementById('step3-card').classList.add('d-none');
+
+        document.getElementById('step1-indicator').classList.add('active');
+        document.getElementById('step1-indicator').classList.remove('completed');
+        document.getElementById('step2-indicator').classList.remove('active', 'completed');
+        document.getElementById('step3-indicator').classList.remove('active', 'completed');
+    }
+
+    function showStep2(previews) {
+        document.getElementById('step1-card').classList.add('d-none');
+        document.getElementById('step2-card').classList.remove('d-none');
+        document.getElementById('step3-card').classList.add('d-none');
+
+        document.getElementById('step1-indicator').classList.remove('active');
+        document.getElementById('step1-indicator').classList.add('completed');
+        document.getElementById('step2-indicator').classList.add('active');
+        document.getElementById('step3-indicator').classList.remove('active', 'completed');
+
+        renderPreviews(previews);
+    }
+
+    function showStep3() {
+        document.getElementById('step1-card').classList.add('d-none');
+        document.getElementById('step2-card').classList.add('d-none');
+        document.getElementById('step3-card').classList.remove('d-none');
+
+        document.getElementById('step2-indicator').classList.remove('active');
+        document.getElementById('step2-indicator').classList.add('completed');
+        document.getElementById('step3-indicator').classList.add('active');
+
+        document.getElementById('importProgress').classList.remove('d-none');
+        document.getElementById('importResults').classList.add('d-none');
+    }
+
+    function renderPreviews(previews) {
+        const container = document.getElementById('previewContainer');
+        container.innerHTML = '';
+
+        previews.forEach(preview => {
+            if (!preview.parseSuccess) {
+                container.innerHTML += `
+                    <div class="benchmark-preview-card">
+                        <h6>${preview.originalFileName}</h6>
+                        <div class="alert alert-danger mb-0 mt-2">
+                            <strong>Parse Error:</strong> ${preview.errorMessage}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // Set default decision
+            if (!importDecisions[preview.tempFileId]) {
+                importDecisions[preview.tempFileId] = preview.suggestedAction === 0 ? 'CreateNew' :
+                    preview.suggestedAction === 1 ? 'AddNewVersion' : 'SkipExisting';
+            }
+
+            const comparisonBadge = getComparisonBadge(preview.comparison);
+            const existingInfo = preview.existsInDatabase ?
+                `<div class="existing-versions">
+                    <strong>Existing versions:</strong> ${preview.existingVersions.map(v =>
+                    `${v.version}${v.release ? 'R' + v.release : ''}${v.isCurrentVersion ? ' (current)' : ''}`
+                ).join(', ')}
+                </div>` : '';
+
+            container.innerHTML += `
+                <div class="benchmark-preview-card" data-temp-file-id="${preview.tempFileId}" data-comparison="${getComparisonName(preview.comparison)}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">${preview.title}</h6>
+                            <small class="text-muted">${preview.benchmarkId}</small>
+                        </div>
+                        <small class="text-muted">${preview.originalFileName}</small>
+                    </div>
+
+                    <div class="version-info">
+                        <span class="badge bg-info">Importing: ${preview.version}${preview.release ? 'R' + preview.release : ''}</span>
+                        ${preview.currentVersion ? `<span class="badge bg-secondary">Current: ${preview.currentVersion}</span>` : ''}
+                        ${comparisonBadge}
+                    </div>
+
+                    <div class="stats">
+                        <span><strong>${preview.ruleCount}</strong> Rules</span>
+                        <span class="text-danger"><strong>${preview.highCount}</strong> High</span>
+                        <span class="text-warning"><strong>${preview.mediumCount}</strong> Medium</span>
+                        <span class="text-info"><strong>${preview.lowCount}</strong> Low</span>
+                    </div>
+
+                    ${existingInfo}
+
+                    <div class="actions">
+                        ${getActionButtons(preview)}
+                    </div>
+                </div>
+            `;
+        });
+
+        // Add event listeners to action buttons
+        container.querySelectorAll('.action-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const tempFileId = this.closest('.benchmark-preview-card').dataset.tempFileId;
+                const action = this.dataset.action;
+                setImportDecision(tempFileId, action);
+                updatePreviewCards();
+            });
+        });
+    }
+
+    function getComparisonName(comparison) {
+        const names = ['New', 'Newer', 'Same', 'Older'];
+        return names[comparison] || 'Unknown';
+    }
+
+    function getComparisonBadge(comparison) {
+        switch(comparison) {
+            case 0: return '<span class="badge bg-success">New Benchmark</span>';
+            case 1: return '<span class="badge bg-success">Newer Version</span>';
+            case 2: return '<span class="badge bg-warning text-dark">Same Version</span>';
+            case 3: return '<span class="badge bg-danger">Older Version</span>';
+            default: return '';
+        }
+    }
+
+    function getActionButtons(preview) {
+        const currentAction = importDecisions[preview.tempFileId] || 'SkipExisting';
+
+        if (!preview.existsInDatabase) {
+            // New benchmark - only Create New option
+            return `
+                <button class="btn btn-sm ${currentAction === 'CreateNew' ? 'btn-success' : 'btn-outline-success'} action-btn" data-action="CreateNew">
+                    Create New Benchmark
+                </button>
+                <button class="btn btn-sm ${currentAction === 'SkipExisting' ? 'btn-secondary' : 'btn-outline-secondary'} action-btn" data-action="SkipExisting">
+                    Skip
+                </button>
+            `;
+        } else {
+            // Existing benchmark - Add Version or Skip
+            return `
+                <button class="btn btn-sm ${currentAction === 'AddNewVersion' ? 'btn-primary' : 'btn-outline-primary'} action-btn" data-action="AddNewVersion">
+                    Add as New Version
+                </button>
+                <button class="btn btn-sm ${currentAction === 'SkipExisting' ? 'btn-secondary' : 'btn-outline-secondary'} action-btn" data-action="SkipExisting">
+                    Skip
+                </button>
+            `;
+        }
+    }
+
+    function setImportDecision(tempFileId, action) {
+        importDecisions[tempFileId] = action;
+    }
+
+    function updatePreviewCards() {
+        document.querySelectorAll('.benchmark-preview-card').forEach(card => {
+            const tempFileId = card.dataset.tempFileId;
+            const action = importDecisions[tempFileId];
+
+            card.classList.remove('selected-import', 'selected-skip');
+            if (action === 'CreateNew' || action === 'AddNewVersion') {
+                card.classList.add('selected-import');
+            } else if (action === 'SkipExisting') {
+                card.classList.add('selected-skip');
+            }
+
+            // Update button states
+            card.querySelectorAll('.action-btn').forEach(btn => {
+                const btnAction = btn.dataset.action;
+                if (btnAction === action) {
+                    btn.classList.remove('btn-outline-success', 'btn-outline-primary', 'btn-outline-secondary');
+                    if (btnAction === 'CreateNew') btn.classList.add('btn-success');
+                    else if (btnAction === 'AddNewVersion') btn.classList.add('btn-primary');
+                    else btn.classList.add('btn-secondary');
+                } else {
+                    btn.classList.remove('btn-success', 'btn-primary', 'btn-secondary');
+                    if (btnAction === 'CreateNew') btn.classList.add('btn-outline-success');
+                    else if (btnAction === 'AddNewVersion') btn.classList.add('btn-outline-primary');
+                    else btn.classList.add('btn-outline-secondary');
+                }
+            });
+        });
+    }
+
+    async function executeImports() {
+        const progressBar = document.getElementById('importProgressBar');
+        const statusDiv = document.getElementById('currentImportStatus');
+        const results = [];
+
+        const toImport = analyzedPreviews.filter(p =>
+            p.parseSuccess && importDecisions[p.tempFileId] !== 'SkipExisting'
+        );
+
+        const toSkip = analyzedPreviews.filter(p =>
+            p.parseSuccess && importDecisions[p.tempFileId] === 'SkipExisting'
+        );
+
+        let completed = 0;
+        const total = toImport.length;
+
+        for (const preview of toImport) {
+            statusDiv.textContent = `Importing: ${preview.title}...`;
+
+            try {
+                const response = await fetch('@Url.Action("ExecuteImport")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    },
+                    body: JSON.stringify({
+                        tempFileId: preview.tempFileId,
+                        originalFileName: preview.originalFileName,
+                        action: importDecisions[preview.tempFileId] === 'CreateNew' ? 0 : 1,
+                        setAsCurrentVersion: true
+                    })
+                });
+
+                const result = await response.json();
+                results.push(result);
+            } catch (error) {
+                results.push({
+                    success: false,
+                    benchmarkId: preview.benchmarkId,
+                    title: preview.title,
+                    errorMessage: error.message
+                });
+            }
+
+            completed++;
+            const percent = Math.round((completed / total) * 100);
+            progressBar.style.width = percent + '%';
+            progressBar.textContent = percent + '%';
+        }
+
+        // Add skipped items to results
+        toSkip.forEach(preview => {
+            results.push({
+                success: true,
+                benchmarkId: preview.benchmarkId,
+                title: preview.title,
+                actionTaken: 2, // SkipExisting
+                rulesSkipped: preview.ruleCount
+            });
+        });
+
+        showImportResults(results);
+    }
+
+    function showImportResults(results) {
+        document.getElementById('importProgress').classList.add('d-none');
+        document.getElementById('importResults').classList.remove('d-none');
+
+        const successCount = results.filter(r => r.success && r.actionTaken !== 2).length;
+        const skippedCount = results.filter(r => r.success && r.actionTaken === 2).length;
+        const failedCount = results.filter(r => !r.success).length;
+
+        const totalRulesImported = results.reduce((sum, r) => sum + (r.rulesImported || 0), 0);
+        const totalRulesUpdated = results.reduce((sum, r) => sum + (r.rulesUpdated || 0), 0);
+
+        document.getElementById('importSummary').innerHTML = `
+            <div class="mt-2">
+                <span class="badge bg-success me-2">${successCount} Imported</span>
+                <span class="badge bg-secondary me-2">${skippedCount} Skipped</span>
+                ${failedCount > 0 ? `<span class="badge bg-danger">${failedCount} Failed</span>` : ''}
+            </div>
+            <div class="mt-2 small text-muted">
+                ${totalRulesImported} rules added, ${totalRulesUpdated} rules updated
+            </div>
+        `;
+
+        const detailContainer = document.getElementById('importResultsDetail');
+        detailContainer.innerHTML = '';
+
+        results.forEach(result => {
+            let statusClass = result.success ? (result.actionTaken === 2 ? 'skipped' : 'success') : 'failed';
+            let statusBadge = result.success ?
+                (result.actionTaken === 2 ? '<span class="badge bg-secondary">Skipped</span>' : '<span class="badge bg-success">Imported</span>') :
+                '<span class="badge bg-danger">Failed</span>';
+
+            detailContainer.innerHTML += `
+                <div class="import-result-item ${statusClass}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <strong>${result.title || 'Unknown'}</strong>
+                            <small class="text-muted d-block">${result.benchmarkId}</small>
+                        </div>
+                        ${statusBadge}
+                    </div>
+                    ${result.success && result.actionTaken !== 2 ? `
+                        <small class="text-muted">
+                            ${result.rulesImported || 0} added, ${result.rulesUpdated || 0} updated
+                        </small>
+                    ` : ''}
+                    ${!result.success ? `<small class="text-danger">${result.errorMessage}</small>` : ''}
+                </div>
+            `;
+        });
+
+        document.getElementById('step3-indicator').classList.remove('active');
+        document.getElementById('step3-indicator').classList.add('completed');
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+</script>
+}

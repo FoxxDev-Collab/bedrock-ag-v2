@@ -1,0 +1,459 @@
+@model IEnumerable<Compliance_Tracker.Models.Report>
+@{
+    ViewData["Title"] = "Report Center";
+    var totalReports = (int)(ViewData["TotalReports"] ?? 0);
+    var scheduledReports = (int)(ViewData["ScheduledReports"] ?? 0);
+    var totalGenerated = (int)(ViewData["TotalGenerated"] ?? 0);
+    var generatedThisMonth = (int)(ViewData["GeneratedThisMonth"] ?? 0);
+    var search = ViewData["Search"] as string;
+    var reportType = ViewData["ReportType"] as string;
+    var category = ViewData["Category"] as string;
+    var categories = Model.Select(r => r.ReportCategory).Distinct().OrderBy(c => c).ToList();
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2>
+                @{ ViewData["Icon"] = "file-text"; }
+                <partial name="_Icon" />
+                Report Center
+            </h2>
+            <p class="text-muted-foreground">Generate compliance and security reports</p>
+        </div>
+        <div class="col-auto">
+            <a href="@Url.Action("Create")" class="btn btn-primary">
+                @{ ViewData["Icon"] = "plus"; ViewData["IconClass"] = "icon icon-sm"; }
+                <partial name="_Icon" />
+                Create Report Template
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="rounded-circle bg-primary-subtle p-3">
+                                @{ ViewData["Icon"] = "file-text"; ViewData["IconClass"] = "icon text-primary"; }
+                                <partial name="_Icon" />
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <div class="text-muted-foreground small">Total Reports</div>
+                            <h3 class="mb-0">@totalReports</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="rounded-circle bg-info-subtle p-3">
+                                @{ ViewData["Icon"] = "clock"; ViewData["IconClass"] = "icon text-info"; }
+                                <partial name="_Icon" />
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <div class="text-muted-foreground small">Scheduled Reports</div>
+                            <h3 class="mb-0">@scheduledReports</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="rounded-circle bg-success-subtle p-3">
+                                @{ ViewData["Icon"] = "check-circle"; ViewData["IconClass"] = "icon text-success"; }
+                                <partial name="_Icon" />
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <div class="text-muted-foreground small">Generated This Month</div>
+                            <h3 class="mb-0">@generatedThisMonth</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="rounded-circle bg-warning-subtle p-3">
+                                @{ ViewData["Icon"] = "folder"; ViewData["IconClass"] = "icon text-warning"; }
+                                <partial name="_Icon" />
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <div class="text-muted-foreground small">Total Generated</div>
+                            <h3 class="mb-0">@totalGenerated</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3">
+                <div class="col-md-5">
+                    <label for="search" class="form-label">Search Reports</label>
+                    <div class="input-group">
+                        @{ ViewData["Icon"] = "search"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <span class="input-group-text">
+                            <partial name="_Icon" />
+                        </span>
+                        <input type="text" class="form-control" id="search" name="search"
+                               value="@search" placeholder="Search by name or description...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label for="reportType" class="form-label">Report Type</label>
+                    <select class="form-select" id="reportType" name="reportType">
+                        <option value="">All Types</option>
+                        @foreach (var type in Enum.GetValues<Compliance_Tracker.Models.ReportType>())
+                        {
+                            <option value="@type" selected="@(reportType == type.ToString())">@type</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="category" class="form-label">Category</label>
+                    <select class="form-select" id="category" name="category">
+                        <option value="">All Categories</option>
+                        @foreach (var cat in categories)
+                        {
+                            <option value="@cat" selected="@(category == cat)">@cat</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        @{ ViewData["Icon"] = "filter"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reports Table -->
+    @if (Model.Any())
+    {
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 35%;">Report Name</th>
+                                <th style="width: 12%;">Type</th>
+                                <th style="width: 12%;">Category</th>
+                                <th style="width: 15%;">Last Run</th>
+                                <th style="width: 10%;">Scheduled</th>
+                                <th style="width: 16%;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var report in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <div>
+                                            <a href="@Url.Action("Details", new { id = report.Id })" class="fw-semibold text-decoration-none">
+                                                @report.ReportName
+                                            </a>
+                                            @if (!string.IsNullOrEmpty(report.Description))
+                                            {
+                                                <br />
+                                                <small class="text-muted-foreground text-truncate d-block" style="max-width: 400px;" title="@report.Description">
+                                                    @report.Description
+                                                </small>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-@report.TypeBadgeVariant">@report.ReportType</span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted-foreground">@report.ReportCategory</small>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted-foreground">
+                                            @if (report.LastRunDate.HasValue)
+                                            {
+                                                @report.LastRunDate.Value.ToString("MMM dd, yyyy")
+                                                <br />
+                                                <span class="text-muted-foreground">@report.LastRunDate.Value.ToString("h:mm tt")</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted-foreground">Never</span>
+                                            }
+                                        </small>
+                                    </td>
+                                    <td>
+                                        @if (report.IsScheduled)
+                                        {
+                                            <span class="badge bg-info" title="@report.ScheduleFrequency">
+                                                @{ ViewData["Icon"] = "clock"; ViewData["IconClass"] = "icon icon-xs"; }
+                                                <partial name="_Icon" />
+                                                @report.ScheduleFrequency
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Manual</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-success"
+                                                    onclick="generateReport(@report.Id, '@report.ReportName')"
+                                                    title="Generate Now">
+                                                @{ ViewData["Icon"] = "play"; ViewData["IconClass"] = "icon icon-xs"; }
+                                                <partial name="_Icon" />
+                                            </button>
+                                            <a href="@Url.Action("Edit", new { id = report.Id })"
+                                               class="btn btn-outline-primary" title="Edit">
+                                                @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-xs"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <a href="@Url.Action("Details", new { id = report.Id })"
+                                               class="btn btn-outline-info" title="View Details">
+                                                @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-xs"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <button type="button" class="btn btn-outline-danger"
+                                                    onclick="deleteReport(@report.Id, '@report.ReportName')"
+                                                    title="Delete">
+                                                @{ ViewData["Icon"] = "trash-2"; ViewData["IconClass"] = "icon icon-xs"; }
+                                                <partial name="_Icon" />
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body text-center py-5">
+                @{ ViewData["Icon"] = "file-text"; ViewData["IconClass"] = "icon icon-xl text-muted-foreground"; }
+                <partial name="_Icon" />
+                <h4 class="mt-3">No Report Templates Found</h4>
+                <p class="text-muted-foreground">
+                    @if (!string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(reportType) || !string.IsNullOrEmpty(category))
+                    {
+                        <text>Try adjusting your search or filter criteria.</text>
+                    }
+                    else
+                    {
+                        <text>Create your first report template to get started.</text>
+                    }
+                </p>
+                <a href="@Url.Action("Create")" class="btn btn-primary mt-3">
+                    @{ ViewData["Icon"] = "plus"; ViewData["IconClass"] = "icon icon-sm"; }
+                    <partial name="_Icon" />
+                    Create Report Template
+                </a>
+            </div>
+        </div>
+    }
+
+    <!-- Quick Link to Generated Reports -->
+    <div class="mt-4 text-center">
+        <a href="@Url.Action("GeneratedReports")" class="btn btn-outline-primary">
+            @{ ViewData["Icon"] = "folder"; ViewData["IconClass"] = "icon icon-sm"; }
+            <partial name="_Icon" />
+            View All Generated Reports
+        </a>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="deleteForm" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="deleteReportId" name="id">
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger">
+                        @{ ViewData["Icon"] = "alert-triangle"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Confirm Delete
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete the report template <strong id="deleteReportName"></strong>?</p>
+                    <p class="text-warning">
+                        <strong>Warning:</strong> This will not delete previously generated reports, only the template.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        @{ ViewData["Icon"] = "trash-2"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Delete Template
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Toast notification helper
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3`;
+            toast.style.zIndex = '9999';
+            toast.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        }
+
+        // Generate report
+        function generateReport(reportId, reportName) {
+            if (!confirm(`Generate report "${reportName}" now?`)) return;
+
+            const btn = event.target.closest('button');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+            const formData = new FormData();
+            formData.append('id', reportId);
+            formData.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+            fetch('@Url.Action("Generate")', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.text();
+            })
+            .then(() => {
+                showToast(`Report "${reportName}" generated successfully!`, 'success');
+                setTimeout(() => window.location.reload(), 1500);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error generating report. Please try again.', 'danger');
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            });
+        }
+
+        // Delete report template
+        function deleteReport(reportId, reportName) {
+            document.getElementById('deleteReportId').value = reportId;
+            document.getElementById('deleteReportName').textContent = reportName;
+            document.getElementById('deleteForm').action = '@Url.Action("Delete")';
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+
+        // Play icon (not in _Icon.cshtml by default)
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add play icon support
+            const playIcons = document.querySelectorAll('[data-icon="play"]');
+            playIcons.forEach(icon => {
+                icon.innerHTML = '<svg class="icon icon-xs" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+            });
+        });
+
+        // Show success/error messages from TempData
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <text>
+            showToast('@TempData["SuccessMessage"]', 'success');
+            </text>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <text>
+            showToast('@TempData["ErrorMessage"]', 'danger');
+            </text>
+        }
+        @if (TempData["InfoMessage"] != null)
+        {
+            <text>
+            showToast('@TempData["InfoMessage"]', 'info');
+            </text>
+        }
+    </script>
+}
+
+<style>
+    .icon-xs {
+        width: 14px;
+        height: 14px;
+        stroke-width: 2;
+    }
+
+    .table > :not(caption) > * > * {
+        padding: 1rem 0.75rem;
+        vertical-align: middle;
+    }
+
+    .btn-group-sm > .btn {
+        padding: 0.25rem 0.5rem;
+    }
+
+    .bg-primary-subtle {
+        background-color: rgba(13, 110, 253, 0.1);
+    }
+
+    .bg-info-subtle {
+        background-color: rgba(13, 202, 240, 0.1);
+    }
+
+    .bg-success-subtle {
+        background-color: rgba(25, 135, 84, 0.1);
+    }
+
+    .bg-warning-subtle {
+        background-color: rgba(255, 193, 7, 0.1);
+    }
+
+    .rounded-circle {
+        border-radius: 50%!important;
+    }
+
+    .p-3 {
+        padding: 1rem!important;
+    }
+</style>

@@ -1,0 +1,398 @@
+@model Compliance_Tracker.Models.ScanComparisonModel
+@{
+    ViewData["Title"] = "Scan Result Comparison";
+    var asset = ViewData["Asset"] as Compliance_Tracker.Models.Asset;
+    var scans = ViewData["Scans"] as List<Compliance_Tracker.Models.ScanImportHistory> ?? new List<Compliance_Tracker.Models.ScanImportHistory>();
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18l6-6-6-6"/>
+                    <line x1="17" y1="12" x2="3" y2="12"/>
+                </svg>
+                Scan Result Comparison
+            </h1>
+            <p class="text-muted-foreground">Asset: <strong>@asset?.Name</strong> (@asset?.Site?.Name)</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "STIG Analysis", Url = Url.Action("Index") },
+                    new { Text = asset?.Name ?? "Asset", Url = Url.Action("Details", "AssetResults", new { id = asset?.Id }) },
+                    new { Text = "Comparison", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-secondary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                </svg>
+                Back to Analysis
+            </a>
+        </div>
+    </div>
+
+    <!-- Scan Selector -->
+    <div class="card mb-4">
+        <div class="card-header bg-card">
+            <h5 class="mb-0">Select Scans to Compare</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" asp-action="CompareScanResults">
+                <input type="hidden" name="assetId" value="@asset?.Id" />
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold">Older Scan</label>
+                        <select name="olderScanId" class="form-select" onchange="this.form.submit()">
+                            @foreach (var scan in scans)
+                            {
+                                <option value="@scan.Id" selected="@(scan.Id == Model.OlderScan?.Id)">
+                                    @scan.ScanStartTime.ToString("MM/dd/yyyy HH:mm") - @scan.BenchmarkId
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-center justify-content-center">
+                        <svg class="icon text-primary" style="width: 32px; height: 32px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18l6-6-6-6"/>
+                            <line x1="17" y1="12" x2="3" y2="12"/>
+                        </svg>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold">Newer Scan</label>
+                        <select name="newerScanId" class="form-select" onchange="this.form.submit()">
+                            @foreach (var scan in scans)
+                            {
+                                <option value="@scan.Id" selected="@(scan.Id == Model.NewerScan?.Id)">
+                                    @scan.ScanStartTime.ToString("MM/dd/yyyy HH:mm") - @scan.BenchmarkId
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-2">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <h3 class="text-primary">@Model.TotalFindings</h3>
+                    <small class="text-muted-foreground">Total Findings</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-success">
+                <div class="card-body">
+                    <h3 class="text-success">@Model.Improved</h3>
+                    <small class="text-muted-foreground">Improved</small>
+                    <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="18 15 12 9 6 15"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-danger">
+                <div class="card-body">
+                    <h3 class="text-danger">@Model.Degraded</h3>
+                    <small class="text-muted-foreground">Degraded</small>
+                    <svg class="icon text-danger" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-info">
+                <div class="card-body">
+                    <h3 class="text-info">@Model.New</h3>
+                    <small class="text-muted-foreground">New</small>
+                    <svg class="icon text-info" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-warning">
+                <div class="card-body">
+                    <h3 class="text-warning">@Model.Removed</h3>
+                    <small class="text-muted-foreground">Removed</small>
+                    <svg class="icon text-warning" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <h3 class="text-muted">@Model.Unchanged</h3>
+                    <small class="text-muted-foreground">Unchanged</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Severity Breakdown -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-card">
+                    <h5 class="mb-0">Changed Findings by Severity</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <span class="badge bg-danger" style="font-size: 1.2rem;">@Model.CriticalChanged</span>
+                                <p class="text-muted-foreground mt-2 mb-0">CAT I / Critical</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <span class="badge bg-warning text-dark" style="font-size: 1.2rem;">@Model.HighChanged</span>
+                                <p class="text-muted-foreground mt-2 mb-0">High</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <span class="badge bg-info" style="font-size: 1.2rem;">@Model.MediumChanged</span>
+                                <p class="text-muted-foreground mt-2 mb-0">Medium</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <span class="badge bg-secondary" style="font-size: 1.2rem;">@Model.LowChanged</span>
+                                <p class="text-muted-foreground mt-2 mb-0">Low</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Filter by Status</label>
+                    <select id="statusFilter" class="form-select">
+                        <option value="all">All Changes</option>
+                        <option value="improved">Improved Only</option>
+                        <option value="degraded">Degraded Only</option>
+                        <option value="new">New Only</option>
+                        <option value="removed">Removed Only</option>
+                        <option value="unchanged">Unchanged Only</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Filter by Severity</label>
+                    <select id="severityFilter" class="form-select">
+                        <option value="all">All Severities</option>
+                        <option value="CAT I">CAT I</option>
+                        <option value="CAT II">CAT II</option>
+                        <option value="CAT III">CAT III</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Search</label>
+                    <input type="text" id="searchBox" class="form-control" placeholder="Search Vuln ID or Rule ID..." />
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-secondary w-100" onclick="clearFilters()">Clear Filters</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comparison Results -->
+    <div class="card">
+        <div class="card-header bg-card d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Finding Comparisons</h5>
+            <span class="badge bg-primary" id="visibleCount">@Model.FindingComparisons.Count findings</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="comparisonTable">
+                    <thead class="bg-muted">
+                        <tr>
+                            <th style="width: 100px;">Vuln ID</th>
+                            <th style="width: 60px;">CAT</th>
+                            <th>Rule Title</th>
+                            <th style="width: 120px;">Older Result</th>
+                            <th style="width: 60px;"></th>
+                            <th style="width: 120px;">Newer Result</th>
+                            <th style="width: 100px;">Status</th>
+                            <th>Change Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var comparison in Model.FindingComparisons.OrderBy(c => c.Status))
+                        {
+                            var rowClass = comparison.Status switch
+                            {
+                                Compliance_Tracker.Models.ComparisonStatus.Improved => "table-success",
+                                Compliance_Tracker.Models.ComparisonStatus.Degraded => "table-danger",
+                                Compliance_Tracker.Models.ComparisonStatus.New => "table-info",
+                                Compliance_Tracker.Models.ComparisonStatus.Removed => "table-warning",
+                                _ => ""
+                            };
+
+                            var statusBadge = comparison.Status switch
+                            {
+                                Compliance_Tracker.Models.ComparisonStatus.Improved => "bg-success",
+                                Compliance_Tracker.Models.ComparisonStatus.Degraded => "bg-danger",
+                                Compliance_Tracker.Models.ComparisonStatus.New => "bg-info",
+                                Compliance_Tracker.Models.ComparisonStatus.Removed => "bg-warning text-dark",
+                                _ => "bg-secondary"
+                            };
+
+                            <tr class="@rowClass" data-status="@comparison.Status.ToString().ToLower()" data-severity="@comparison.CAT" data-vuln-id="@comparison.VulnId">
+                                <td>
+                                    <code class="small">@comparison.VulnId</code>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(comparison.CAT))
+                                    {
+                                        var catBadge = comparison.CAT switch
+                                        {
+                                            "CAT I" => "bg-danger",
+                                            "CAT II" => "bg-warning text-dark",
+                                            "CAT III" => "bg-secondary",
+                                            _ => "bg-muted"
+                                        };
+                                        <span class="badge @catBadge">@comparison.CAT</span>
+                                    }
+                                </td>
+                                <td>
+                                    <small>@(comparison.RuleTitle ?? comparison.RuleId)</small>
+                                </td>
+                                <td>
+                                    @if (comparison.OlderFinding != null)
+                                    {
+                                        var resultBadge = comparison.OlderFinding.Result switch
+                                        {
+                                            "pass" => "bg-success",
+                                            "fail" => "bg-danger",
+                                            "notchecked" => "bg-warning text-dark",
+                                            _ => "bg-secondary"
+                                        };
+                                        <span class="badge @resultBadge">@comparison.OlderFinding.Result</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (comparison.Status == Compliance_Tracker.Models.ComparisonStatus.Improved)
+                                    {
+                                        <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="9 18 15 12 9 6"/>
+                                        </svg>
+                                    }
+                                    else if (comparison.Status == Compliance_Tracker.Models.ComparisonStatus.Degraded)
+                                    {
+                                        <svg class="icon text-danger" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="9 18 15 12 9 6"/>
+                                        </svg>
+                                    }
+                                </td>
+                                <td>
+                                    @if (comparison.NewerFinding != null)
+                                    {
+                                        var resultBadge = comparison.NewerFinding.Result switch
+                                        {
+                                            "pass" => "bg-success",
+                                            "fail" => "bg-danger",
+                                            "notchecked" => "bg-warning text-dark",
+                                            _ => "bg-secondary"
+                                        };
+                                        <span class="badge @resultBadge">@comparison.NewerFinding.Result</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @statusBadge">@comparison.Status</span>
+                                </td>
+                                <td>
+                                    <small class="text-muted-foreground">@comparison.ChangeDescription</small>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const table = document.getElementById('comparisonTable');
+        const tbody = table.querySelector('tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        const visibleCount = document.getElementById('visibleCount');
+
+        function applyFilters() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const severityFilter = document.getElementById('severityFilter').value;
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+
+            let visibleRows = 0;
+
+            rows.forEach(row => {
+                const status = row.dataset.status;
+                const severity = row.dataset.severity;
+                const vulnId = row.dataset.vulnId?.toLowerCase() || '';
+
+                let show = true;
+
+                // Status filter
+                if (statusFilter !== 'all' && status !== statusFilter) {
+                    show = false;
+                }
+
+                // Severity filter
+                if (severityFilter !== 'all' && severity !== severityFilter) {
+                    show = false;
+                }
+
+                // Search filter
+                if (searchTerm && !vulnId.includes(searchTerm)) {
+                    show = false;
+                }
+
+                row.style.display = show ? '' : 'none';
+                if (show) visibleRows++;
+            });
+
+            visibleCount.textContent = `${visibleRows} finding${visibleRows !== 1 ? 's' : ''}`;
+        }
+
+        function clearFilters() {
+            document.getElementById('statusFilter').value = 'all';
+            document.getElementById('severityFilter').value = 'all';
+            document.getElementById('searchBox').value = '';
+            applyFilters();
+        }
+
+        document.getElementById('statusFilter').addEventListener('change', applyFilters);
+        document.getElementById('severityFilter').addEventListener('change', applyFilters);
+        document.getElementById('searchBox').addEventListener('input', applyFilters);
+    </script>
+}

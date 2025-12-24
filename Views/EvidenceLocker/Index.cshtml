@@ -1,0 +1,408 @@
+@model IEnumerable<Compliance_Tracker.Models.EvidenceFile>
+@{
+    ViewData["Title"] = "Artifact Explorer";
+    var searchTerm = ViewData["SearchTerm"] as string;
+    var selectedCategory = ViewData["SelectedCategory"] as string;
+    var categories = ViewData["Categories"] as List<string> ?? new List<string>();
+    var totalFiles = (int)(ViewData["TotalFiles"] ?? 0);
+    var totalSize = ViewData["TotalSize"] as string ?? "0 B";
+    var currentPage = (int)(ViewData["CurrentPage"] ?? 1);
+    var totalPages = (int)(ViewData["TotalPages"] ?? 1);
+    var totalCount = (int)(ViewData["TotalCount"] ?? 0);
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2>
+                @{ ViewData["Icon"] = "folder"; }
+                <partial name="_Icon" />
+                Artifact Explorer
+            </h2>
+            <p class="text-muted-foreground">Evidence Locker - Secure file storage for compliance artifacts</p>
+        </div>
+        <div class="col-auto">
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                @{ ViewData["Icon"] = "upload"; ViewData["IconClass"] = "icon icon-sm"; }
+                <partial name="_Icon" />
+                Upload Evidence
+            </button>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title text-muted-foreground mb-3">Total Files</h6>
+                    <div class="d-flex align-items-center">
+                        <div class="icon-wrapper me-3">
+                            @{ ViewData["Icon"] = "files"; ViewData["IconClass"] = "icon icon-lg"; }
+                            <partial name="_Icon" />
+                        </div>
+                        <div>
+                            <h3 class="mb-0">@totalFiles</h3>
+                            <p class="text-muted-foreground mb-0">Evidence Files</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card card-info">
+                <div class="card-body">
+                    <h6 class="card-title text-muted-foreground mb-3">Total Storage</h6>
+                    <div class="d-flex align-items-center">
+                        <div class="icon-wrapper me-3">
+                            @{ ViewData["Icon"] = "hard-drive"; ViewData["IconClass"] = "icon icon-lg"; }
+                            <partial name="_Icon" />
+                        </div>
+                        <div>
+                            <h3 class="mb-0">@totalSize</h3>
+                            <p class="text-muted-foreground mb-0">Used Storage</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3">
+                <div class="col-md-6">
+                    <label for="searchTerm" class="form-label">Search Files</label>
+                    <div class="input-group">
+                        @{ ViewData["Icon"] = "search"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <span class="input-group-text">
+                            <partial name="_Icon" />
+                        </span>
+                        <input type="text" class="form-control" id="searchTerm" name="searchTerm"
+                               value="@searchTerm" placeholder="Search by filename, description, or tags...">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label for="category" class="form-label">Filter by Category</label>
+                    <select class="form-select" id="category" name="category">
+                        <option value="">All Categories</option>
+                        @foreach (var cat in categories)
+                        {
+                            <option value="@cat" selected="@(cat == selectedCategory)">@cat</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        @{ ViewData["Icon"] = "filter"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Files Table -->
+    @if (Model.Any())
+    {
+        <div class="card mb-4">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 40%;">File Name</th>
+                                <th style="width: 15%;">Category</th>
+                                <th style="width: 12%;">Size</th>
+                                <th style="width: 15%;">Uploaded</th>
+                                <th style="width: 10%;">Downloads</th>
+                                <th style="width: 8%;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var file in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-start">
+                                            <div class="me-2">
+                                                @{ ViewData["Icon"] = file.FileIconClass; ViewData["IconClass"] = "icon icon-sm"; }
+                                                <partial name="_Icon" />
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <a href="#" onclick="viewDetails(@file.Id); return false;" class="fw-semibold text-decoration-none">
+                                                    @file.OriginalFileName
+                                                </a>
+                                                @if (!string.IsNullOrEmpty(file.Description))
+                                                {
+                                                    <br/>
+                                                    <small class="text-muted-foreground text-truncate d-block" style="max-width: 400px;" title="@file.Description">
+                                                        @file.Description
+                                                    </small>
+                                                }
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-1 flex-wrap">
+                                            @if (!string.IsNullOrEmpty(file.Category))
+                                            {
+                                                ViewData["Text"] = file.Category;
+                                                ViewData["Variant"] = "secondary";
+                                                ViewData["Pill"] = true;
+                                                <partial name="_Badge" />
+                                            }
+                                            @if (file.VersionNumber > 1)
+                                            {
+                                                ViewData["Text"] = $"v{file.VersionNumber}";
+                                                ViewData["Variant"] = "info";
+                                                ViewData["Pill"] = true;
+                                                <partial name="_Badge" />
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted-foreground">@file.FileSizeFormatted</small>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted-foreground">
+                                            @file.UploadedDate.ToString("MMM dd, yyyy")
+                                            <br/>
+                                            by @file.UploadedBy
+                                        </small>
+                                    </td>
+                                    <td>
+                                        @if (file.DownloadCount > 0)
+                                        {
+                                            <small class="text-muted-foreground">
+                                                @{ ViewData["Icon"] = "download"; ViewData["IconClass"] = "icon icon-xs"; }
+                                                <partial name="_Icon" />
+                                                @file.DownloadCount
+                                            </small>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted-foreground">-</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="@Url.Action("Download", new { id = file.Id })" class="btn btn-outline-primary" title="Download" target="_blank">
+                                                @{ ViewData["Icon"] = "download"; ViewData["IconClass"] = "icon icon-xs"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            @if (User.IsInRole(Compliance_Tracker.Constants.Roles.Admin))
+                                            {
+                                                <button type="button" class="btn btn-outline-danger" title="Delete"
+                                                        onclick="deleteFile(@file.Id, '@file.OriginalFileName'); return false;">
+                                                    @{ ViewData["Icon"] = "trash-2"; ViewData["IconClass"] = "icon icon-xs"; }
+                                                    <partial name="_Icon" />
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        @if (totalPages > 1)
+        {
+            <nav aria-label="File navigation">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                        <a class="page-link" href="@Url.Action("Index", new { searchTerm, category = selectedCategory, page = currentPage - 1 })">
+                            Previous
+                        </a>
+                    </li>
+
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        <li class="page-item @(i == currentPage ? "active" : "")">
+                            <a class="page-link" href="@Url.Action("Index", new { searchTerm, category = selectedCategory, page = i })">
+                                @i
+                            </a>
+                        </li>
+                    }
+
+                    <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                        <a class="page-link" href="@Url.Action("Index", new { searchTerm, category = selectedCategory, page = currentPage + 1 })">
+                            Next
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <p class="text-center text-muted-foreground">
+                Showing @((currentPage - 1) * 20 + 1) to @Math.Min(currentPage * 20, totalCount) of @totalCount files
+            </p>
+        }
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body text-center py-5">
+                @{ ViewData["Icon"] = "inbox"; ViewData["IconClass"] = "icon icon-xl text-muted-foreground"; }
+                <partial name="_Icon" />
+                <h4 class="mt-3">No Evidence Files Found</h4>
+                <p class="text-muted-foreground">
+                    @if (!string.IsNullOrEmpty(searchTerm) || !string.IsNullOrEmpty(selectedCategory))
+                    {
+                        <text>Try adjusting your search or filter criteria.</text>
+                    }
+                    else
+                    {
+                        <text>Upload your first evidence file to get started.</text>
+                    }
+                </p>
+                <button type="button" class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                    @{ ViewData["Icon"] = "upload"; ViewData["IconClass"] = "icon icon-sm"; }
+                    <partial name="_Icon" />
+                    Upload Evidence
+                </button>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="uploadForm" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        @{ ViewData["Icon"] = "upload"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Upload Evidence File
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Select File <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="file" name="file" required>
+                        <small class="text-muted-foreground">
+                            Maximum file size: 100 MB. Allowed types: PDF, DOCX, XLSX, images, archives, and more.
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="3" required
+                                  placeholder="Describe the evidence file and its purpose..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="uploadCategory" class="form-label">Category (Optional)</label>
+                        <input type="text" class="form-control" id="uploadCategory" name="category"
+                               placeholder="e.g., Policy, Screenshot, Report">
+                        <small class="text-muted-foreground">
+                            Categorize for easier organization and filtering
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="tags" class="form-label">Tags (Optional)</label>
+                        <input type="text" class="form-control" id="tags" name="tags"
+                               placeholder="e.g., NIST, AC-2, Audit">
+                        <small class="text-muted-foreground">
+                            Comma-separated tags for better searchability
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        @{ ViewData["Icon"] = "upload"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Upload
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Details Modal Container -->
+<div id="detailsModalContainer"></div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="deleteForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="deleteFileId" name="id">
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger">
+                        @{ ViewData["Icon"] = "alert-triangle"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Confirm Delete
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete <strong id="deleteFileName"></strong>?</p>
+                    <p class="text-danger">
+                        <strong>Warning:</strong> This will permanently delete the file from disk. Database records will be kept for audit purposes.
+                    </p>
+                    <div class="mb-3">
+                        <label for="deleteReason" class="form-label">Reason for Deletion (Optional)</label>
+                        <textarea class="form-control" id="deleteReason" name="reason" rows="2"
+                                  placeholder="Explain why this file is being deleted..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        @{ ViewData["Icon"] = "trash-2"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Delete File
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/evidence-locker.js"></script>
+}
+
+<style>
+    .icon-wrapper {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--muted);
+        border-radius: var(--radius);
+    }
+
+    .table > :not(caption) > * > * {
+        padding: 1rem 0.75rem;
+        vertical-align: middle;
+    }
+
+    .table tbody tr {
+        cursor: pointer;
+    }
+
+    .table tbody tr:hover {
+        background-color: var(--muted);
+    }
+
+    .btn-group-sm > .btn {
+        padding: 0.25rem 0.5rem;
+    }
+</style>

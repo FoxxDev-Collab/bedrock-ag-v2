@@ -1,0 +1,455 @@
+@using Compliance_Tracker.Models
+@{
+    ViewData["Title"] = "Home";
+    var firstName = ViewData["FirstName"]?.ToString();
+    var lastName = ViewData["LastName"]?.ToString();
+    var userName = ViewData["UserName"]?.ToString();
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+
+    var displayName = !string.IsNullOrEmpty(firstName) && !string.IsNullOrEmpty(lastName)
+        ? $"{firstName} {lastName}"
+        : !string.IsNullOrEmpty(firstName)
+            ? firstName
+            : !string.IsNullOrEmpty(userName)
+                ? userName
+                : "Guest";
+
+    // Dashboard stats
+    var totalUsers = ViewData["TotalUsers"] as int? ?? 0;
+    var totalSites = ViewData["TotalSites"] as int? ?? 0;
+    var totalAssets = ViewData["TotalAssets"] as int? ?? 0;
+    var complianceRate = ViewData["ComplianceRate"] as double? ?? 0;
+    var openPoams = ViewData["OpenPoams"] as int? ?? 0;
+    var completedThisMonth = ViewData["CompletedThisMonth"] as int? ?? 0;
+    var recentActivity = ViewData["RecentActivity"] as List<ControlImplementation> ?? new List<ControlImplementation>();
+    var highCompliance = ViewData["HighSeverityCompliance"] as double? ?? 0;
+    var mediumCompliance = ViewData["MediumSeverityCompliance"] as double? ?? 0;
+    var lowCompliance = ViewData["LowSeverityCompliance"] as double? ?? 0;
+
+    // Determine compliance status color
+    var complianceColor = complianceRate >= 90 ? "success" : complianceRate >= 70 ? "warning" : "danger";
+}
+
+<div class="container-fluid py-5">
+    <!-- Hero Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="text-center mb-4">
+                @if (isAuthenticated)
+                {
+                    <div class="d-flex justify-content-center mb-3">
+                        @{
+                            ViewData["Initials"] = string.IsNullOrEmpty(firstName) && string.IsNullOrEmpty(lastName)
+                                ? "U"
+                                : $"{firstName?.FirstOrDefault() ?? ' '}{lastName?.FirstOrDefault() ?? ' '}".Trim();
+                            ViewData["Size"] = "xl";
+                            ViewData["Status"] = "online";
+                        }
+                        <partial name="_Avatar" />
+                    </div>
+                    <h1 class="display-4 mb-3">Welcome back, @displayName!</h1>
+                    <p class="lead text-muted-foreground">Here's what's happening with your compliance tracking today.</p>
+                }
+                else
+                {
+                    // Get classification settings from ViewData (populated by HomeController)
+                    var classificationLevel = ViewData["ClassificationLevel"] as Compliance_Tracker.Models.DataClassificationLevel? ?? Compliance_Tracker.Models.DataClassificationLevel.CUI;
+                    var levelName = Compliance_Tracker.Models.ClassificationLevelHelper.GetDisplayName(classificationLevel);
+                    var levelDescription = Compliance_Tracker.Models.ClassificationLevelHelper.GetDescription(classificationLevel);
+                    var bgColor = Compliance_Tracker.Models.ClassificationLevelHelper.GetBackgroundColor(classificationLevel);
+                    var textColor = Compliance_Tracker.Models.ClassificationLevelHelper.GetTextColor(classificationLevel);
+                    var cssClass = Compliance_Tracker.Models.ClassificationLevelHelper.GetCssClass(classificationLevel);
+
+                    <!-- DOD Warning Banner -->
+                    <div class="dod-warning-banner mb-4">
+                        <div class="dod-warning-header">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                                <line x1="12" y1="9" x2="12" y2="13"></line>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                            <span>U.S. GOVERNMENT INFORMATION SYSTEM</span>
+                        </div>
+                        <div class="dod-warning-body">
+                            <p>You are accessing a U.S. Government (USG) Information System (IS) that is provided for USG-authorized use only.</p>
+                            <p>By using this IS (which includes any device attached to this IS), you consent to the following conditions:</p>
+                            <ul>
+                                <li>The USG routinely intercepts and monitors communications on this IS for purposes including, but not limited to, penetration testing, COMSEC monitoring, network operations and defense, personnel misconduct (PM), law enforcement (LE), and counterintelligence (CI) investigations.</li>
+                                <li>At any time, the USG may inspect and seize data stored on this IS.</li>
+                                <li>Communications using, or data stored on, this IS are not private, are subject to routine monitoring, interception, and search, and may be disclosed or used for any USG-authorized purpose.</li>
+                                <li>This IS includes security measures (e.g., authentication and access controls) to protect USG interests--not for your personal benefit or privacy.</li>
+                                <li>Notwithstanding the above, using this IS does not constitute consent to PM, LE or CI investigative searching or monitoring of the content of privileged communications, or work product, related to personal representation or services by attorneys, psychotherapists, or clergy, and their assistants. Such communications and work product are private and confidential. See User Agreement for details.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Data Classification Notice (Dynamic) -->
+                    <div class="data-classification-notice mb-4">
+                        <div class="classification-badge @cssClass" style="background-color: @bgColor; color: @textColor; border-color: @bgColor;">
+                            @levelName
+                        </div>
+                        <p class="mb-0">This system processes <strong>@levelDescription</strong></p>
+                    </div>
+
+                    <!-- Simple Login Section -->
+                    <div class="login-section">
+                        <a href="/Account/Login" class="btn btn-primary btn-lg px-5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                                <polyline points="10 17 15 12 10 7"></polyline>
+                                <line x1="15" y1="12" x2="3" y2="12"></line>
+                            </svg>
+                            Log In to Continue
+                        </a>
+                        <p class="text-muted-foreground mt-3 small">Authorized personnel only. All access is logged and monitored.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (isAuthenticated)
+    {
+        <!-- Quick Stats -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-3 col-sm-6">
+                @{
+                    ViewData["Title"] = "Sites & Assets";
+                    ViewData["Body"] = $"<div class='text-center py-3'><h2 class='mb-2'>{totalSites}</h2><p class='text-muted-foreground mb-0'>{totalAssets} total assets</p></div>";
+                    ViewData["Variant"] = "default";
+                    ViewData["CssClass"] = "h-100";
+                }
+                <partial name="_Card" />
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                @{
+                    ViewData["Title"] = "STIG Compliance";
+                    ViewData["Body"] = $"<div class='text-center py-3'><h2 class='mb-2 text-{complianceColor}'>{complianceRate:F1}%</h2><p class='text-muted-foreground mb-0'>{(complianceRate >= 90 ? "Excellent" : complianceRate >= 70 ? "On track" : "Needs attention")}</p></div>";
+                    ViewData["Variant"] = "default";
+                    ViewData["CssClass"] = "h-100";
+                }
+                <partial name="_Card" />
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                @{
+                    ViewData["Title"] = "Open POAMs";
+                    ViewData["Body"] = $"<div class='text-center py-3'><h2 class='mb-2 text-{(openPoams > 10 ? "warning" : "info")}'>{openPoams}</h2><p class='text-muted-foreground mb-0'>Need attention</p></div>";
+                    ViewData["Variant"] = "default";
+                    ViewData["CssClass"] = "h-100";
+                }
+                <partial name="_Card" />
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                @{
+                    ViewData["Title"] = "Completed";
+                    ViewData["Body"] = $"<div class='text-center py-3'><h2 class='mb-2'>{completedThisMonth}</h2><p class='text-muted-foreground mb-0'>This month</p></div>";
+                    ViewData["Variant"] = "default";
+                    ViewData["CssClass"] = "h-100";
+                }
+                <partial name="_Card" />
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="row g-4">
+            <!-- Recent Activity -->
+            <div class="col-lg-8">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Recent POAM Activity</h5>
+                    </div>
+                    <div class="card-body">
+                        @if (recentActivity.Any())
+                        {
+                            <div class='list-group list-group-flush'>
+                                @foreach (var control in recentActivity)
+                                {
+                                    var statusColor = control.ImplementationStatus switch
+                                    {
+                                        "Implemented" => "success",
+                                        "Partially Implemented" => "primary",
+                                        "Planned" => "info",
+                                        "Alternative Implementation" => "warning",
+                                        "Not Applicable" => "secondary",
+                                        _ => "secondary"
+                                    };
+                                    var timeAgo = (DateTime.UtcNow - control.ModifiedDate).TotalHours < 24
+                                        ? $"{(int)(DateTime.UtcNow - control.ModifiedDate).TotalHours} hours ago"
+                                        : $"{(int)(DateTime.UtcNow - control.ModifiedDate).TotalDays} days ago";
+
+                                    var userInitials = !string.IsNullOrEmpty(control.ResponsibleParty)
+                                        ? string.Join("", control.ResponsibleParty.Split(' ').Take(2).Select(n => n.FirstOrDefault())).ToUpper()
+                                        : "??";
+
+                                    <div class='list-group-item d-flex align-items-center gap-3 border-0 px-0'>
+                                        <div class='avatar avatar-md bg-primary'>
+                                            <span class='text-primary-foreground'>@userInitials</span>
+                                        </div>
+                                        <div class='flex-grow-1'>
+                                            <div class='d-flex justify-content-between align-items-start'>
+                                                <div>
+                                                    <h6 class='mb-1'>@control.ControlId - @control.Site?.Name</h6>
+                                                    <small class='text-muted-foreground'>@timeAgo by @control.ModifiedBy</small>
+                                                </div>
+                                                @{
+                                                    ViewData["Text"] = control.ImplementationStatus;
+                                                    ViewData["Variant"] = statusColor;
+                                                    ViewData["Pill"] = "true";
+                                                }
+                                                <partial name="_Badge" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted-foreground text-center py-4">No recent activity</p>
+                        }
+                        <div class="text-center mt-3">
+                            <a href="/POAM" class="btn btn-sm btn-outline-primary">View All POAMs</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress Overview -->
+            <div class="col-lg-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">STIG Compliance</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class='d-flex flex-column gap-4'>
+                            <div class='text-center'>
+                                @{
+                                    var circumference = 2 * Math.PI * 48;
+                                    var offset = circumference - (complianceRate / 100.0 * circumference);
+                                    var progressColor = complianceRate >= 90 ? "progress-success" : complianceRate >= 70 ? "progress-warning" : "progress-danger";
+                                }
+                                <div class='radial-progress radial-progress-lg mb-3' style='margin: 0 auto;'>
+                                    <svg width='112' height='112' viewBox='0 0 112 112'>
+                                        <circle class='radial-progress-circle radial-progress-bg'
+                                                cx='56' cy='56' r='48' stroke-width='8' />
+                                        <circle class='radial-progress-circle radial-progress-bar @progressColor'
+                                                cx='56' cy='56' r='48' stroke-width='8'
+                                                stroke-dasharray='@circumference'
+                                                stroke-dashoffset='@offset' />
+                                    </svg>
+                                    <div class='radial-progress-label'>@($"{complianceRate:F1}%")</div>
+                                </div>
+                                <p class='text-muted-foreground mb-0'>Overall STIG Compliance</p>
+                            </div>
+                            <div>
+                                <div class='d-flex justify-content-between mb-2'>
+                                    <span class='small'>High Severity</span>
+                                    <span class='small fw-bold'>@($"{highCompliance:F1}%")</span>
+                                </div>
+                                @{
+                                    ViewData["Value"] = ((int)highCompliance).ToString();
+                                    ViewData["Variant"] = highCompliance >= 90 ? "success" : highCompliance >= 70 ? "warning" : "danger";
+                                    ViewData["CssClass"] = "mb-3";
+                                }
+                                <partial name="_ProgressBar" />
+
+                                <div class='d-flex justify-content-between mb-2'>
+                                    <span class='small'>Medium Severity</span>
+                                    <span class='small fw-bold'>@($"{mediumCompliance:F1}%")</span>
+                                </div>
+                                @{
+                                    ViewData["Value"] = ((int)mediumCompliance).ToString();
+                                    ViewData["Variant"] = mediumCompliance >= 90 ? "success" : mediumCompliance >= 70 ? "warning" : "danger";
+                                    ViewData["CssClass"] = "mb-3";
+                                }
+                                <partial name="_ProgressBar" />
+
+                                <div class='d-flex justify-content-between mb-2'>
+                                    <span class='small'>Low Severity</span>
+                                    <span class='small fw-bold'>@($"{lowCompliance:F1}%")</span>
+                                </div>
+                                @{
+                                    ViewData["Value"] = ((int)lowCompliance).ToString();
+                                    ViewData["Variant"] = lowCompliance >= 90 ? "success" : lowCompliance >= 70 ? "warning" : "danger";
+                                }
+                                <partial name="_ProgressBar" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="my-5">
+            @{
+                ViewData["Text"] = "";
+            }
+            <partial name="_Divider" />
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="row g-4">
+            <div class="col-12">
+                <h3 class="mb-4">Quick Actions</h3>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <a href="/UserManagement" class="text-decoration-none">
+                    @{
+                        ViewData["Body"] = "<div class='text-center py-4'><h5 class='mb-2'>Manage Users</h5><p class='text-muted-foreground mb-0'>Add or edit user accounts</p></div>";
+                        ViewData["Variant"] = "default";
+                        ViewData["CssClass"] = "h-100 text-center hover-shadow";
+                    }
+                    <partial name="_Card" />
+                </a>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <a href="#" class="text-decoration-none">
+                    @{
+                        ViewData["Body"] = "<div class='text-center py-4'><h5 class='mb-2'>View Reports</h5><p class='text-muted-foreground mb-0'>Access compliance reports</p></div>";
+                        ViewData["Variant"] = "default";
+                        ViewData["CssClass"] = "h-100 text-center hover-shadow";
+                    }
+                    <partial name="_Card" />
+                </a>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <a href="#" class="text-decoration-none">
+                    @{
+                        ViewData["Body"] = "<div class='text-center py-4'><h5 class='mb-2'>Tasks</h5><p class='text-muted-foreground mb-0'>Manage your tasks</p></div>";
+                        ViewData["Variant"] = "default";
+                        ViewData["CssClass"] = "h-100 text-center hover-shadow";
+                    }
+                    <partial name="_Card" />
+                </a>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <a href="/POAM" class="text-decoration-none">
+                    @{
+                        ViewData["Body"] = "<div class='text-center py-4'><h5 class='mb-2'>POAM</h5><p class='text-muted-foreground mb-0'>Plan of Action & Milestones</p></div>";
+                        ViewData["Variant"] = "default";
+                        ViewData["CssClass"] = "h-100 text-center hover-shadow";
+                    }
+                    <partial name="_Card" />
+                </a>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .hover-shadow:hover {
+        box-shadow: var(--shadow-lg) !important;
+        transform: translateY(-2px);
+        transition: all 0.2s ease;
+    }
+
+    .list-group-item {
+        transition: background-color 0.2s ease;
+    }
+
+    .list-group-item:hover {
+        background-color: var(--accent);
+    }
+
+    /* DOD Warning Banner Styles */
+    .dod-warning-banner {
+        max-width: 800px;
+        margin: 0 auto;
+        border: 2px solid #b8860b;
+        border-radius: 8px;
+        overflow: hidden;
+        text-align: left;
+        background: var(--card);
+    }
+
+    .dod-warning-header {
+        background: linear-gradient(135deg, #b8860b 0%, #8b6914 100%);
+        color: #fff;
+        padding: 12px 20px;
+        font-weight: 700;
+        font-size: 14px;
+        letter-spacing: 1px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .dod-warning-header svg {
+        flex-shrink: 0;
+    }
+
+    .dod-warning-body {
+        padding: 20px;
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--foreground);
+    }
+
+    .dod-warning-body p {
+        margin-bottom: 12px;
+    }
+
+    .dod-warning-body ul {
+        margin: 0;
+        padding-left: 20px;
+    }
+
+    .dod-warning-body li {
+        margin-bottom: 8px;
+    }
+
+    .dod-warning-body li:last-child {
+        margin-bottom: 0;
+    }
+
+    /* Data Classification Notice */
+    .data-classification-notice {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 20px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        max-width: 500px;
+        margin: 0 auto;
+    }
+
+    .classification-badge {
+        padding: 8px 24px;
+        font-weight: 700;
+        font-size: 18px;
+        letter-spacing: 2px;
+        border-radius: 4px;
+    }
+
+    .classification-badge.cui {
+        background: #4b0082;
+        color: #fff;
+        border: 2px solid #6a0dad;
+    }
+
+    .classification-badge.unclassified {
+        background: #228b22;
+        color: #fff;
+        border: 2px solid #2e8b2e;
+    }
+
+    /* Login Section */
+    .login-section {
+        margin-top: 30px;
+    }
+
+    .login-section .btn {
+        display: inline-flex;
+        align-items: center;
+    }
+</style>

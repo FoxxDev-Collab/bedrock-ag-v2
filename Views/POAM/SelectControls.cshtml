@@ -1,0 +1,144 @@
+@model List<Compliance_Tracker.Models.ControlStatus>
+@{
+    ViewData["Title"] = "Select NIST Controls - Step 2";
+    var siteId = (int)ViewData["SiteId"]!;
+    var siteName = (string)ViewData["SiteName"]!;
+    var totalControls = (int)ViewData["TotalControls"]!;
+    var controlsByFamily = ViewData["ControlsByFamily"] as IEnumerable<IGrouping<string, Compliance_Tracker.Models.ControlStatus>>;
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">Select NIST Controls - Step 2 of 3</h1>
+            <p class="text-muted-foreground">Review non-compliant controls and create POAMs for remediation</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "POAMs", Url = Url.Action("Index") },
+                    new { Text = "Create POAM", Url = Url.Action("Create") },
+                    new { Text = "Select Controls", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+    </div>
+
+    <!-- Progress Indicator -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="text-center flex-fill">
+                    <div class="rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        @{ ViewData["Icon"] = "check"; }
+                        <partial name="_Icon" />
+                    </div>
+                    <div class="small mt-2 text-success">Site Selected</div>
+                </div>
+                <div class="flex-fill" style="height: 2px; background-color: var(--bs-primary);"></div>
+                <div class="text-center flex-fill">
+                    <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <strong>2</strong>
+                    </div>
+                    <div class="small mt-2 text-primary"><strong>Select Control</strong></div>
+                </div>
+                <div class="flex-fill" style="height: 2px; background-color: var(--bs-secondary);"></div>
+                <div class="text-center flex-fill">
+                    <div class="rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        3
+                    </div>
+                    <div class="small mt-2 text-muted">Create POAM</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Site Summary -->
+    @{
+        ViewData["Title"] = $"Site: {siteName}";
+        ViewData["Body"] = $"<p class='mb-0'><strong>{totalControls}</strong> non-compliant control(s) found. Click on a control to create a POAM for remediation.</p>";
+        ViewData["Variant"] = "info";
+    }
+    <partial name="_Card" />
+
+    @if (totalControls == 0)
+    {
+        ViewData["Title"] = "No Non-Compliant Controls";
+        ViewData["Body"] = @"<p class='mb-0'>All controls are compliant for this site! No POAMs are needed at this time.</p>";
+        ViewData["Variant"] = "success";
+        ViewData["CssClass"] = "mt-4";
+        <partial name="_Card" />
+
+        <div class="mt-4">
+            <a asp-action="Index" class="btn btn-primary">Return to POAM Dashboard</a>
+        </div>
+    }
+    else
+    {
+        <!-- Controls by Family -->
+        @foreach (var family in controlsByFamily ?? Enumerable.Empty<IGrouping<string, Compliance_Tracker.Models.ControlStatus>>())
+        {
+            <div class="card mb-4">
+                <div class="card-header bg-card">
+                    <h5 class="mb-0">@family.Key (@family.Count() control(s))</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        @foreach (var control in family)
+                        {
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card border-danger h-100">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="mb-0">
+                                                <span class="badge bg-danger me-2">@control.ControlId</span>
+                                            </h6>
+                                            <span class="badge bg-danger">Non-Compliant</span>
+                                        </div>
+                                        <p class="small text-muted mb-3">
+                                            This control requires remediation and a Plan of Action & Milestones.
+                                        </p>
+
+                                        <a asp-action="CreateFromControl" asp-route-siteId="@siteId" asp-route-controlId="@control.ControlId" class="btn btn-sm btn-primary w-100">
+                                            @{ ViewData["Icon"] = "plus"; }
+                                            <partial name="_Icon" />
+                                            Create POAM for @control.ControlId
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Actions -->
+        <div class="d-flex justify-content-between mb-4">
+            <a asp-action="Create" class="btn btn-secondary">
+                @{ ViewData["Icon"] = "arrow-left"; }
+                <partial name="_Icon" />
+                Back
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                Return to Dashboard
+            </a>
+        </div>
+    }
+
+    <!-- Info Box -->
+    @{
+        ViewData["Title"] = "About POAMs";
+        ViewData["Body"] = @"<p class='mb-2'>Plan of Action & Milestones (POAMs) document:</p>
+            <ul class='mb-0'>
+                <li>Security weaknesses or non-compliant controls requiring remediation</li>
+                <li>Detailed risk assessment and mitigation strategies</li>
+                <li>Project timelines with milestones and accountability</li>
+                <li>Evidence of completion for ATO package submission</li>
+                <li>Status tracking and authorizing official approval</li>
+            </ul>";
+        ViewData["Variant"] = "secondary";
+        ViewData["CssClass"] = "mt-4";
+    }
+    <partial name="_Card" />
+</div>

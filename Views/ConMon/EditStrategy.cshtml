@@ -1,0 +1,186 @@
+@model Compliance_Tracker.Models.ConMonStrategy
+@{
+    ViewData["Title"] = "Edit Continuous Monitoring Strategy";
+    var site = ViewBag.Site as Compliance_Tracker.Models.Site;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i data-lucide="edit" class="text-primary me-2"></i>
+                Edit Continuous Monitoring Strategy
+            </h2>
+            <p class="text-muted-foreground mb-0">@site?.Name</p>
+        </div>
+        <a href="@Url.Action("Index", new { siteId = Model.SiteId })" class="btn btn-outline-secondary">
+            <i data-lucide="x" class="me-1"></i> Cancel
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <form asp-action="EditStrategy" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="SiteId" />
+
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Strategy Information</h5>
+                        <span class="badge bg-@Model.StatusBadgeVariant">@Model.Status</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label asp-for="StrategyName" class="form-label">Strategy Name</label>
+                                <input asp-for="StrategyName" class="form-control" />
+                                <span asp-validation-for="StrategyName" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="Version" class="form-label">Version</label>
+                                <input asp-for="Version" class="form-control" />
+                                <span asp-validation-for="Version" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="Status" class="form-label">Status</label>
+                                <select asp-for="Status" class="form-select">
+                                    <option value="Draft">Draft</option>
+                                    <option value="Approved">Approved</option>
+                                    <option value="Active">Active</option>
+                                    <option value="Archived">Archived</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="EffectiveDate" class="form-label">Effective Date</label>
+                                <input asp-for="EffectiveDate" type="date" class="form-control" />
+                                <span asp-validation-for="EffectiveDate" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="ReviewDate" class="form-label">Review Date</label>
+                                <input asp-for="ReviewDate" type="date" class="form-control" />
+                                <span asp-validation-for="ReviewDate" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Objective" class="form-label">Objective</label>
+                                <textarea asp-for="Objective" class="form-control" rows="3"></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Scope" class="form-label">Scope</label>
+                                <textarea asp-for="Scope" class="form-control" rows="3"></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Methodology" class="form-label">Methodology</label>
+                                <textarea asp-for="Methodology" class="form-control" rows="3"></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Roles" class="form-label">Roles & Responsibilities</label>
+                                <textarea asp-for="Roles" class="form-control" rows="4"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Default Monitoring Frequencies</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label asp-for="DefaultAssessmentFrequencyDays" class="form-label">Assessment Frequency (days)</label>
+                                <input asp-for="DefaultAssessmentFrequencyDays" type="number" class="form-control" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="DefaultVulnScanFrequencyDays" class="form-label">Vulnerability Scan Frequency (days)</label>
+                                <input asp-for="DefaultVulnScanFrequencyDays" type="number" class="form-control" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="DefaultReviewFrequencyDays" class="form-label">Review Frequency (days)</label>
+                                <input asp-for="DefaultReviewFrequencyDays" type="number" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Alerting & Automation</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="DaysPriorToAlert" class="form-label">Days Prior to Alert</label>
+                                <input asp-for="DaysPriorToAlert" type="number" class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check mt-4">
+                                    <input asp-for="AutoCreateCalendarEvents" class="form-check-input" />
+                                    <label asp-for="AutoCreateCalendarEvents" class="form-check-label">
+                                        Auto-create Calendar Events
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="save" class="me-1"></i> Save Changes
+                    </button>
+                    <a href="@Url.Action("Index", new { siteId = Model.SiteId })" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-lg-4">
+            @if (Model.ApprovedBy != null)
+            {
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i data-lucide="check-circle" class="me-2 text-success"></i>
+                            Approval Information
+                        </h6>
+                        <p class="small mb-1"><strong>Approved By:</strong> @Model.ApprovedBy</p>
+                        <p class="small mb-1"><strong>Date:</strong> @Model.ApprovalDate?.ToString("MMM dd, yyyy")</p>
+                        @if (!string.IsNullOrEmpty(Model.ApprovalComments))
+                        {
+                            <p class="small mb-0"><strong>Comments:</strong> @Model.ApprovalComments</p>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i data-lucide="activity" class="me-2"></i>
+                        Strategy Metrics
+                    </h6>
+                    <p class="small mb-1"><strong>Requirements:</strong> @Model.ActiveRequirementsCount</p>
+                    <p class="small mb-1"><strong>Overdue:</strong> @Model.OverdueRequirementsCount</p>
+                    <p class="small mb-0"><strong>Created:</strong> @Model.CreatedDate.ToString("MMM dd, yyyy")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

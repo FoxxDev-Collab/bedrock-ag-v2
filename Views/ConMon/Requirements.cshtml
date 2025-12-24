@@ -1,0 +1,337 @@
+@model Compliance_Tracker.Models.ConMonStrategy
+@{
+    ViewData["Title"] = "Monitoring Requirements";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i data-lucide="list-checks" class="text-primary me-2"></i>
+                Monitoring Requirements
+            </h2>
+            <p class="text-muted-foreground mb-0">@Model.Site?.Name - @Model.StrategyName</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Index", new { siteId = Model.SiteId })" class="btn btn-outline-secondary">
+                <i data-lucide="arrow-left" class="me-1"></i> Back to Dashboard
+            </a>
+            <button type="button" class="btn btn-outline-primary" onclick="showTemplatesModal()">
+                <i data-lucide="file-text" class="me-1"></i> Add from Template
+            </button>
+            <a href="@Url.Action("CreateRequirement", new { strategyId = Model.Id })" class="btn btn-primary">
+                <i data-lucide="plus" class="me-1"></i> Add Requirement
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small">Status</label>
+                    <select class="form-select form-select-sm" id="statusFilter">
+                        <option value="">All</option>
+                        <option value="Active">Active</option>
+                        <option value="Suspended">Suspended</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Priority</label>
+                    <select class="form-select form-select-sm" id="priorityFilter">
+                        <option value="">All</option>
+                        <option value="Critical">Critical</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Monitoring Type</label>
+                    <select class="form-select form-select-sm" id="typeFilter">
+                        <option value="">All</option>
+                        <option value="SecurityAssessment">Security Assessment</option>
+                        <option value="VulnerabilityScan">Vulnerability Scan</option>
+                        <option value="LogReview">Log Review</option>
+                        <option value="AccessReview">Access Review</option>
+                        <option value="ConfigurationReview">Configuration Review</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Search</label>
+                    <input type="text" class="form-control form-control-sm" id="searchInput" placeholder="Search requirements...">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Requirements List -->
+    <div class="row g-4" id="requirementsList">
+        @foreach (var req in Model.Requirements.Where(r => !r.IsDeleted).OrderBy(r => r.NextDueDate))
+        {
+            <div class="col-12 requirement-card"
+                 data-status="@req.Status"
+                 data-priority="@req.Priority"
+                 data-type="@req.MonitoringType"
+                 data-search="@req.RequirementName.ToLower() @req.ControlId.ToLower()">
+                <div class="card @(req.IsOverdue ? "border-danger" : "")">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-lg-8">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="flex-shrink-0 mt-1">
+                                        @if (req.IsOverdue)
+                                        {
+                                            <i data-lucide="alert-circle" class="text-danger"></i>
+                                        }
+                                        else
+                                        {
+                                            <i data-lucide="check-circle" class="text-success"></i>
+                                        }
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h5 class="mb-2">
+                                            @req.RequirementName
+                                            <span class="badge bg-@req.StatusBadgeVariant ms-2">@req.Status</span>
+                                            <span class="badge bg-@req.PriorityBadgeVariant ms-1">@req.Priority</span>
+                                        </h5>
+                                        <p class="text-muted mb-2">@req.RequirementDescription</p>
+                                        <div class="d-flex flex-wrap gap-2 mb-2">
+                                            <span class="badge bg-primary">@req.ControlId</span>
+                                            @if (!string.IsNullOrEmpty(req.CCINumber))
+                                            {
+                                                <span class="badge bg-info">@req.CCINumber</span>
+                                            }
+                                            <span class="badge bg-secondary">@req.MonitoringType</span>
+                                            <span class="badge bg-secondary">@req.FrequencyDisplay</span>
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(req.AssignedTo))
+                                        {
+                                            <div class="small text-muted">
+                                                <i data-lucide="user" class="me-1" style="width: 14px; height: 14px;"></i>
+                                                Assigned to: @req.AssignedTo
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="text-lg-end">
+                                    @if (req.NextDueDate.HasValue)
+                                    {
+                                        <div class="mb-2">
+                                            <div class="small text-muted">Next Due</div>
+                                            <div class="fw-semibold @(req.IsOverdue ? "text-danger" : "")">
+                                                @req.NextDueDate.Value.ToString("MMM dd, yyyy")
+                                            </div>
+                                            @if (req.IsOverdue)
+                                            {
+                                                <div class="small text-danger">
+                                                    @((int)(DateTime.UtcNow - req.NextDueDate.Value).TotalDays) days overdue
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+
+                                    @if (req.LastCompletedDate.HasValue)
+                                    {
+                                        <div class="mb-3">
+                                            <div class="small text-muted">Last Completed</div>
+                                            <div class="small">@req.LastCompletedDate.Value.ToString("MMM dd, yyyy")</div>
+                                        </div>
+                                    }
+
+                                    <div class="mb-3">
+                                        <div class="small text-muted">Completed</div>
+                                        <div class="fw-semibold">@req.CompletionCount times</div>
+                                    </div>
+
+                                    <div class="btn-group" role="group">
+                                        <a href="@Url.Action("Activities", new { requirementId = req.Id })" class="btn btn-sm btn-outline-primary">
+                                            <i data-lucide="history" class="me-1"></i> History
+                                        </a>
+                                        <a href="@Url.Action("EditRequirement", new { id = req.Id })" class="btn btn-sm btn-outline-primary">
+                                            <i data-lucide="edit" class="me-1"></i> Edit
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteRequirement(@req.Id)">
+                                            <i data-lucide="trash-2"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!Model.Requirements.Any(r => !r.IsDeleted))
+    {
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i data-lucide="inbox" class="text-muted mb-3" style="width: 64px; height: 64px;"></i>
+                <h4 class="mb-3">No Monitoring Requirements</h4>
+                <p class="text-muted mb-4">Add monitoring requirements to start tracking compliance activities.</p>
+                <button type="button" class="btn btn-primary me-2" onclick="showTemplatesModal()">
+                    <i data-lucide="file-text" class="me-2"></i> Add from Template
+                </button>
+                <a href="@Url.Action("CreateRequirement", new { strategyId = Model.Id })" class="btn btn-outline-primary">
+                    <i data-lucide="plus" class="me-2"></i> Create Custom Requirement
+                </a>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Templates Modal (same as Index) -->
+<div class="modal fade" id="templatesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Requirement from Template</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">Select a pre-defined monitoring requirement template based on NIST 800-53 controls:</p>
+                <div id="templatesContainer" class="list-group">
+                    <!-- Templates will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Filtering
+        const statusFilter = document.getElementById('statusFilter');
+        const priorityFilter = document.getElementById('priorityFilter');
+        const typeFilter = document.getElementById('typeFilter');
+        const searchInput = document.getElementById('searchInput');
+
+        [statusFilter, priorityFilter, typeFilter, searchInput].forEach(element => {
+            element.addEventListener('change', filterRequirements);
+            element.addEventListener('keyup', filterRequirements);
+        });
+
+        function filterRequirements() {
+            const status = statusFilter.value.toLowerCase();
+            const priority = priorityFilter.value.toLowerCase();
+            const type = typeFilter.value.toLowerCase();
+            const search = searchInput.value.toLowerCase();
+
+            document.querySelectorAll('.requirement-card').forEach(card => {
+                const cardStatus = card.dataset.status.toLowerCase();
+                const cardPriority = card.dataset.priority.toLowerCase();
+                const cardType = card.dataset.type.toLowerCase();
+                const cardSearch = card.dataset.search.toLowerCase();
+
+                const matchesStatus = !status || cardStatus.includes(status);
+                const matchesPriority = !priority || cardPriority.includes(priority);
+                const matchesType = !type || cardType.includes(type);
+                const matchesSearch = !search || cardSearch.includes(search);
+
+                if (matchesStatus && matchesPriority && matchesType && matchesSearch) {
+                    card.style.display = '';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // Delete requirement
+        function deleteRequirement(id) {
+            if (!confirm('Are you sure you want to delete this requirement? This action cannot be undone.')) return;
+
+            fetch('@Url.Action("DeleteRequirement")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify({ id })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while deleting the requirement.');
+                });
+        }
+
+        // Templates modal (same as Index)
+        function showTemplatesModal() {
+            const strategyId = @Model.Id;
+
+            fetch('@Url.Action("GetTemplates")')
+                .then(response => response.json())
+                .then(templates => {
+                    const container = document.getElementById('templatesContainer');
+                    container.innerHTML = '';
+
+                    templates.forEach(template => {
+                        const item = document.createElement('a');
+                        item.href = '#';
+                        item.className = 'list-group-item list-group-item-action';
+                        item.innerHTML = `
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">${template.requirementName}</h6>
+                                    <p class="mb-1 small text-muted">${template.requirementDescription}</p>
+                                    <div class="small">
+                                        <span class="badge bg-primary">${template.controlId}</span>
+                                        <span class="badge bg-secondary">${template.monitoringType}</span>
+                                        <span class="badge bg-info">${template.frequency}</span>
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-primary ms-3" onclick="addFromTemplate('${template.controlId}'); return false;">Add</button>
+                            </div>
+                        `;
+                        container.appendChild(item);
+                    });
+
+                    new bootstrap.Modal(document.getElementById('templatesModal')).show();
+                })
+                .catch(error => {
+                    console.error('Error loading templates:', error);
+                    alert('An error occurred while loading templates.');
+                });
+        }
+
+        function addFromTemplate(templateName) {
+            const strategyId = @Model.Id;
+
+            fetch('@Url.Action("CreateFromTemplate")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify({ strategyId, templateName })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        bootstrap.Modal.getInstance(document.getElementById('templatesModal')).hide();
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while creating the requirement.');
+                });
+        }
+    </script>
+}

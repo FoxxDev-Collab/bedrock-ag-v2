@@ -1,0 +1,285 @@
+@model List<Compliance_Tracker.Models.ChecklistItem>
+@using Compliance_Tracker.Models
+@{
+    ViewData["Title"] = "STIG Checklist";
+    var asset = ViewData["Asset"] as Asset;
+    var benchmarkId = ViewData["BenchmarkId"] as string;
+    var matchedCount = (int)(ViewData["MatchedCount"] ?? 0);
+    var totalCount = (int)(ViewData["TotalCount"] ?? 0);
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h1 class="h3 mb-1 text-foreground">STIG Checklist: @asset?.Name</h1>
+                    <p class="text-muted-foreground">
+                        @if (!string.IsNullOrEmpty(benchmarkId))
+                        {
+                            <span>STIG: <strong>@benchmarkId</strong></span>
+                        }
+                        else
+                        {
+                            <span>All STIGs for this asset</span>
+                        }
+                    </p>
+                    @{
+                        ViewData["Items"] = new List<dynamic> {
+                            new { Text = "Asset Results", Url = Url.Action("Index") },
+                            new { Text = asset?.Name ?? "Asset", Url = Url.Action("Details", new { id = asset?.Id }) },
+                            new { Text = "Checklist", Url = "" }
+                        };
+                    }
+                    <partial name="_Breadcrumb" />
+                </div>
+                <div class="d-flex gap-2">
+                    <a asp-action="Details" asp-route-id="@asset?.Id" class="btn btn-secondary">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                        </svg>
+                        Back to Findings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Save Checklist Form -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card border-border shadow-sm">
+                <div class="card-header bg-card">
+                    <h5 class="card-title mb-0 text-foreground">Save Checklist</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="SaveChecklist" method="post">
+                        <input type="hidden" name="assetId" value="@asset?.Id" />
+                        <input type="hidden" name="benchmarkId" value="@benchmarkId" />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="checklistName" class="form-label">Checklist Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="checklistName" name="checklistName"
+                                       value="@asset?.Name - @(!string.IsNullOrEmpty(benchmarkId) ? benchmarkId : "All STIGs") - @DateTime.Now.ToString("yyyy-MM-dd")"
+                                       required />
+                            </div>
+                            <div class="col-md-6">
+                                <label for="description" class="form-label">Description</label>
+                                <input type="text" class="form-control" id="description" name="description"
+                                       placeholder="Optional description..." />
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-success">
+                                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+                                    </svg>
+                                    Save Checklist to Database
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-border shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted-foreground small mb-1">Total Findings</p>
+                            <h3 class="mb-0 text-foreground">@totalCount</h3>
+                        </div>
+                        <div class="p-2 rounded-lg" style="background-color: rgba(var(--bs-info-rgb), 0.1);">
+                            <svg class="icon text-info" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-border shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted-foreground small mb-1">Matched to STIG Library</p>
+                            <h3 class="mb-0 text-success">@matchedCount</h3>
+                        </div>
+                        <div class="p-2 rounded-lg" style="background-color: rgba(var(--bs-success-rgb), 0.1);">
+                            <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-border shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted-foreground small mb-1">Match Rate</p>
+                            <h3 class="mb-0 text-primary">@((totalCount > 0 ? (matchedCount * 100.0 / totalCount) : 0).ToString("F1"))%</h3>
+                        </div>
+                        <div class="p-2 rounded-lg" style="background-color: rgba(var(--bs-primary-rgb), 0.1);">
+                            <svg class="icon text-primary" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checklist Table -->
+    @if (!Model.Any())
+    {
+        <div class="card border-border shadow-sm">
+            <div class="card-body text-center py-5">
+                <p class="text-muted-foreground">No findings available for checklist.</p>
+                <a asp-action="Details" asp-route-id="@asset?.Id" class="btn btn-primary">Back to Asset</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card border-border shadow-sm">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Checklist Items</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-muted">
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th style="width: 110px;">Vuln ID</th>
+                                <th style="width: 130px;">Rule Version</th>
+                                <th style="width: 80px;">CAT</th>
+                                <th>Title</th>
+                                <th style="width: 100px;">Severity</th>
+                                <th style="width: 100px;">Result</th>
+                                <th style="width: 80px;" class="text-center">Matched</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                int index = 1;
+                            }
+                            @foreach (var item in Model.OrderBy(i => i.Finding.BenchmarkId).ThenBy(i => i.Finding.CAT).ThenBy(i => i.Finding.VulnId))
+                            {
+                                <tr>
+                                    <td class="text-muted-foreground">@index</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(item.Finding.VulnId))
+                                        {
+                                            <code class="small text-primary">@item.Finding.VulnId</code>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground">-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(item.Finding.RuleVersion))
+                                        {
+                                            <code class="small text-muted-foreground">@item.Finding.RuleVersion</code>
+                                        }
+                                        else if (item.STIGLibraryItem != null && !string.IsNullOrEmpty(item.STIGLibraryItem.RuleVersion))
+                                        {
+                                            <code class="small text-info">@item.STIGLibraryItem.RuleVersion</code>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground">-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @{
+                                            var cat = item.Finding.CAT ?? item.STIGLibraryItem?.CAT;
+                                            if (!string.IsNullOrEmpty(cat))
+                                            {
+                                                var catBadgeClass = cat switch {
+                                                    "CAT I" => "bg-danger",
+                                                    "CAT II" => "bg-warning text-dark",
+                                                    "CAT III" => "bg-secondary",
+                                                    _ => "bg-muted text-muted-foreground"
+                                                };
+                                                <span class="badge @catBadgeClass">@cat</span>
+                                            }
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (item.STIGLibraryItem != null)
+                                        {
+                                            <div class="text-foreground">@item.STIGLibraryItem.Title</div>
+                                            @if (!string.IsNullOrEmpty(item.STIGLibraryItem.RuleId))
+                                            {
+                                                <small class="text-muted-foreground">@item.STIGLibraryItem.RuleId</small>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground fst-italic">No STIG data available</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @{
+                                            var severity = item.Finding.Severity ?? item.STIGLibraryItem?.Severity;
+                                            if (!string.IsNullOrEmpty(severity))
+                                            {
+                                                var severityClass = severity.ToLower() switch {
+                                                    "high" => "text-danger",
+                                                    "medium" => "text-warning",
+                                                    "low" => "text-info",
+                                                    _ => "text-muted-foreground"
+                                                };
+                                                <span class="@severityClass fw-bold text-capitalize">@severity</span>
+                                            }
+                                        }
+                                    </td>
+                                    <td>
+                                        @{
+                                            var resultBadgeClass = item.Finding.Result switch {
+                                                "pass" => "bg-success",
+                                                "fail" => "bg-danger",
+                                                "notapplicable" => "bg-secondary",
+                                                "notchecked" => "bg-warning text-dark",
+                                                _ => "bg-muted text-muted-foreground"
+                                            };
+                                        }
+                                        <span class="badge @resultBadgeClass">@item.Finding.Result</span>
+                                    </td>
+                                    <td class="text-center">
+                                        @if (item.HasSTIGData)
+                                        {
+                                            <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="20 6 9 17 4 12"/>
+                                            </svg>
+                                        }
+                                        else
+                                        {
+                                            <svg class="icon text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                                            </svg>
+                                        }
+                                    </td>
+                                </tr>
+                                index++;
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

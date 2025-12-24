@@ -1,0 +1,234 @@
+@model IEnumerable<Compliance_Tracker.Models.TaskBoardItem>
+@{
+    ViewData["Title"] = "Task Board - List View";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3">Task Board</h1>
+            <p class="text-muted-foreground">Manage and track work items across your teams</p>
+        </div>
+        <div class="d-flex gap-2">
+            <div class="btn-group" role="group">
+                <a asp-action="Index" asp-route-view="kanban" class="btn btn-outline-primary">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    Board
+                </a>
+                <a asp-action="Index" asp-route-view="list" class="btn btn-outline-primary active">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                    List
+                </a>
+            </div>
+            <a asp-controller="WorkItem" asp-action="Create" class="btn btn-primary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                Create Task
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <input type="hidden" name="view" value="list" />
+                <div class="col-md-2">
+                    <label class="form-label">Filter</label>
+                    <select name="filter" class="form-select">
+                        <option value="">All Tasks</option>
+                        <option value="my" selected="@(ViewBag.Filter == "my")">My Tasks</option>
+                        <option value="myteams" selected="@(ViewBag.Filter == "myteams")">My Teams</option>
+                        <option value="unassigned" selected="@(ViewBag.Filter == "unassigned")">Unassigned</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Team</label>
+                    <select name="teamId" class="form-select">
+                        <option value="">All Teams</option>
+                        @foreach (var team in ViewBag.Teams as List<Compliance_Tracker.Models.Team> ?? new List<Compliance_Tracker.Models.Team>())
+                        {
+                            <option value="@team.Id" selected="@(ViewBag.TeamId == team.Id)">@team.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Priority</label>
+                    <select name="priority" class="form-select">
+                        <option value="">All Priorities</option>
+                        <option value="Critical" selected="@(ViewBag.Priority == "Critical")">Critical</option>
+                        <option value="High" selected="@(ViewBag.Priority == "High")">High</option>
+                        <option value="Medium" selected="@(ViewBag.Priority == "Medium")">Medium</option>
+                        <option value="Low" selected="@(ViewBag.Priority == "Low")">Low</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Task Types</label>
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" name="includeAll" value="true" id="includeAllSwitch" checked="@ViewBag.IncludeAll">
+                        <label class="form-check-label" for="includeAllSwitch">
+                            Include POAMs, Milestones, and STP Tests
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">Apply</button>
+                    <a asp-action="Index" asp-route-view="list" class="btn btn-secondary">Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Task List -->
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 100px;">Type</th>
+                            <th>Title</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 100px;">Priority</th>
+                            <th style="width: 150px;">Assigned To</th>
+                            <th style="width: 120px;">Due Date</th>
+                            <th style="width: 100px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var item in Model)
+                            {
+                                <tr class="@(item.IsOverdue ? "table-danger" : "")">
+                                    <td>
+                                        @{
+                                            var badgeClass = item.ItemType switch
+                                            {
+                                                "WorkItem" => "bg-primary",
+                                                "POAM" => "bg-danger",
+                                                "Milestone" => "bg-info",
+                                                "STPTestCase" => "bg-warning",
+                                                _ => "bg-secondary"
+                                            };
+                                        }
+                                        <span class="badge @badgeClass">@item.ItemType</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            <strong>@item.Title</strong>
+                                            @if (!string.IsNullOrEmpty(item.Badge))
+                                            {
+                                                <small class="text-muted">@item.Badge</small>
+                                            }
+                                            @if (!string.IsNullOrEmpty(item.SiteName))
+                                            {
+                                                <small class="text-muted">
+                                                    <i class="bi bi-building"></i> @item.SiteName
+                                                </small>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @{
+                                            var statusBadgeClass = item.Status switch
+                                            {
+                                                "To Do" => "bg-warning text-dark",
+                                                "In Progress" => "bg-primary",
+                                                "In Review" => "bg-info",
+                                                "Done" => "bg-success",
+                                                "Blocked" => "bg-danger",
+                                                _ => "bg-secondary"
+                                            };
+                                        }
+                                        <span class="badge @statusBadgeClass">@item.Status</span>
+                                    </td>
+                                    <td>
+                                        @{
+                                            var priorityBadgeClass = item.Priority switch
+                                            {
+                                                "Critical" => "bg-danger",
+                                                "High" => "bg-warning text-dark",
+                                                "Medium" => "bg-info",
+                                                "Low" => "bg-secondary",
+                                                _ => "bg-secondary"
+                                            };
+                                        }
+                                        <span class="badge @priorityBadgeClass">@item.Priority</span>
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(item.AssignedToUserName))
+                                        {
+                                            <div>
+                                                <i class="bi bi-person"></i> @item.AssignedToUserName
+                                            </div>
+                                        }
+                                        @if (!string.IsNullOrEmpty(item.AssignedToTeamName))
+                                        {
+                                            <div>
+                                                <i class="bi bi-people"></i> @item.AssignedToTeamName
+                                            </div>
+                                        }
+                                        @if (string.IsNullOrEmpty(item.AssignedToUserName) && string.IsNullOrEmpty(item.AssignedToTeamName))
+                                        {
+                                            <span class="text-muted">Unassigned</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (item.DueDate.HasValue)
+                                        {
+                                            <div class="@(item.IsOverdue ? "text-danger fw-bold" : "")">
+                                                @item.DueDate.Value.ToString("MMM dd, yyyy")
+                                                @if (item.IsOverdue)
+                                                {
+                                                    <i class="bi bi-exclamation-triangle"></i>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">No due date</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a href="@item.DetailsUrl" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                                    <p class="mt-3">No tasks found</p>
+                                    <p class="small">Try adjusting your filters or create a new task</p>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if (Model.Any())
+        {
+            <div class="card-footer text-muted">
+                Showing @Model.Count() task(s)
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .icon {
+        width: 1rem;
+        height: 1rem;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+        vertical-align: middle;
+    }
+</style>

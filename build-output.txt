@@ -1,0 +1,30 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+D:\Foxx Cyber LLC\bedrock-ag_0\Services\ChecklistParserService.cs(448,25): warning CS8601: Possible null reference assignment. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(146,39): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(156,55): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(157,53): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(385,39): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(400,53): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(429,39): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(444,53): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Views\ConMon\Index.cshtml(329,58): warning CS8629: Nullable value type may be null. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+  BedrockAG -> D:\Foxx Cyber LLC\bedrock-ag_0\bin\Debug\net8.0\BedrockAG.dll
+
+Build succeeded.
+
+D:\Foxx Cyber LLC\bedrock-ag_0\Services\ChecklistParserService.cs(448,25): warning CS8601: Possible null reference assignment. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(146,39): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(156,55): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(157,53): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(385,39): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(400,53): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(429,39): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Controllers\MessageBoardController.cs(444,53): warning CS8602: Dereference of a possibly null reference. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+D:\Foxx Cyber LLC\bedrock-ag_0\Views\ConMon\Index.cshtml(329,58): warning CS8629: Nullable value type may be null. [D:\Foxx Cyber LLC\bedrock-ag_0\BedrockAG.csproj]
+    9 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:18.98
+
+Workload updates are available. Run `dotnet workload list` for more information.

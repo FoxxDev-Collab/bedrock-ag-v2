@@ -1,0 +1,343 @@
+@using Compliance_Tracker.Models
+@{
+    ViewData["Title"] = "Control Details";
+    var control = ViewData["Control"] as NISTCatalogControl;
+    var sites = ViewData["Sites"] as List<Site> ?? new List<Site>();
+    var selectedSiteId = ViewData["SelectedSiteId"] as int?;
+    var siteScores = ViewData["SiteScores"] as Dictionary<int, SiteComplianceScore> ?? new Dictionary<int, SiteComplianceScore>();
+    var matchingFindings = ViewData["MatchingFindings"] as List<AssetFinding> ?? new List<AssetFinding>();
+    var cciAssessments = ViewData["CCIAssessments"] as List<CCIAssessment> ?? new List<CCIAssessment>();
+    var controlStatuses = ViewData["ControlStatuses"] as List<ControlStatus> ?? new List<ControlStatus>();
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h1 class="h3 mb-1">
+                        <code class="text-primary">@control?.ControlId</code> - @control?.Name
+                    </h1>
+                    <p class="text-muted-foreground">Control Risk Assessment & Compliance Status</p>
+                    @{
+                        ViewData["Items"] = new List<dynamic> {
+                            new { Text = "NIST Compliance", Url = Url.Action("Controls") },
+                            new { Text = "Controls", Url = Url.Action("Controls") },
+                            new { Text = control?.ControlId ?? "Details", Url = "" }
+                        };
+                    }
+                    <partial name="_Breadcrumb" />
+                </div>
+                <div>
+                    <a asp-action="Controls" asp-route-siteId="@selectedSiteId" class="btn btn-outline-secondary">
+                        @{ ViewData["Icon"] = "arrow-left"; }
+                        <partial name="_Icon" />
+                        Back to Catalog
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Site Filter -->
+    @if (sites.Count > 1)
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    <input type="hidden" name="controlId" value="@control?.ControlId" />
+                    <div class="col-md-4">
+                        <label for="siteId" class="form-label">Filter by Site</label>
+                        <select class="form-select" id="siteId" name="siteId" onchange="this.form.submit()">
+                            <option value="">All Sites</option>
+                            @foreach (var site in sites)
+                            {
+                                <option value="@site.Id" selected="@(site.Id == selectedSiteId)">@site.Name</option>
+                            }
+                        </select>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    <!-- Control Information -->
+    <div class="card mb-4">
+        <div class="card-header bg-card">
+            <h5 class="card-title mb-0 text-foreground">Control Information</h5>
+        </div>
+        <div class="card-body">
+            @if (!string.IsNullOrEmpty(control?.ControlText))
+            {
+                <div class="mb-3">
+                    <h6 class="text-foreground">Control Text:</h6>
+                    <p class="text-muted-foreground" style="white-space: pre-line;">@control.ControlText</p>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(control?.Discussion))
+            {
+                <div class="mb-3">
+                    <h6 class="text-foreground">Discussion:</h6>
+                    <p class="text-muted-foreground">@control.Discussion</p>
+                </div>
+            }
+
+            @if (control != null && control.RelatedControls.Any())
+            {
+                <div class="mb-0">
+                    <h6 class="text-foreground">Related Controls:</h6>
+                    <p class="text-muted-foreground">
+                        @foreach (var relatedControl in control.RelatedControls)
+                        {
+                            <a asp-action="ControlDetails" asp-route-controlId="@relatedControl.Trim()" asp-route-siteId="@selectedSiteId" class="badge bg-secondary text-decoration-none me-1">@relatedControl</a>
+                        }
+                    </p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- STIG Compliance Summary -->
+    @if (siteScores.Any())
+    {
+        <div class="card mb-4">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                    </svg>
+                    STIG Findings Summary
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-muted">
+                            <tr>
+                                <th>Site</th>
+                                <th class="text-center">Total</th>
+                                <th class="text-center">Passed</th>
+                                <th class="text-center">Failed</th>
+                                <th class="text-center">N/A</th>
+                                <th class="text-center">Compliance</th>
+                                <th>Affected Assets</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var kvp in siteScores.OrderBy(s => s.Value.SiteName))
+                            {
+                                var score = kvp.Value;
+                                var complianceClass = score.CompliancePercentage >= 90 ? "text-success" :
+                                                      score.CompliancePercentage >= 70 ? "text-warning" :
+                                                      "text-danger";
+                                <tr>
+                                    <td><strong>@score.SiteName</strong></td>
+                                    <td class="text-center">@score.TotalFindings</td>
+                                    <td class="text-center"><span class="badge bg-success">@score.PassedFindings</span></td>
+                                    <td class="text-center"><span class="badge bg-danger">@score.FailedFindings</span></td>
+                                    <td class="text-center"><span class="badge bg-secondary">@score.NotApplicable</span></td>
+                                    <td class="text-center"><strong class="@complianceClass">@score.CompliancePercentage%</strong></td>
+                                    <td><small class="text-muted-foreground">@string.Join(", ", score.AffectedAssets)</small></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Overall Control Status & CCI Assessments by Site -->
+    @foreach (var site in sites)
+    {
+        if (selectedSiteId.HasValue && site.Id != selectedSiteId.Value) continue;
+
+        var controlStatus = controlStatuses.FirstOrDefault(cs => cs.SiteId == site.Id);
+
+        <div class="card mb-4">
+            <div class="card-header bg-card d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0 text-foreground">
+                    @site.Name - Overall Control Status
+                    @if (controlStatus != null)
+                    {
+                        var statusBadgeClass = controlStatus.Status switch {
+                            "Compliant" => "bg-success",
+                            "Non-Compliant" => "bg-danger",
+                            "Not-Applicable" => "bg-secondary",
+                            "Inherited" => "bg-info",
+                            _ => "bg-warning text-dark"
+                        };
+                        <span class="badge @statusBadgeClass ms-2">@controlStatus.Status</span>
+                        @if (controlStatus.IsManualOverride)
+                        {
+                            <span class="badge bg-light text-dark ms-1">(Manual Override)</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-light text-dark ms-1">(Auto-calc from CCIs)</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark ms-2">Not Assessed</span>
+                    }
+                </h5>
+                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#controlStatusForm-@site.Id">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                    Override Status
+                </button>
+            </div>
+            <div class="collapse" id="controlStatusForm-@site.Id">
+                <div class="card-body border-top">
+                    <form asp-action="UpdateControlStatus" method="post">
+                        <input type="hidden" name="controlId" value="@control?.ControlId" />
+                        <input type="hidden" name="siteId" value="@site.Id" />
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Manual Status Override</label>
+                                <select class="form-select" name="status">
+                                    <option value="Not Assessed">Not Assessed</option>
+                                    <option value="Compliant">Compliant</option>
+                                    <option value="Non-Compliant">Non-Compliant</option>
+                                    <option value="Not-Applicable">Not-Applicable</option>
+                                    <option value="Inherited">Inherited</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Override Reason</label>
+                                <input type="text" class="form-control" name="overrideReason" placeholder="Why are you overriding?">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">Save Override</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- CCI Risk Assessments -->
+        @if (control != null && control.CCIs.Any())
+        {
+            <div class="card mb-4">
+                <div class="card-header bg-card">
+                    <h5 class="card-title mb-0 text-foreground">
+                        @site.Name - CCI Risk Assessments (@control.CCIs.Count CCIs)
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="accordion" id="cciAccordion-@site.Id">
+                        @foreach (var cci in control.CCIs)
+                        {
+                            var assessment = cciAssessments.FirstOrDefault(ca => ca.CCINumber == cci.CCI && ca.SiteId == site.Id);
+                            var statusBadgeClass = (assessment?.Status ?? "Not Assessed") switch {
+                                "Compliant" => "bg-success",
+                                "Non-Compliant" => "bg-danger",
+                                "Not-Applicable" => "bg-secondary",
+                                "Inherited" => "bg-info",
+                                _ => "bg-warning text-dark"
+                            };
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                            data-bs-target="#cci-@cci.CCI.Replace("-", "")-@site.Id">
+                                        <div class="d-flex align-items-center w-100">
+                                            <code class="text-primary me-3">@cci.CCI</code>
+                                            <span class="badge @statusBadgeClass me-3">@(assessment?.Status ?? "Not Assessed")</span>
+                                            @if (assessment != null && (assessment.AffectsConfidentiality || assessment.AffectsIntegrity || assessment.AffectsAvailability))
+                                            {
+                                                <small class="text-muted-foreground">
+                                                    CIA:
+                                                    @if (assessment.AffectsConfidentiality) { <span class="badge bg-danger">C</span> }
+                                                    @if (assessment.AffectsIntegrity) { <span class="badge bg-warning text-dark">I</span> }
+                                                    @if (assessment.AffectsAvailability) { <span class="badge bg-info">A</span> }
+                                                </small>
+                                            }
+                                        </div>
+                                    </button>
+                                </h2>
+                                <div id="cci-@cci.CCI.Replace("-", "")-@site.Id" class="accordion-collapse collapse"
+                                     data-bs-parent="#cciAccordion-@site.Id">
+                                    <div class="accordion-body">
+                                        <div class="mb-3">
+                                            <h6 class="text-foreground">Definition:</h6>
+                                            <p class="text-muted-foreground small">@cci.Definition</p>
+                                        </div>
+
+                                        <form asp-action="UpdateCCIAssessment" method="post">
+                                            <input type="hidden" name="controlId" value="@control.ControlId" />
+                                            <input type="hidden" name="cciNumber" value="@cci.CCI" />
+                                            <input type="hidden" name="siteId" value="@site.Id" />
+
+                                            <div class="row g-3 mb-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-bold">Compliance Status</label>
+                                                    <select class="form-select" name="status" required>
+                                                        <option value="Not Assessed" selected="@(assessment?.Status == "Not Assessed" || assessment == null)">Not Assessed</option>
+                                                        <option value="Compliant" selected="@(assessment?.Status == "Compliant")">Compliant</option>
+                                                        <option value="Non-Compliant" selected="@(assessment?.Status == "Non-Compliant")">Non-Compliant</option>
+                                                        <option value="Not-Applicable" selected="@(assessment?.Status == "Not-Applicable")">Not-Applicable</option>
+                                                        <option value="Inherited" selected="@(assessment?.Status == "Inherited")">Inherited</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-bold">CIA Triad Impact</label>
+                                                    <div>
+                                                        <div class="form-check form-check-inline">
+                                                            <input class="form-check-input" type="checkbox" name="affectsConfidentiality"
+                                                                   id="c-@cci.CCI-@site.Id" value="true" checked="@(assessment?.AffectsConfidentiality ?? false)">
+                                                            <label class="form-check-label" for="c-@cci.CCI-@site.Id">Confidentiality</label>
+                                                        </div>
+                                                        <div class="form-check form-check-inline">
+                                                            <input class="form-check-input" type="checkbox" name="affectsIntegrity"
+                                                                   id="i-@cci.CCI-@site.Id" value="true" checked="@(assessment?.AffectsIntegrity ?? false)">
+                                                            <label class="form-check-label" for="i-@cci.CCI-@site.Id">Integrity</label>
+                                                        </div>
+                                                        <div class="form-check form-check-inline">
+                                                            <input class="form-check-input" type="checkbox" name="affectsAvailability"
+                                                                   id="a-@cci.CCI-@site.Id" value="true" checked="@(assessment?.AffectsAvailability ?? false)">
+                                                            <label class="form-check-label" for="a-@cci.CCI-@site.Id">Availability</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">Risk Assessment Notes</label>
+                                                <textarea class="form-control" name="riskAssessmentNotes" rows="6"
+                                                          placeholder="Document your risk assessment steps, findings, and justification for the status...">@assessment?.RiskAssessmentNotes</textarea>
+                                                <small class="text-muted-foreground">Include: threat analysis, vulnerability assessment, impact evaluation, likelihood, and risk mitigation steps</small>
+                                            </div>
+
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    @if (assessment != null)
+                                                    {
+                                                        <small class="text-muted-foreground">
+                                                            Last updated by @assessment.ModifiedBy on @assessment.ModifiedDate.ToLocalTime().ToString("MM/dd/yyyy HH:mm")
+                                                        </small>
+                                                    }
+                                                </div>
+                                                <button type="submit" class="btn btn-primary">
+                                                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+                                                    </svg>
+                                                    Save Assessment
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>

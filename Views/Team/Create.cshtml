@@ -1,0 +1,69 @@
+@model Compliance_Tracker.Models.Team
+@{
+    ViewData["Title"] = "Create Team";
+}
+
+<div class="container-fluid" style="max-width: 900px;">
+    <div class="mb-4">
+        <h1 class="h3 text-foreground">Create Team</h1>
+        <p class="text-muted-foreground">Create a new team to organize and assign work</p>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-card">
+            <h5 class="card-title mb-0 text-foreground">Team Information</h5>
+        </div>
+        <div class="card-body">
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label text-foreground">Team Name <span class="text-danger">*</span></label>
+                    <input asp-for="Name" class="form-control" placeholder="Enter team name" required />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label text-foreground">Description</label>
+                    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Describe the team's purpose and responsibilities"></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="TeamLeadId" class="form-label text-foreground">Team Lead</label>
+                        <select asp-for="TeamLeadId" class="form-select" id="TeamLeadId">
+                            <option value="">-- Select Team Lead --</option>
+                            @foreach (var user in ViewBag.Users)
+                            {
+                                <option value="@user.Id">@user.FullName</option>
+                            }
+                        </select>
+                        <small class="form-text text-muted-foreground">Optional: Select a team lead to oversee this team</small>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Color" class="form-label text-foreground">Team Color</label>
+                        <input asp-for="Color" type="color" class="form-control form-control-color" value="#1e9df1" style="height: 38px;" />
+                        <small class="form-text text-muted-foreground">Choose a color to identify this team visually</small>
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                <div class="d-flex justify-content-between">
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        @{ ViewData["Icon"] = "plus"; }
+                        <partial name="_Icon" />
+                        Create Team
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

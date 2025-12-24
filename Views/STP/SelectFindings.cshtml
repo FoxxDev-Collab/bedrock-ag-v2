@@ -1,0 +1,465 @@
+@model IEnumerable<Compliance_Tracker.Models.AssetFinding>
+@{
+    ViewData["Title"] = "Review STIG Findings - Step 2";
+    var siteId = (int)ViewData["SiteId"]!;
+    var siteName = (string)ViewData["SiteName"]!;
+    var assetId = (int)ViewData["AssetId"]!;
+    var assetName = (string)ViewData["AssetName"]!;
+    var title = (string)ViewData["Title"]!;
+    var objective = (string)ViewData["Objective"]!;
+    var environment = (string)ViewData["Environment"]!;
+    var totalFindings = (int)ViewData["TotalFindings"]!;
+    var catICount = (int)ViewData["CATICount"]!;
+    var catIICount = (int)ViewData["CATIICount"]!;
+    var catIIICount = (int)ViewData["CATIIICount"]!;
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">Review STIG Findings - Step 2 of 3</h1>
+            <p class="text-muted-foreground">Select which CAT levels to include in testing</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "Security Test Plans", Url = Url.Action("Index") },
+                    new { Text = "Create STP", Url = Url.Action("Create") },
+                    new { Text = "Select Findings", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+    </div>
+
+    <!-- Progress Indicator -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="text-center flex-fill">
+                    <div class="rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        @{ ViewData["Icon"] = "check"; }
+                        <partial name="_Icon" />
+                    </div>
+                    <div class="small mt-2 text-success">Site & System</div>
+                </div>
+                <div class="flex-fill" style="height: 2px; background-color: var(--bs-primary);"></div>
+                <div class="text-center flex-fill">
+                    <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <strong>2</strong>
+                    </div>
+                    <div class="small mt-2 text-primary"><strong>Review Findings</strong></div>
+                </div>
+                <div class="flex-fill" style="height: 2px; background-color: var(--bs-secondary);"></div>
+                <div class="text-center flex-fill">
+                    <div class="rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        3
+                    </div>
+                    <div class="small mt-2 text-muted">Generate STP</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Selection Summary -->
+    @{
+        ViewData["Title"] = "Selected Configuration";
+        ViewData["Body"] = $@"
+            <div class='row'>
+                <div class='col-md-3'><strong>Site:</strong> {siteName}</div>
+                <div class='col-md-3'><strong>Asset:</strong> {assetName}</div>
+                <div class='col-md-3'><strong>Environment:</strong> {environment}</div>
+                <div class='col-md-3'><strong>Title:</strong> {title}</div>
+            </div>";
+        ViewData["Variant"] = "info";
+    }
+    <partial name="_Card" />
+
+    <form id="selectFindingsForm" asp-action="GenerateTestPlan" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="siteId" value="@siteId" />
+        <input type="hidden" name="assetId" value="@assetId" />
+        <input type="hidden" name="title" value="@title" />
+        <input type="hidden" name="objective" value="@objective" />
+        <input type="hidden" name="environment" value="@environment" />
+
+        @if (totalFindings == 0)
+        {
+            ViewData["Title"] = "No Findings Available";
+            ViewData["Body"] = @"<p class='mb-0'>No findings with status ""Not Reviewed"" or ""Open"" found for this asset.
+                All STIG controls appear to be compliant or already addressed.</p>";
+            ViewData["Variant"] = "warning";
+            <partial name="_Card" />
+        }
+        else
+        {
+            <!-- Selection Options -->
+            <div class="card mb-4">
+                <div class="card-header bg-card d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Select Findings to Test</h5>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="bulkSelectMode" checked>
+                        <label class="form-check-label" for="bulkSelectMode">Bulk Select by CAT</label>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Bulk Selection by CAT -->
+                    <div id="bulkSelectPanel">
+                        <p class="text-muted">Select entire CAT levels or switch to individual selection below.</p>
+
+                        <div class="row g-3">
+                            <!-- CAT I -->
+                            <div class="col-md-4">
+                                <div class="card h-100 @(catICount > 0 ? "border-danger" : "")">
+                                    <div class="card-body">
+                                        <div class="form-check">
+                                            <input class="form-check-input cat-checkbox" type="checkbox" data-cat="CAT I" id="catI" @(catICount > 0 ? "checked" : "disabled")>
+                                            <label class="form-check-label" for="catI">
+                                                <h5 class="mb-2">
+                                                    <span class="badge bg-danger">CAT I - Critical</span>
+                                                </h5>
+                                            </label>
+                                        </div>
+                                        <p class="mb-2"><strong>@catICount Findings</strong></p>
+                                        <p class="small text-muted mb-0">High severity vulnerabilities that could lead to immediate compromise.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- CAT II -->
+                            <div class="col-md-4">
+                                <div class="card h-100 @(catIICount > 0 ? "border-warning" : "")">
+                                    <div class="card-body">
+                                        <div class="form-check">
+                                            <input class="form-check-input cat-checkbox" type="checkbox" data-cat="CAT II" id="catII" @(catIICount > 0 ? "checked" : "disabled")>
+                                            <label class="form-check-label" for="catII">
+                                                <h5 class="mb-2">
+                                                    <span class="badge bg-warning text-dark">CAT II - Medium</span>
+                                                </h5>
+                                            </label>
+                                        </div>
+                                        <p class="mb-2"><strong>@catIICount Findings</strong></p>
+                                        <p class="small text-muted mb-0">Medium severity vulnerabilities that should be addressed in normal cycles.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- CAT III -->
+                            <div class="col-md-4">
+                                <div class="card h-100 @(catIIICount > 0 ? "border-info" : "")">
+                                    <div class="card-body">
+                                        <div class="form-check">
+                                            <input class="form-check-input cat-checkbox" type="checkbox" data-cat="CAT III" id="catIII" @(catIIICount > 0 ? "checked" : "disabled")>
+                                            <label class="form-check-label" for="catIII">
+                                                <h5 class="mb-2">
+                                                    <span class="badge bg-info">CAT III - Low</span>
+                                                </h5>
+                                            </label>
+                                        </div>
+                                        <p class="mb-2"><strong>@catIIICount Findings</strong></p>
+                                        <p class="small text-muted mb-0">Low severity vulnerabilities with minimal security risk.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Individual Selection Panel -->
+                    <div id="individualSelectPanel" style="display: none;">
+                        <p class="text-muted">Select individual vulnerabilities to include in your test plan.</p>
+
+                        <div class="mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="selectAllIndividual">Select All</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="deselectAllIndividual">Deselect All</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="selectByCatIndividual" data-bs-toggle="dropdown">
+                                Select by CAT
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" data-cat="CAT I">CAT I (@catICount)</a></li>
+                                <li><a class="dropdown-item" href="#" data-cat="CAT II">CAT II (@catIICount)</a></li>
+                                <li><a class="dropdown-item" href="#" data-cat="CAT III">CAT III (@catIIICount)</a></li>
+                            </ul>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 40px;">
+                                            <input type="checkbox" class="form-check-input" id="selectAllCheckbox">
+                                        </th>
+                                        <th>Vuln ID</th>
+                                        <th>CAT</th>
+                                        <th>Severity</th>
+                                        <th>Status</th>
+                                        <th>CCIs</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var finding in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <input type="checkbox" class="form-check-input finding-checkbox"
+                                                       name="selectedFindings"
+                                                       value="@finding.Id"
+                                                       data-cat="@finding.CAT"
+                                                       checked>
+                                            </td>
+                                            <td>@(finding.VulnId ?? "N/A")</td>
+                                            <td>
+                                                <span class="badge bg-@(finding.CAT == "CAT I" ? "danger" : finding.CAT == "CAT II" ? "warning text-dark" : "info")">
+                                                    @(finding.CAT ?? "Unknown")
+                                                </span>
+                                            </td>
+                                            <td>@(finding.Severity ?? "N/A")</td>
+                                            <td>@finding.Result</td>
+                                            <td class="small">@(finding.CCIReferences ?? "N/A")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <span class="text-muted">
+                            <span id="selectedCount">@totalFindings</span> finding(s) selected for testing
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Findings Preview -->
+            <div class="card mb-4">
+                <div class="card-header bg-card">
+                    <h5 class="mb-0">Findings Preview (@totalFindings Total)</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">These are the Open and Not Reviewed findings that will become test cases:</p>
+
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Vuln ID</th>
+                                    <th>CAT</th>
+                                    <th>Severity</th>
+                                    <th>Status</th>
+                                    <th>CCI References</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var finding in Model.Take(10))
+                                {
+                                    <tr>
+                                        <td>@(finding.VulnId ?? "N/A")</td>
+                                        <td>
+                                            <span class="badge bg-@(finding.CAT == "CAT I" ? "danger" : finding.CAT == "CAT II" ? "warning text-dark" : "info")">
+                                                @(finding.CAT ?? "Unknown")
+                                            </span>
+                                        </td>
+                                        <td>@(finding.Severity ?? "N/A")</td>
+                                        <td>@finding.Result</td>
+                                        <td>@(finding.CCIReferences ?? "N/A")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (totalFindings > 10)
+                    {
+                        <p class="text-muted small mt-2">Showing first 10 of @totalFindings findings. All findings will be included in the test plan.</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Testing Period -->
+            <div class="card mb-4">
+                <div class="card-header bg-card">
+                    <h5 class="mb-0">Testing Period (Optional)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="TestingPeriodStart" class="form-label">Testing Period Start</label>
+                            <input type="date" class="form-control" id="TestingPeriodStart" name="testingPeriodStart">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="TestingPeriodEnd" class="form-label">Testing Period End</label>
+                            <input type="date" class="form-control" id="TestingPeriodEnd" name="testingPeriodEnd">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Actions -->
+        <div class="d-flex justify-content-between mb-4">
+            <a asp-action="Create" asp-route-siteId="@siteId" class="btn btn-secondary">
+                @{ ViewData["Icon"] = "arrow-left"; }
+                <partial name="_Icon" />
+                Back
+            </a>
+            <button type="submit" class="btn btn-success" id="generateButton" @(totalFindings == 0 ? "disabled" : "")>
+                @{ ViewData["Icon"] = "check"; }
+                <partial name="_Icon" />
+                Generate Security Test Plan
+            </button>
+        </div>
+    </form>
+
+    <!-- Info Box -->
+    @{
+        ViewData["Title"] = "What Happens Next?";
+        ViewData["Body"] = @"<p class='mb-2'>When you click ""Generate Security Test Plan"", the system will:</p>
+            <ul class='mb-0'>
+                <li>Create a new STP with a unique identifier (e.g., STP-2025-001)</li>
+                <li>Generate one test case for each vulnerability in the selected CAT levels</li>
+                <li>Link each test case to the corresponding asset finding for real-time status updates</li>
+                <li>Set all test cases to ""Not Started"" with open assignment for your team</li>
+                <li>Enable manual testing, evidence upload, and POAM creation from failed tests</li>
+            </ul>";
+        ViewData["Variant"] = "success";
+    }
+    <partial name="_Card" />
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const bulkSelectMode = document.getElementById('bulkSelectMode');
+            const bulkSelectPanel = document.getElementById('bulkSelectPanel');
+            const individualSelectPanel = document.getElementById('individualSelectPanel');
+            const catCheckboxes = document.querySelectorAll('.cat-checkbox');
+            const findingCheckboxes = document.querySelectorAll('.finding-checkbox');
+            const selectedCountSpan = document.getElementById('selectedCount');
+            const generateButton = document.getElementById('generateButton');
+            const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+
+            // Mode switching
+            bulkSelectMode.addEventListener('change', function() {
+                if (this.checked) {
+                    // Switch to bulk mode
+                    bulkSelectPanel.style.display = 'block';
+                    individualSelectPanel.style.display = 'none';
+                    syncBulkFromIndividual();
+                } else {
+                    // Switch to individual mode
+                    bulkSelectPanel.style.display = 'none';
+                    individualSelectPanel.style.display = 'block';
+                    syncIndividualFromBulk();
+                }
+                updateSelectedCount();
+            });
+
+            // Sync individual checkboxes based on bulk CAT selection
+            function syncIndividualFromBulk() {
+                const selectedCats = Array.from(catCheckboxes)
+                    .filter(cb => cb.checked)
+                    .map(cb => cb.getAttribute('data-cat'));
+
+                findingCheckboxes.forEach(checkbox => {
+                    const cat = checkbox.getAttribute('data-cat');
+                    checkbox.checked = selectedCats.includes(cat);
+                });
+            }
+
+            // Sync bulk checkboxes based on individual selections
+            function syncBulkFromIndividual() {
+                ['CAT I', 'CAT II', 'CAT III'].forEach(cat => {
+                    const findingsInCat = Array.from(findingCheckboxes).filter(cb => cb.getAttribute('data-cat') === cat);
+                    const allSelected = findingsInCat.length > 0 && findingsInCat.every(cb => cb.checked);
+                    const catCheckbox = document.querySelector(`.cat-checkbox[data-cat="${cat}"]`);
+                    if (catCheckbox) {
+                        catCheckbox.checked = allSelected;
+                    }
+                });
+            }
+
+            // Update selected count
+            function updateSelectedCount() {
+                let count;
+                if (bulkSelectMode.checked) {
+                    // Count by CAT levels
+                    const selectedCats = Array.from(catCheckboxes).filter(cb => cb.checked);
+                    count = Array.from(findingCheckboxes).filter(cb => {
+                        return selectedCats.some(cat => cat.getAttribute('data-cat') === cb.getAttribute('data-cat'));
+                    }).length;
+                } else {
+                    // Count individual selections
+                    count = Array.from(findingCheckboxes).filter(cb => cb.checked).length;
+                }
+                selectedCountSpan.textContent = count;
+                if (generateButton) {
+                    generateButton.disabled = count === 0;
+                }
+            }
+
+            // CAT checkbox changes
+            catCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    syncIndividualFromBulk();
+                    updateSelectedCount();
+                });
+            });
+
+            // Individual finding checkbox changes
+            findingCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    updateSelectedCount();
+                    // Update "select all" checkbox state
+                    const allChecked = Array.from(findingCheckboxes).every(cb => cb.checked);
+                    if (selectAllCheckbox) {
+                        selectAllCheckbox.checked = allChecked;
+                    }
+                });
+            });
+
+            // Select all individual
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', function() {
+                    findingCheckboxes.forEach(cb => cb.checked = this.checked);
+                    updateSelectedCount();
+                });
+            }
+
+            // Select all button
+            const selectAllIndividual = document.getElementById('selectAllIndividual');
+            if (selectAllIndividual) {
+                selectAllIndividual.addEventListener('click', function() {
+                    findingCheckboxes.forEach(cb => cb.checked = true);
+                    if (selectAllCheckbox) selectAllCheckbox.checked = true;
+                    updateSelectedCount();
+                });
+            }
+
+            // Deselect all button
+            const deselectAllIndividual = document.getElementById('deselectAllIndividual');
+            if (deselectAllIndividual) {
+                deselectAllIndividual.addEventListener('click', function() {
+                    findingCheckboxes.forEach(cb => cb.checked = false);
+                    if (selectAllCheckbox) selectAllCheckbox.checked = false;
+                    updateSelectedCount();
+                });
+            }
+
+            // Select by CAT dropdown
+            document.querySelectorAll('#selectByCatIndividual + .dropdown-menu .dropdown-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const cat = this.getAttribute('data-cat');
+                    findingCheckboxes.forEach(cb => {
+                        if (cb.getAttribute('data-cat') === cat) {
+                            cb.checked = true;
+                        }
+                    });
+                    updateSelectedCount();
+                });
+            });
+
+            // Initial count
+            updateSelectedCount();
+        });
+    </script>
+}

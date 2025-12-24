@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Bedrock AG</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/icons.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/calendar.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/conmon.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/banners.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/BedrockAG.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+    <script src="~/js/theme-toggle.js" asp-append-version="true"></script>
+</head>
+<body>
+    @* Classification Banner - DoD standard classification marking (above nav) *@
+    <partial name="_ClassificationBanner" />
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-sticky">
+            <div class="container-fluid">
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                    <img src="~/images/logo-icon.svg" alt="Logo" height="28" />
+                    <span>Bedrock AG</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="assetManagementDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Asset Management
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="assetManagementDropdown">
+                                    <li><a class="dropdown-item" asp-controller="Sites" asp-action="Index">Site Management</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Assets" asp-action="AllAssets">All Assets</a></li>
+                                    <li><a class="dropdown-item" asp-controller="PPSM" asp-action="Index">PPSM Management</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Software" asp-action="Index">Software Lifecycle</a></li>
+                                    <li><a class="dropdown-item" asp-controller="SoftwareBaseline" asp-action="Index">Software Baselines</a></li>
+                                </ul>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="stigManagementDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    STIG Management
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="stigManagementDropdown">
+                                    <li><a class="dropdown-item" asp-controller="STIGLibrary" asp-action="Index">STIG Library</a></li>
+                                    <li><a class="dropdown-item" asp-controller="CCIMapping" asp-action="Index">CCI Mapping</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" asp-controller="AssetResults" asp-action="Index">Asset Results</a></li>
+                                </ul>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="nistComplianceDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    NIST Compliance
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="nistComplianceDropdown">
+                                    <li><a class="dropdown-item" asp-controller="NISTCompliance" asp-action="ComplianceScores">Compliance Scores</a></li>
+                                    <li><a class="dropdown-item" asp-controller="NISTCompliance" asp-action="Controls">NIST Controls</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" asp-controller="POAM" asp-action="Index">POA&Ms</a></li>
+                                    <li><a class="dropdown-item" asp-controller="STP" asp-action="Index">Security Test Plans</a></li>
+                                    <li><a class="dropdown-item" asp-controller="AuditCenter" asp-action="Index">Audit Center</a></li>
+                                    <li><a class="dropdown-item" asp-controller="ReportCenter" asp-action="Index">Report Center</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Analytics" asp-action="Index"><i class="bi bi-graph-up-arrow me-1"></i>Analytics Dashboard</a></li>
+                                </ul>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="evidenceLockerDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Evidence Locker
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="evidenceLockerDropdown">
+                                    <li><a class="dropdown-item" asp-controller="EvidenceLocker" asp-action="Index">Artifact Explorer</a></li>
+                                    <li><a class="dropdown-item" asp-controller="EvidenceLocker" asp-action="Documents">Documents</a></li>
+                                </ul>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="teamCenterDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Team Center
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="teamCenterDropdown">
+                                    <li><a class="dropdown-item" asp-controller="TaskBoard" asp-action="Index">Task Board</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Team" asp-action="Index">Teams</a></li>
+                                    <li><a class="dropdown-item" asp-controller="KnowledgeBase" asp-action="Index">Knowledge Base</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" asp-controller="WorkItem" asp-action="Create">Create Work Item</a></li>
+                                </ul>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Calendar" asp-action="Index">Calendar</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="ConMon" asp-action="Index">Continuous Monitoring</a>
+                            </li>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-gear"></i> Administration
+                                    </a>
+                                    <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+                                        <li><a class="dropdown-item" asp-controller="UserManagement" asp-action="Index"><i class="bi bi-people"></i> User Management</a></li>
+                                        <li><a class="dropdown-item" asp-controller="ActiveDirectory" asp-action="Index"><i class="bi bi-shield-lock"></i> Active Directory</a></li>
+                                        <li><a class="dropdown-item" asp-controller="BannerAdmin" asp-action="Index"><i class="bi bi-flag"></i> Banners & Classification</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" asp-controller="Setup" asp-action="ManageMigrations"><i class="bi bi-database-gear"></i> Database Migrations</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Setup" asp-action="Reset"><i class="bi bi-arrow-counterclockwise"></i> Reset Database</a></li>
+                                    </ul>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    <ul class="navbar-nav">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @await Component.InvokeAsync("UserAvatar")
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Login">Login</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    @* Warning Banners - Admin-configured system alerts *@
+    <partial name="_WarningBanners" />
+    <div class="container">
+        <main role="main" class="pb-3">
+            @* STIG IA-5(1): Password expiration warning banner *@
+            @if (TempData["PasswordExpirationWarning"] != null)
+            {
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <strong>Password Expiration Warning:</strong> @TempData["PasswordExpirationWarning"]
+                    <a href="@Url.Action("ChangePassword", "Account")" class="alert-link">Change password now</a>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @* Display success message from TempData *@
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @* Display error message from TempData *@
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-end p-3" id="toastContainer" style="z-index: 9999;"></div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/navigation.js" asp-append-version="true"></script>
+    <script src="~/js/toast.js" asp-append-version="true"></script>
+
+    @* Show toast notifications from TempData *@
+    @if (TempData["ToastMessage"] != null)
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                Toast.@(TempData["ToastVariant"] ?? "info")('@Html.Raw(TempData["ToastMessage"])');
+            });
+        </script>
+    }
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

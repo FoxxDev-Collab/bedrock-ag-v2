@@ -1,0 +1,168 @@
+@model Compliance_Tracker.Models.STIGLibrary
+
+@{
+    ViewData["Title"] = $"Edit STIG - {Model.VulnId}";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Edit STIG Rule</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">STIG Library</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">@Model.VulnId</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Edit</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <form asp-action="Edit">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="BenchmarkId" />
+        <input type="hidden" asp-for="VulnId" />
+        <input type="hidden" asp-for="RuleId" />
+        <input type="hidden" asp-for="SourceFileName" />
+        <input type="hidden" asp-for="ImportDate" />
+        <input type="hidden" asp-for="ImportedBy" />
+        <input type="hidden" asp-for="CreatedDate" />
+        <input type="hidden" asp-for="CreatedBy" />
+
+        <div class="row">
+            <div class="col-md-8">
+                <!-- Implementation Status -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Implementation Status</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" asp-for="IsApplicable" />
+                                    <label class="form-check-label" asp-for="IsApplicable">
+                                        Is Applicable to Organization
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" asp-for="IsImplemented" />
+                                    <label class="form-check-label" asp-for="IsImplemented">
+                                        Is Implemented
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ImplementationDate" class="form-label"></label>
+                                <input asp-for="ImplementationDate" class="form-control" type="date" />
+                                <span asp-validation-for="ImplementationDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ComplianceStatus" class="form-label"></label>
+                                <select asp-for="ComplianceStatus" class="form-select">
+                                    <option value="">Not Reviewed</option>
+                                    <option value="Open">Open</option>
+                                    <option value="NotAFinding">Not a Finding</option>
+                                    <option value="NotApplicable">Not Applicable</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-0">
+                            <label asp-for="ImplementationNotes" class="form-label"></label>
+                            <textarea asp-for="ImplementationNotes" class="form-control" rows="4"></textarea>
+                            <span asp-validation-for="ImplementationNotes" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rule Information (Read-only display) -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Rule Information (Read-Only)</h5>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-3">Vulnerability ID</dt>
+                            <dd class="col-sm-9"><strong>@Model.VulnId</strong></dd>
+
+                            <dt class="col-sm-3">Rule Version</dt>
+                            <dd class="col-sm-9"><code>@Model.RuleVersion</code></dd>
+
+                            <dt class="col-sm-3">Title</dt>
+                            <dd class="col-sm-9">@Model.RuleTitle</dd>
+
+                            <dt class="col-sm-3">Severity</dt>
+                            <dd class="col-sm-9">
+                                @{
+                                    var severityClass = Model.Severity.ToLower() switch
+                                    {
+                                        "high" => "bg-danger",
+                                        "medium" => "bg-warning",
+                                        "low" => "bg-info",
+                                        _ => "bg-secondary"
+                                    };
+                                }
+                                <span class="badge @severityClass">@Model.Severity.ToUpper()</span>
+                                <span class="badge bg-secondary ms-2">@Model.CAT</span>
+                            </dd>
+
+                            <dt class="col-sm-3">CCI References</dt>
+                            <dd class="col-sm-9">
+                                @if (!string.IsNullOrEmpty(Model.CCIReferences))
+                                {
+                                    @foreach (var cci in Model.CCIReferences.Split(','))
+                                    {
+                                        <span class="badge bg-primary me-1">@cci.Trim()</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted-foreground">-</span>
+                                }
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Edit Actions</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                Save Changes
+                            </button>
+                            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Edit Guidelines</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted-foreground mb-0">
+                            <strong>Note:</strong> STIG rule content (title, description, fix text, etc.) is imported from XML and cannot be edited directly.
+                            Use this form to track implementation status and add organizational notes.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

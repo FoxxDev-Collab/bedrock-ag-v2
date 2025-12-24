@@ -1,0 +1,414 @@
+@model Compliance_Tracker.Models.SoftwareBaseline
+
+@{
+    ViewData["Title"] = $"{Model.Name} - Software Baseline";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h1 class="h3">@Model.Name</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Software Baselines</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="LinkAssets" asp-route-id="@Model.Id" class="btn btn-primary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                Link Assets
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                Edit
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Basic Information -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Basic Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <dl class="row mb-0">
+                                <dt class="col-sm-4">Name</dt>
+                                <dd class="col-sm-8">@Model.Name</dd>
+                                <dt class="col-sm-4">Vendor</dt>
+                                <dd class="col-sm-8">@Model.Vendor</dd>
+                                <dt class="col-sm-4">Version</dt>
+                                <dd class="col-sm-8">@Model.Version</dd>
+                                <dt class="col-sm-4">Build</dt>
+                                <dd class="col-sm-8">@(Model.BuildNumber ?? "N/A")</dd>
+                            </dl>
+                        </div>
+                        <div class="col-md-6">
+                            <dl class="row mb-0">
+                                <dt class="col-sm-4">Category</dt>
+                                <dd class="col-sm-8"><span class="badge bg-secondary">@Model.Category</span></dd>
+                                <dt class="col-sm-4">Type</dt>
+                                <dd class="col-sm-8"><span class="badge bg-secondary">@Model.Type</span></dd>
+                                <dt class="col-sm-4">Status</dt>
+                                <dd class="col-sm-8">
+                                    @if (Model.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Inactive</span>
+                                    }
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.Description))
+                    {
+                        <hr />
+                        <p class="mb-0">@Model.Description</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Security & Compliance -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Security & Compliance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <dl class="row mb-0">
+                                <dt class="col-sm-5">Security Status</dt>
+                                <dd class="col-sm-7">
+                                    <span class="badge @(Model.SecurityStatus == SecurityStatus.Secure ? "bg-success" : Model.SecurityStatus == SecurityStatus.Vulnerable ? "bg-warning" : Model.SecurityStatus == SecurityStatus.CriticalVulnerabilities ? "bg-danger" : "bg-secondary")">
+                                        @Model.SecurityStatus
+                                    </span>
+                                </dd>
+                                <dt class="col-sm-5">Compliance</dt>
+                                <dd class="col-sm-7">
+                                    <span class="badge @(Model.ComplianceStatus == ComplianceStatus.Compliant ? "bg-success" : Model.ComplianceStatus == ComplianceStatus.NonCompliant ? "bg-danger" : "bg-info")">
+                                        @Model.ComplianceStatus
+                                    </span>
+                                </dd>
+                                <dt class="col-sm-5">ATO Status</dt>
+                                <dd class="col-sm-7">@(Model.ATOStatus?.ToString() ?? "Not Set")</dd>
+                            </dl>
+                        </div>
+                        <div class="col-md-6">
+                            <dl class="row mb-0">
+                                <dt class="col-sm-5">STIG Compliant</dt>
+                                <dd class="col-sm-7">
+                                    @if (Model.IsSTIGCompliant == true)
+                                    {
+                                        <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                                    }
+                                    else if (Model.IsSTIGCompliant == false)
+                                    {
+                                        <svg class="icon text-danger" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted-foreground">Unknown</span>
+                                    }
+                                </dd>
+                                <dt class="col-sm-5">FISMA Approved</dt>
+                                <dd class="col-sm-7">
+                                    @if (Model.IsFISMAApproved == true)
+                                    {
+                                        <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                                    }
+                                    else if (Model.IsFISMAApproved == false)
+                                    {
+                                        <svg class="icon text-danger" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted-foreground">Unknown</span>
+                                    }
+                                </dd>
+                                <dt class="col-sm-5">Vulnerabilities</dt>
+                                <dd class="col-sm-7">
+                                    @if (Model.HasKnownVulnerabilities)
+                                    {
+                                        <span class="badge bg-danger">Has Vulnerabilities</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">None Known</span>
+                                    }
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.CVEReferences))
+                    {
+                        <hr />
+                        <strong>CVE References:</strong> @Model.CVEReferences
+                    }
+                    @if (!string.IsNullOrEmpty(Model.VulnerabilityDetails))
+                    {
+                        <hr />
+                        <strong>Vulnerability Details:</strong>
+                        <p class="mb-0">@Model.VulnerabilityDetails</p>
+                    }
+                </div>
+            </div>
+
+            <!-- License Information -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">License Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <dl class="row mb-0">
+                                <dt class="col-sm-5">Licensed</dt>
+                                <dd class="col-sm-7">@(Model.IsLicensed ? "Yes" : "No")</dd>
+                                <dt class="col-sm-5">License Type</dt>
+                                <dd class="col-sm-7">@Model.LicenseType</dd>
+                                <dt class="col-sm-5">License Count</dt>
+                                <dd class="col-sm-7">@(Model.LicenseCount?.ToString() ?? "N/A")</dd>
+                            </dl>
+                        </div>
+                        <div class="col-md-6">
+                            <dl class="row mb-0">
+                                <dt class="col-sm-5">Cost/Install</dt>
+                                <dd class="col-sm-7">@(Model.LicenseCostPerInstall.HasValue ? Model.LicenseCostPerInstall.Value.ToString("C") : "N/A")</dd>
+                                <dt class="col-sm-5">Expiration</dt>
+                                <dd class="col-sm-7">@(Model.LicenseExpiration?.ToString("d") ?? "N/A")</dd>
+                                <dt class="col-sm-5">Total Cost</dt>
+                                <dd class="col-sm-7">
+                                    @if (Model.LicenseCostPerInstall.HasValue && Model.AssetLinks.Any())
+                                    {
+                                        <strong class="text-primary">@((Model.LicenseCostPerInstall.Value * Model.AssetLinks.Count).ToString("C"))</strong>
+                                        <small class="text-muted-foreground">(@Model.AssetLinks.Count installations)</small>
+                                    }
+                                    else
+                                    {
+                                        <span>N/A</span>
+                                    }
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Linked Assets -->
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Linked Assets (@Model.AssetLinks.Count)</h5>
+                    <a asp-action="LinkAssets" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Manage Links
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (Model.AssetLinks.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table-themed table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Site</th>
+                                        <th>Asset</th>
+                                        <th>Installation Date</th>
+                                        <th>Linked</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var link in Model.AssetLinks.OrderBy(l => l.Asset?.Site?.Name).ThenBy(l => l.Asset?.Name))
+                                    {
+                                        <tr>
+                                            <td>@(link.Asset?.Site?.Name ?? "Unknown")</td>
+                                            <td>
+                                                <a asp-controller="Assets" asp-action="Details" asp-route-id="@link.AssetId">
+                                                    @(link.Asset?.Name ?? "Unknown")
+                                                </a>
+                                            </td>
+                                            <td>@(link.InstallationDate?.ToString("d") ?? "Not specified")</td>
+                                            <td>@link.LinkedDate.ToString("d")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Summary by Site -->
+                        <hr />
+                        <h6>Summary by Site</h6>
+                        <div class="row">
+                            @foreach (var siteGroup in Model.AssetLinks.GroupBy(l => l.Asset?.Site?.Name ?? "Unknown").OrderBy(g => g.Key))
+                            {
+                                <div class="col-md-4 mb-2">
+                                    <div class="d-flex justify-content-between align-items-center p-2 bg-secondary rounded">
+                                        <span>@siteGroup.Key</span>
+                                        <span class="badge bg-primary rounded-pill">@siteGroup.Count()</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <svg class="icon icon-xl text-muted-foreground mb-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                            <p class="text-muted-foreground mb-0">No assets linked to this baseline yet.</p>
+                            <a asp-action="LinkAssets" asp-route-id="@Model.Id" class="btn btn-primary mt-3">Link Assets Now</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Quick Stats -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Quick Stats</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span>Linked Assets</span>
+                        <span class="badge bg-primary rounded-pill fs-6">@Model.AssetLinks.Count</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span>Sites Covered</span>
+                        <span class="badge bg-info rounded-pill fs-6">@Model.AssetLinks.Select(l => l.Asset?.SiteId).Distinct().Count()</span>
+                    </div>
+                    @if (Model.LicenseCount.HasValue)
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span>License Usage</span>
+                            <span class="@(Model.AssetLinks.Count > Model.LicenseCount ? "text-danger" : "text-success")">
+                                @Model.AssetLinks.Count / @Model.LicenseCount
+                            </span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Approval Status -->
+            <div class="card mb-3 @(Model.IsApproved ? "border-success" : "border-warning")">
+                <div class="card-header @(Model.IsApproved ? "bg-success-subtle" : "bg-warning-subtle")">
+                    <h6 class="card-title mb-0">
+                        @if (Model.IsApproved)
+                        {
+                            <svg class="icon text-success me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                        }
+                        else
+                        {
+                            <svg class="icon text-warning me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        }
+                        Approval Status
+                    </h6>
+                </div>
+                <div class="card-body">
+                    @if (Model.IsApproved)
+                    {
+                        <dl class="row mb-0">
+                            <dt class="col-sm-5">Approved</dt>
+                            <dd class="col-sm-7">@(Model.ApprovalDate?.ToString("d") ?? "Yes")</dd>
+                            <dt class="col-sm-5">By</dt>
+                            <dd class="col-sm-7">@(Model.ApprovedBy ?? "N/A")</dd>
+                        </dl>
+                        @if (!string.IsNullOrEmpty(Model.ApprovalJustification))
+                        {
+                            <hr />
+                            <small class="text-muted-foreground">@Model.ApprovalJustification</small>
+                        }
+                    }
+                    else
+                    {
+                        <p class="mb-0 text-warning">This baseline has not been approved for use.</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Support Info -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Support Information</h6>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-6">Support End</dt>
+                        <dd class="col-sm-6">
+                            @if (Model.SupportEndDate.HasValue)
+                            {
+                                var daysUntilEnd = (Model.SupportEndDate.Value - DateTime.Now).Days;
+                                <span class="@(daysUntilEnd < 0 ? "text-danger" : daysUntilEnd < 90 ? "text-warning" : "")">
+                                    @Model.SupportEndDate.Value.ToString("d")
+                                </span>
+                            }
+                            else
+                            {
+                                <span>N/A</span>
+                            }
+                        </dd>
+                        <dt class="col-sm-6">Extended End</dt>
+                        <dd class="col-sm-6">@(Model.ExtendedSupportEndDate?.ToString("d") ?? "N/A")</dd>
+                    </dl>
+                    @if (!string.IsNullOrEmpty(Model.SupportWebsite))
+                    {
+                        <hr />
+                        <a href="@Model.SupportWebsite" target="_blank" class="btn btn-sm btn-outline-primary w-100">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                            Support Website
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Audit Info -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Audit Trail</h6>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Created</dt>
+                        <dd class="col-sm-7">@Model.CreatedDate.ToString("g")</dd>
+                        <dt class="col-sm-5">By</dt>
+                        <dd class="col-sm-7">@(Model.CreatedBy ?? "System")</dd>
+                        @if (Model.LastModifiedDate.HasValue)
+                        {
+                            <dt class="col-sm-5">Modified</dt>
+                            <dd class="col-sm-7">@Model.LastModifiedDate.Value.ToString("g")</dd>
+                            <dt class="col-sm-5">By</dt>
+                            <dd class="col-sm-7">@(Model.ModifiedBy ?? "System")</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+
+            <!-- Danger Zone -->
+            @if (!Model.AssetLinks.Any())
+            {
+                <div class="card border-danger">
+                    <div class="card-header bg-danger-subtle">
+                        <h6 class="card-title mb-0 text-danger">Danger Zone</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted-foreground mb-3">This baseline has no linked assets and can be deleted.</p>
+                        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Are you sure you want to delete this baseline?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-danger w-100">
+                                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                Delete Baseline
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,267 @@
+@model List<Compliance_Tracker.Models.TeamMessage>
+
+@{
+    ViewData["Title"] = "Team Chat - " + ViewBag.Team.Name;
+    var team = ViewBag.Team as Compliance_Tracker.Models.Team;
+    var channels = ViewBag.Channels as List<Compliance_Tracker.Models.TeamChannel>;
+    var currentChannel = ViewBag.CurrentChannel as Compliance_Tracker.Models.TeamChannel;
+    var currentUserId = ViewBag.CurrentUserId as string;
+    var currentPage = (int)ViewBag.CurrentPage;
+    var totalPages = (int)ViewBag.TotalPages;
+}
+
+<link rel="stylesheet" href="~/css/messageboard.css" />
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <!-- Chat Window Container with Channels -->
+            <div class="chat-window-with-channels">
+
+                <!-- Channel Sidebar -->
+                <div class="channel-sidebar">
+                    <div class="channel-sidebar-header">
+                        <h6 class="mb-0">Channels</h6>
+                        <button class="btn btn-sm btn-link p-0" id="addChannelBtn" title="Add Channel">
+                            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="channel-list">
+                        @foreach (var channel in channels ?? new List<Compliance_Tracker.Models.TeamChannel>())
+                        {
+                            <div class="channel-item @(channel.Id == currentChannel?.Id ? "active" : "")"
+                                 data-channel-id="@channel.Id"
+                                 data-channel-name="@channel.Name"
+                                 data-is-default="@channel.IsDefault.ToString().ToLower()">
+                                <a href="@Url.Action("Index", new { id = team?.Id, channelId = channel.Id })"
+                                   class="channel-link">
+                                    <svg class="icon channel-icon" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg>
+                                    <span class="channel-name">@channel.Name</span>
+                                </a>
+                                @if (!channel.IsDefault)
+                                {
+                                    <div class="channel-actions">
+                                        <button class="btn btn-sm btn-link text-muted p-0 rename-channel-btn"
+                                                data-channel-id="@channel.Id"
+                                                title="Rename">
+                                            <svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                        </button>
+                                        <button class="btn btn-sm btn-link text-danger p-0 delete-channel-btn"
+                                                data-channel-id="@channel.Id"
+                                                title="Delete">
+                                            <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Main Chat Area -->
+                <div class="chat-window">
+                    <!-- Chat Header -->
+                    <div class="chat-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="mb-0">
+                                    <svg class="icon me-1" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg>
+                                    @currentChannel?.Name
+                                </h5>
+                                <small>
+                                    @team?.Name - @team?.TeamMembers.Count(tm => tm.IsActive) members
+                                    @if (!string.IsNullOrEmpty(currentChannel?.Description))
+                                    {
+                                        <span> | @currentChannel.Description</span>
+                                    }
+                                </small>
+                            </div>
+                            <div>
+                                <a asp-controller="Team" asp-action="Details" asp-route-id="@team?.Id"
+                                   class="btn btn-sm btn-light">
+                                    <svg class="icon" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Back to Team
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Messages Container -->
+                    <div class="messages-container" id="messagesContainer">
+                        <!-- Load Older Messages Button -->
+                        @if (currentPage < totalPages)
+                        {
+                            <div class="text-center my-2">
+                                <a asp-action="Index" asp-route-id="@team?.Id" asp-route-channelId="@currentChannel?.Id" asp-route-page="@(currentPage + 1)"
+                                   class="btn btn-sm btn-outline-primary retro-btn">
+                                    <svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg> Load Older Messages
+                                </a>
+                            </div>
+                        }
+
+                        <!-- Messages List -->
+                        <div id="messagesList">
+                            @if (Model.Count == 0)
+                            {
+                                <div class="text-center text-muted my-5">
+                                    <div class="d-flex justify-content-center mb-3">
+                                        <svg class="icon" viewBox="0 0 24 24" style="width: 3rem; height: 3rem;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    </div>
+                                    <p class="mb-0">No messages yet. Be the first to say hello in <strong>#@currentChannel?.Name</strong>!</p>
+                                </div>
+                            }
+                            else
+                            {
+                                @foreach (var message in Model)
+                                {
+                                    <partial name="_MessageItem" model="message" />
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Message Input -->
+                    <div class="message-input-container">
+                        <form id="messageForm" class="d-flex gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" id="teamId" value="@team?.Id" />
+                            <input type="hidden" id="channelId" value="@currentChannel?.Id" />
+
+                            <div class="flex-grow-1">
+                                <textarea id="messageContent"
+                                          class="form-control retro-input"
+                                          placeholder="Message #@currentChannel?.Name..."
+                                          rows="2"
+                                          maxlength="2000"
+                                          required></textarea>
+                                <div class="d-flex justify-content-between align-items-center mt-1">
+                                    <small class="text-muted">
+                                        <span id="charCount">0</span> / 2000 characters
+                                    </small>
+                                    <select id="messageType" class="form-select form-select-sm w-auto">
+                                        <option value="Normal" selected>Normal</option>
+                                        <option value="Important">Important</option>
+                                        <option value="Urgent">Urgent</option>
+                                        <option value="Critical">Critical</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-column gap-1">
+                                <button type="submit" class="btn btn-primary retro-btn" id="sendBtn">
+                                    <svg class="icon" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Send
+                                </button>
+                                <button type="button" class="btn btn-secondary btn-sm retro-btn" id="refreshBtn">
+                                    <svg class="icon" viewBox="0 0 24 24"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg> Refresh
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Message Modal -->
+<div class="modal fade" id="editMessageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Message</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editMessageForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="editMessageId" />
+                    <textarea id="editMessageContent"
+                              class="form-control"
+                              rows="4"
+                              maxlength="2000"
+                              required></textarea>
+                    <small class="text-muted mt-1 d-block">
+                        <span id="editCharCount">0</span> / 2000 characters
+                    </small>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveEditBtn">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Channel Modal -->
+<div class="modal fade" id="addChannelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Channel</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addChannelForm">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label for="newChannelName" class="form-label">Channel Name</label>
+                        <input type="text"
+                               class="form-control"
+                               id="newChannelName"
+                               maxlength="100"
+                               placeholder="e.g., announcements, random, tech-talk"
+                               required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="newChannelDescription" class="form-label">Description (optional)</label>
+                        <input type="text"
+                               class="form-control"
+                               id="newChannelDescription"
+                               maxlength="500"
+                               placeholder="Brief description of this channel" />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="createChannelBtn">Create Channel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rename Channel Modal -->
+<div class="modal fade" id="renameChannelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Rename Channel</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="renameChannelForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="renameChannelId" />
+                    <div class="mb-3">
+                        <label for="renameChannelName" class="form-label">New Channel Name</label>
+                        <input type="text"
+                               class="form-control"
+                               id="renameChannelName"
+                               maxlength="100"
+                               required />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveRenameBtn">Rename Channel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script src="~/js/messageboard.js"></script>
+}

@@ -1,0 +1,477 @@
+@{
+    ViewData["Title"] = "Database Migrations";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                </svg>
+                Database Migrations
+            </h1>
+            <p class="text-muted-foreground">Manage and apply database schema migrations without resetting your data</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "Settings", Url = "#" },
+                    new { Text = "Database Migrations", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+    </div>
+
+    <!-- Alert for pending migrations -->
+    <div id="pendingAlert" class="alert alert-warning d-none mb-4">
+        <div class="d-flex align-items-center">
+            <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span id="pendingAlertText">Pending migrations detected. Apply them to update your database schema.</span>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-primary">
+                <div class="card-body text-center">
+                    <h3 class="mb-0 text-primary" id="totalCount">-</h3>
+                    <small class="text-muted-foreground">Total Migrations</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body text-center">
+                    <h3 class="mb-0 text-success" id="appliedCount">-</h3>
+                    <small class="text-muted-foreground">Applied</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <h3 class="mb-0 text-warning" id="pendingCount">-</h3>
+                    <small class="text-muted-foreground">Pending</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <h3 class="mb-0 text-info" id="providerName">-</h3>
+                    <small class="text-muted-foreground">Database Provider</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Migration List -->
+    <div class="card mb-4">
+        <div class="card-header bg-card d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+                Available Migrations
+            </h5>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadMigrations()" id="refreshBtn">
+                    <svg class="icon me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                    </svg>
+                    Refresh
+                </button>
+                <button type="button" class="btn btn-sm btn-primary d-none" onclick="runAllMigrations()" id="runAllBtn">
+                    <span id="runAllSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                    <svg class="icon me-1" id="runAllIcon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    Apply All Pending
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div id="migrationList">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2 text-muted-foreground">Loading migrations...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress Section (hidden by default) -->
+    <div id="progressSection" class="card mb-4 d-none">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/>
+                </svg>
+                Migration Progress
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="progress mb-3" style="height: 25px;">
+                <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%">0%</div>
+            </div>
+            <div id="currentMigration" class="text-muted-foreground mb-3"></div>
+            <div id="migrationLog" class="bg-dark text-light p-3 rounded small font-monospace" style="max-height: 300px; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <!-- Help Section -->
+    <div class="card border-info">
+        <div class="card-header bg-info text-white">
+            <h6 class="mb-0">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                About Database Migrations
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>What are Migrations?</h6>
+                    <p class="small text-muted-foreground mb-3">
+                        Migrations are incremental database schema changes that add new tables, columns, or indexes
+                        without losing existing data. Each migration is applied in order and tracked to prevent
+                        duplicate execution.
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <h6>When to Apply Migrations</h6>
+                    <ul class="small text-muted-foreground mb-0">
+                        <li>After upgrading to a new version of the application</li>
+                        <li>When new features require database changes</li>
+                        <li>To fix database schema issues</li>
+                        <li>When you see "Invalid column name" errors</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@using (Html.BeginForm(null, null, FormMethod.Post, new { id = "tokenForm" }))
+{
+    @Html.AntiForgeryToken()
+}
+
+@section Scripts {
+    <script>
+        let migrations = [];
+
+        function getToken() {
+            return document.querySelector('input[name="__RequestVerificationToken"]').value;
+        }
+
+        async function loadMigrations() {
+            const refreshBtn = document.getElementById('refreshBtn');
+            refreshBtn.disabled = true;
+
+            try {
+                const response = await fetch('@Url.Action("GetAdminMigrations", "Setup")');
+                const result = await response.json();
+
+                if (result.success) {
+                    migrations = result.migrations;
+                    renderMigrations();
+                    updateSummary(result);
+                } else {
+                    showError(result.message);
+                }
+            } catch (error) {
+                showError('Error loading migrations: ' + error.message);
+            } finally {
+                refreshBtn.disabled = false;
+            }
+        }
+
+        function renderMigrations() {
+            const container = document.getElementById('migrationList');
+
+            if (migrations.length === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-warning m-3 mb-0">
+                        <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+                        </svg>
+                        No migration files found. Please check the SQL/Migrations folder.
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-muted">
+                            <tr>
+                                <th style="width: 100px;">Version</th>
+                                <th>Name</th>
+                                <th style="width: 120px;">Status</th>
+                                <th style="width: 180px;">Applied Date</th>
+                                <th style="width: 120px;" class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${migrations.map(m => `
+                                <tr id="migration-${m.version}">
+                                    <td><code>${m.version}</code></td>
+                                    <td>
+                                        <strong class="text-foreground">${m.name}</strong>
+                                        <br><small class="text-muted-foreground">${m.description}</small>
+                                    </td>
+                                    <td>
+                                        ${m.isApplied
+                                            ? '<span class="badge bg-success">Applied</span>'
+                                            : '<span class="badge bg-warning text-dark">Pending</span>'}
+                                    </td>
+                                    <td>
+                                        ${m.isApplied && m.appliedDate
+                                            ? `<small class="text-muted-foreground">${new Date(m.appliedDate).toLocaleString()}</small>`
+                                            : '<span class="text-muted-foreground">-</span>'}
+                                    </td>
+                                    <td class="text-end">
+                                        ${!m.isApplied
+                                            ? `<button type="button" class="btn btn-sm btn-outline-primary" onclick="applySingleMigration('${m.version}')">
+                                                   Apply
+                                               </button>`
+                                            : '<span class="text-success"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span>'}
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+        }
+
+        function updateSummary(result) {
+            document.getElementById('totalCount').textContent = result.totalMigrations;
+            document.getElementById('appliedCount').textContent = result.appliedMigrations;
+            document.getElementById('pendingCount').textContent = result.pendingMigrations;
+            document.getElementById('providerName').textContent = result.provider === 'SqlServer' ? 'SQL Server' : result.provider;
+
+            const pendingAlert = document.getElementById('pendingAlert');
+            const runAllBtn = document.getElementById('runAllBtn');
+
+            if (result.pendingMigrations > 0) {
+                pendingAlert.classList.remove('d-none');
+                document.getElementById('pendingAlertText').textContent =
+                    `${result.pendingMigrations} pending migration${result.pendingMigrations > 1 ? 's' : ''} detected. Apply them to update your database schema.`;
+                runAllBtn.classList.remove('d-none');
+            } else {
+                pendingAlert.classList.add('d-none');
+                runAllBtn.classList.add('d-none');
+            }
+        }
+
+        function showError(message) {
+            const container = document.getElementById('migrationList');
+            container.innerHTML = `
+                <div class="alert alert-danger m-3 mb-0">
+                    <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+                    </svg>
+                    ${message}
+                </div>`;
+        }
+
+        function addLogEntry(message, isError = false) {
+            const log = document.getElementById('migrationLog');
+            const entry = document.createElement('div');
+            entry.className = isError ? 'text-danger' : 'text-success';
+            entry.innerHTML = `<span class="text-muted">[${new Date().toLocaleTimeString()}]</span> ${message}`;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        async function applySingleMigration(version) {
+            const migration = migrations.find(m => m.version === version);
+            if (!migration) return;
+
+            const progressSection = document.getElementById('progressSection');
+            const currentMigration = document.getElementById('currentMigration');
+            const migrationLog = document.getElementById('migrationLog');
+            const progressBar = document.getElementById('progressBar');
+
+            progressSection.classList.remove('d-none');
+            migrationLog.innerHTML = '';
+            progressBar.style.width = '50%';
+            progressBar.textContent = '50%';
+            currentMigration.textContent = `Applying: ${migration.version} - ${migration.name}...`;
+            addLogEntry(`Starting migration ${migration.version}: ${migration.name}`);
+
+            try {
+                const response = await fetch('@Url.Action("ApplyAdminMigration", "Setup")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': getToken()
+                    },
+                    body: JSON.stringify(migration)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    progressBar.style.width = '100%';
+                    progressBar.textContent = '100%';
+                    progressBar.classList.remove('progress-bar-animated');
+                    progressBar.classList.add('bg-success');
+                    currentMigration.textContent = 'Migration completed successfully!';
+                    addLogEntry(`${migration.version}: ${migration.name} - Applied successfully`);
+
+                    // Update UI
+                    migration.isApplied = true;
+                    migration.appliedDate = new Date().toISOString();
+                    renderMigrations();
+
+                    // Update counts
+                    const applied = parseInt(document.getElementById('appliedCount').textContent) + 1;
+                    const pending = parseInt(document.getElementById('pendingCount').textContent) - 1;
+                    document.getElementById('appliedCount').textContent = applied;
+                    document.getElementById('pendingCount').textContent = pending;
+
+                    if (pending === 0) {
+                        document.getElementById('pendingAlert').classList.add('d-none');
+                        document.getElementById('runAllBtn').classList.add('d-none');
+                    }
+
+                    // Reset progress bar after delay
+                    setTimeout(() => {
+                        progressSection.classList.add('d-none');
+                        progressBar.classList.remove('bg-success');
+                        progressBar.classList.add('progress-bar-animated');
+                    }, 3000);
+                } else {
+                    progressBar.classList.remove('progress-bar-animated');
+                    progressBar.classList.add('bg-danger');
+                    currentMigration.textContent = `Error: ${result.message}`;
+                    addLogEntry(`${migration.version}: ${result.message}`, true);
+                }
+            } catch (error) {
+                progressBar.classList.remove('progress-bar-animated');
+                progressBar.classList.add('bg-danger');
+                currentMigration.textContent = `Error: ${error.message}`;
+                addLogEntry(`${migration.version}: ${error.message}`, true);
+            }
+        }
+
+        async function runAllMigrations() {
+            const btn = document.getElementById('runAllBtn');
+            const spinner = document.getElementById('runAllSpinner');
+            const icon = document.getElementById('runAllIcon');
+            const progressSection = document.getElementById('progressSection');
+            const progressBar = document.getElementById('progressBar');
+            const currentMigration = document.getElementById('currentMigration');
+            const migrationLog = document.getElementById('migrationLog');
+
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+            icon.classList.add('d-none');
+            progressSection.classList.remove('d-none');
+            migrationLog.innerHTML = '';
+            progressBar.className = 'progress-bar progress-bar-striped progress-bar-animated';
+
+            const pendingMigrations = migrations.filter(m => !m.isApplied);
+            const total = pendingMigrations.length;
+            let completed = 0;
+
+            addLogEntry(`Starting ${total} pending migration${total > 1 ? 's' : ''}...`);
+
+            for (const migration of pendingMigrations) {
+                currentMigration.textContent = `Applying: ${migration.version} - ${migration.name}...`;
+                addLogEntry(`Applying ${migration.version}: ${migration.name}...`);
+
+                try {
+                    const response = await fetch('@Url.Action("ApplyAdminMigration", "Setup")', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': getToken()
+                        },
+                        body: JSON.stringify(migration)
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        completed++;
+                        const percent = Math.round((completed / total) * 100);
+                        progressBar.style.width = percent + '%';
+                        progressBar.textContent = percent + '%';
+
+                        addLogEntry(`${migration.version}: Applied successfully`);
+
+                        // Update UI
+                        migration.isApplied = true;
+                        migration.appliedDate = new Date().toISOString();
+
+                        const migrationEl = document.getElementById(`migration-${migration.version}`);
+                        if (migrationEl) {
+                            const badge = migrationEl.querySelector('.badge');
+                            if (badge) {
+                                badge.className = 'badge bg-success';
+                                badge.textContent = 'Applied';
+                            }
+                            const actionCell = migrationEl.querySelector('td:last-child');
+                            if (actionCell) {
+                                actionCell.innerHTML = '<span class="text-success"><svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span>';
+                            }
+                        }
+                    } else {
+                        addLogEntry(`${migration.version}: ${result.message}`, true);
+                        currentMigration.textContent = `Error: ${result.message}`;
+                        progressBar.classList.remove('progress-bar-animated');
+                        progressBar.classList.add('bg-danger');
+                        spinner.classList.add('d-none');
+                        icon.classList.remove('d-none');
+                        btn.disabled = false;
+                        btn.textContent = 'Retry';
+                        return;
+                    }
+                } catch (error) {
+                    addLogEntry(`${migration.version}: ${error.message}`, true);
+                    currentMigration.textContent = `Error: ${error.message}`;
+                    progressBar.classList.remove('progress-bar-animated');
+                    progressBar.classList.add('bg-danger');
+                    spinner.classList.add('d-none');
+                    icon.classList.remove('d-none');
+                    btn.disabled = false;
+                    btn.textContent = 'Retry';
+                    return;
+                }
+            }
+
+            // All done
+            currentMigration.textContent = 'All migrations completed successfully!';
+            progressBar.classList.remove('progress-bar-animated');
+            progressBar.classList.add('bg-success');
+            addLogEntry(`All ${total} migrations applied successfully!`);
+
+            // Update summary
+            document.getElementById('appliedCount').textContent = migrations.length;
+            document.getElementById('pendingCount').textContent = '0';
+            document.getElementById('pendingAlert').classList.add('d-none');
+
+            spinner.classList.add('d-none');
+            icon.classList.remove('d-none');
+            btn.classList.add('d-none');
+
+            // Refresh the list
+            setTimeout(() => {
+                loadMigrations();
+            }, 2000);
+        }
+
+        // Load migrations on page load
+        document.addEventListener('DOMContentLoaded', loadMigrations);
+    </script>
+}

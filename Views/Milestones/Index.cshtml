@@ -1,0 +1,219 @@
+@model List<Compliance_Tracker.Models.Milestone>
+@{
+    ViewData["Title"] = "Milestones";
+    var sites = ViewData["Sites"] as List<Compliance_Tracker.Models.Site> ?? new List<Compliance_Tracker.Models.Site>();
+    var totalMilestones = (int)(ViewData["TotalMilestones"] ?? 0);
+    var completedMilestones = (int)(ViewData["CompletedMilestones"] ?? 0);
+    var overdueMilestones = (int)(ViewData["OverdueMilestones"] ?? 0);
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">Milestones</h1>
+            <p class="text-muted-foreground">Track and manage implementation milestones across all POA&Ms</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "Milestones", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Total Milestones</p>
+                    <h3 class="mb-0">@totalMilestones</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Completed</p>
+                    <h3 class="mb-0 text-success">@completedMilestones</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Overdue</p>
+                    <h3 class="mb-0 text-danger">@overdueMilestones</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label for="searchTerm" class="form-label">Search</label>
+                    <input type="text" class="form-control" id="searchTerm" name="searchTerm"
+                           value="@ViewData["SearchTerm"]" placeholder="Search milestones...">
+                </div>
+                <div class="col-md-3">
+                    <label for="status" class="form-label">Status</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="">All Statuses</option>
+                        <option value="Pending" selected="@(ViewData["SelectedStatus"]?.ToString() == "Pending")">Pending</option>
+                        <option value="In Progress" selected="@(ViewData["SelectedStatus"]?.ToString() == "In Progress")">In Progress</option>
+                        <option value="Completed" selected="@(ViewData["SelectedStatus"]?.ToString() == "Completed")">Completed</option>
+                        <option value="Delayed" selected="@(ViewData["SelectedStatus"]?.ToString() == "Delayed")">Delayed</option>
+                        <option value="Cancelled" selected="@(ViewData["SelectedStatus"]?.ToString() == "Cancelled")">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="siteId" class="form-label">Site</label>
+                    <select class="form-select" id="siteId" name="siteId">
+                        <option value="">All Sites</option>
+                        @foreach (var site in sites)
+                        {
+                            <option value="@site.Id" selected="@(ViewData["SelectedSiteId"]?.ToString() == site.Id.ToString())">
+                                @site.Name
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Filter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Milestones Table -->
+    <div class="card">
+        <div class="card-header bg-card d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 text-foreground">All Milestones</h5>
+            <a asp-action="Create" class="btn btn-sm btn-primary">
+                @{ ViewData["Icon"] = "plus"; }
+                <partial name="_Icon" />
+                Add Milestone
+            </a>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Control / Site</th>
+                                <th>Status</th>
+                                <th>Priority</th>
+                                <th>Due Date</th>
+                                <th>Assigned To</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var milestone in Model)
+                            {
+                                var isOverdue = milestone.Status != "Completed" && milestone.Status != "Cancelled" &&
+                                                milestone.ScheduledCompletionDate.HasValue &&
+                                                milestone.ScheduledCompletionDate < DateTime.Today;
+                                var statusClass = milestone.Status switch
+                                {
+                                    "Completed" => "success",
+                                    "In Progress" => "primary",
+                                    "Delayed" => "warning",
+                                    "Cancelled" => "secondary",
+                                    _ => "secondary"
+                                };
+                                var priorityClass = milestone.Priority switch
+                                {
+                                    1 => "danger",
+                                    2 => "warning",
+                                    3 => "info",
+                                    _ => "secondary"
+                                };
+                                var priorityText = milestone.Priority switch
+                                {
+                                    1 => "Critical",
+                                    2 => "High",
+                                    3 => "Medium",
+                                    _ => "Low"
+                                };
+
+                                <tr>
+                                    <td>
+                                        <strong>@milestone.Title</strong>
+                                        @if (!string.IsNullOrEmpty(milestone.Description))
+                                        {
+                                            <br />
+                                            <small class="text-muted">@milestone.Description</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <code>@milestone.ControlImplementation?.ControlId</code>
+                                        <br />
+                                        <small class="text-muted">@milestone.ControlImplementation?.Site?.Name</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-@statusClass">@milestone.Status</span>
+                                        @if (isOverdue)
+                                        {
+                                            <br />
+                                            <span class="badge bg-danger mt-1">Overdue</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-@priorityClass">@priorityText</span>
+                                    </td>
+                                    <td>
+                                        @if (milestone.ScheduledCompletionDate.HasValue)
+                                        {
+                                            @milestone.ScheduledCompletionDate.Value.ToString("yyyy-MM-dd")
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Not set</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (milestone.AssignedToUser != null)
+                                        {
+                                            <span class="badge bg-success" style="font-size: 0.75rem;" title="Assigned to user">
+                                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width: 10px; height: 10px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                                @milestone.AssignedToUser.FirstName @milestone.AssignedToUser.LastName
+                                            </span>
+                                        }
+                                        else if (milestone.AssignedToTeam != null)
+                                        {
+                                            <span class="badge bg-info" style="font-size: 0.75rem;" title="Assigned to team">
+                                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width: 10px; height: 10px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                                @milestone.AssignedToTeam.Name
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Unassigned</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a asp-action="Edit" asp-route-id="@milestone.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="p-4 text-center text-muted">
+                    <p class="mb-0">No milestones found. Create your first milestone to get started.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>

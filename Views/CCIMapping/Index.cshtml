@@ -1,0 +1,222 @@
+@model List<Compliance_Tracker.Models.CCIControl>
+
+@{
+    ViewData["Title"] = "CCI Mapping";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">CCI Mapping</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">CCI Mapping</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Dashboard Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6">@ViewData["TotalCCIs"]</div>
+                    <small class="text-muted-foreground">Total CCIs</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="display-6">@ViewData["TotalReferences"]</div>
+                    <small class="text-muted-foreground">NIST References</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    @if (ViewData["CCIListVersion"] != null)
+                    {
+                        <div class="h5">@ViewData["CCIListVersion"]</div>
+                        <small class="text-muted-foreground">CCI List Version</small>
+                    }
+                    else
+                    {
+                        <div class="h5 text-muted">-</div>
+                        <small class="text-muted-foreground">No Data</small>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    @if (ViewData["CCIListPublishDate"] != null)
+                    {
+                        <div class="h5">@(((DateTime?)ViewData["CCIListPublishDate"])?.ToString("MM/dd/yyyy") ?? "Unknown")</div>
+                        <small class="text-muted-foreground">Published</small>
+                    }
+                    else
+                    {
+                        <div class="h5 text-muted">-</div>
+                        <small class="text-muted-foreground">No Data</small>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="row">
+            <div class="col-md-8 mx-auto">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <svg class="icon" style="width: 64px; height: 64px; margin-bottom: 1rem;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        <h3>No CCI List Imported</h3>
+                        <p class="text-muted-foreground">
+                            The CCI List has not been imported yet. Import the U_CCI_List.xml file to begin mapping
+                            STIG requirements to NIST SP 800-53 controls.
+                        </p>
+                        <a asp-action="Upload" class="btn btn-primary mt-3">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Import CCI List
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">CCI Controls (@Model.Count)</h5>
+                        <a asp-action="Upload" class="btn btn-sm btn-primary">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Import/Update CCI List
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <!-- Search and Filter -->
+                        <form method="get" class="mb-4">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control" name="searchTerm" placeholder="Search CCI number or definition..." value="@Context.Request.Query["searchTerm"]" />
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" name="controlFamily">
+                                        <option value="">All Control Families</option>
+                                        @if (ViewData["ControlFamilies"] is List<string> families)
+                                        {
+                                            foreach (var family in families)
+                                            {
+                                                <option value="@family" selected="@(Context.Request.Query["controlFamily"] == family)">@family</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <select class="form-select" name="status">
+                                        <option value="">All Statuses</option>
+                                        @if (ViewData["Statuses"] is List<string> statuses)
+                                        {
+                                            foreach (var status in statuses)
+                                            {
+                                                <option value="@status" selected="@(Context.Request.Query["status"] == status)">@status</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-1">
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        @if (Model.Count > 0)
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 120px;">CCI Number</th>
+                                            <th>Definition</th>
+                                            <th style="width: 100px;">Status</th>
+                                            <th style="width: 120px;">Type</th>
+                                            <th style="width: 100px;">References</th>
+                                            <th style="width: 80px;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var cci in Model)
+                                        {
+                                            <tr>
+                                                <td><strong>@cci.CCINumber</strong></td>
+                                                <td>
+                                                    @if (cci.Definition.Length > 120)
+                                                    {
+                                                        @(cci.Definition.Substring(0, 120) + "...")
+                                                    }
+                                                    else
+                                                    {
+                                                        @cci.Definition
+                                                    }
+                                                </td>
+                                                <td>
+                                                    @if (!string.IsNullOrEmpty(cci.Status))
+                                                    {
+                                                        <span class="badge @(cci.Status.ToLower() == "final" ? "bg-success" : cci.Status.ToLower() == "deprecated" ? "bg-danger" : "bg-warning")">
+                                                            @cci.Status
+                                                        </span>
+                                                    }
+                                                </td>
+                                                <td>
+                                                    @if (!string.IsNullOrEmpty(cci.Type))
+                                                    {
+                                                        <span class="badge bg-info">@cci.Type</span>
+                                                    }
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-primary">@cci.References.Count</span>
+                                                </td>
+                                                <td>
+                                                    <a asp-action="Details" asp-route-id="@cci.Id" class="btn btn-sm btn-outline-primary">
+                                                        <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info">
+                                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                                No CCI controls match your search criteria. Try adjusting your filters.
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

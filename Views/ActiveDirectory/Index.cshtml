@@ -1,0 +1,259 @@
+@model Compliance_Tracker.Models.ActiveDirectoryConfigViewModel
+@{
+    ViewData["Title"] = "Active Directory Configuration";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="bi bi-shield-lock"></i> Active Directory Configuration</h2>
+                <div>
+                    <a asp-action="Help" class="btn btn-info">
+                        <i class="bi bi-question-circle"></i> Help
+                    </a>
+                </div>
+            </div>
+            <p class="text-muted">Configure Active Directory authentication for enterprise deployments</p>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <form asp-action="Save" method="post">
+        <div class="row">
+            <!-- Left Column -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Basic Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3 form-check">
+                            <input asp-for="Enabled" class="form-check-input" type="checkbox" id="enableAD">
+                            <label asp-for="Enabled" class="form-check-label" for="enableAD"></label>
+                            <small class="form-text text-muted d-block">Enable Active Directory authentication for users</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="LdapServer" class="form-label"></label>
+                            <input asp-for="LdapServer" class="form-control" placeholder="dc01.yourdomain.local">
+                            <span asp-validation-for="LdapServer" class="text-danger"></span>
+                            <small class="form-text text-muted">Domain Controller hostname or IP address</small>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="LdapPort" class="form-label"></label>
+                                    <input asp-for="LdapPort" class="form-control" type="number">
+                                    <span asp-validation-for="LdapPort" class="text-danger"></span>
+                                    <small class="form-text text-muted">389=LDAP, 636=LDAPS</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3 form-check" style="margin-top: 38px;">
+                                    <input asp-for="UseSsl" class="form-check-input" type="checkbox">
+                                    <label asp-for="UseSsl" class="form-check-label"></label>
+                                    <small class="form-text text-muted d-block">Recommended for production</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Domain" class="form-label"></label>
+                            <input asp-for="Domain" class="form-control" placeholder="CONTOSO">
+                            <span asp-validation-for="Domain" class="text-danger"></span>
+                            <small class="form-text text-muted">NetBIOS or DNS domain name</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="BaseDN" class="form-label"></label>
+                            <input asp-for="BaseDN" class="form-control" placeholder="DC=contoso,DC=local">
+                            <span asp-validation-for="BaseDN" class="text-danger"></span>
+                            <small class="form-text text-muted">LDAP search base Distinguished Name</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Service Account (Optional)</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> Leave empty to use computer account (domain-joined servers only)
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ServiceAccountUsername" class="form-label"></label>
+                            <input asp-for="ServiceAccountUsername" class="form-control" placeholder="svc_compliance@contoso.local">
+                            <span asp-validation-for="ServiceAccountUsername" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ServiceAccountPassword" class="form-label"></label>
+                            <input asp-for="ServiceAccountPassword" class="form-control" type="password" autocomplete="new-password">
+                            <span asp-validation-for="ServiceAccountPassword" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ConfirmPassword" class="form-label"></label>
+                            <input asp-for="ConfirmPassword" class="form-control" type="password" autocomplete="new-password">
+                            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">User Provisioning</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3 form-check">
+                            <input asp-for="AutoProvisionUsers" class="form-check-input" type="checkbox">
+                            <label asp-for="AutoProvisionUsers" class="form-check-label"></label>
+                            <small class="form-text text-muted d-block">Create local accounts automatically on first AD login</small>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input asp-for="SyncUserDetailsOnLogin" class="form-check-input" type="checkbox">
+                            <label asp-for="SyncUserDetailsOnLogin" class="form-check-label"></label>
+                            <small class="form-text text-muted d-block">Update user details from AD on each login</small>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input asp-for="AllowLocalFallback" class="form-check-input" type="checkbox">
+                            <label asp-for="AllowLocalFallback" class="form-check-label"></label>
+                            <small class="form-text text-muted d-block">Allow local authentication if AD is unavailable</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="TimeoutSeconds" class="form-label"></label>
+                            <input asp-for="TimeoutSeconds" class="form-control" type="number">
+                            <span asp-validation-for="TimeoutSeconds" class="text-danger"></span>
+                            <small class="form-text text-muted">LDAP operation timeout</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="DefaultRole" class="form-label"></label>
+                            <select asp-for="DefaultRole" class="form-select">
+                                <option value="User">User</option>
+                                <option value="Administrator">Administrator</option>
+                            </select>
+                            <small class="form-text text-muted">Role for users not in mapped groups</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Group & Access Control</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="GroupRoleMappingsJson" class="form-label"></label>
+                            <textarea asp-for="GroupRoleMappingsJson" class="form-control font-monospace" rows="8"></textarea>
+                            <span asp-validation-for="GroupRoleMappingsJson" class="text-danger"></span>
+                            <small class="form-text text-muted">JSON format: {"AD Group": "Role"}</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="AllowedGroupsString" class="form-label"></label>
+                            <input asp-for="AllowedGroupsString" class="form-control" placeholder="Group1, Group2, Group3">
+                            <span asp-validation-for="AllowedGroupsString" class="text-danger"></span>
+                            <small class="form-text text-muted">Leave empty to allow all AD users</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Advanced Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="UserSearchFilter" class="form-label"></label>
+                            <input asp-for="UserSearchFilter" class="form-control font-monospace">
+                            <small class="form-text text-muted">LDAP filter for finding users ({0} = username)</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="GroupSearchFilter" class="form-label"></label>
+                            <input asp-for="GroupSearchFilter" class="form-control font-monospace">
+                            <small class="form-text text-muted">LDAP filter for finding groups ({0} = group name)</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save"></i> Save Configuration
+                                </button>
+                                <button type="submit" asp-action="TestConnection" class="btn btn-secondary">
+                                    <i class="bi bi-ethernet"></i> Test Connection
+                                </button>
+                            </div>
+                            <a href="@Url.Action("Index", "Home")" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                <strong>Important:</strong> After saving configuration changes, you must restart the application service for changes to take effect.
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Auto-format JSON in Group Role Mappings
+        document.addEventListener('DOMContentLoaded', function() {
+            const jsonTextarea = document.getElementById('GroupRoleMappingsJson');
+            if (jsonTextarea) {
+                jsonTextarea.addEventListener('blur', function() {
+                    try {
+                        const json = JSON.parse(this.value);
+                        this.value = JSON.stringify(json, null, 2);
+                    } catch (e) {
+                        // Invalid JSON, leave as-is
+                    }
+                });
+            }
+        });
+    </script>
+}

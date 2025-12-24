@@ -1,0 +1,126 @@
+@model IEnumerable<Compliance_Tracker.Models.SoftwareBaseline>
+
+@{
+    ViewData["Title"] = "Software Baselines";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3">Software Baselines</h1>
+            <p class="text-muted-foreground mb-0">Define software once, deploy across multiple assets</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Index" asp-controller="Software" class="btn btn-outline-primary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                Per-Asset Software
+            </a>
+            <a asp-action="Create" class="btn btn-primary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                New Baseline
+            </a>
+        </div>
+    </div>
+
+    <!-- Dashboard Stats -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted-foreground small">Total Baselines</div>
+                            <div class="h2 mb-0">@ViewBag.TotalBaselines</div>
+                        </div>
+                        <div>
+                            <svg class="icon icon-xl text-primary" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted-foreground small">Approved</div>
+                            <div class="h2 mb-0">@ViewBag.ApprovedBaselines</div>
+                        </div>
+                        <div>
+                            <svg class="icon icon-xl text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted-foreground small">Vulnerable</div>
+                            <div class="h2 mb-0">@ViewBag.VulnerableBaselines</div>
+                        </div>
+                        <div>
+                            <svg class="icon icon-xl text-danger" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted-foreground small">Total Installations</div>
+                            <div class="h2 mb-0">@ViewBag.TotalInstallations</div>
+                        </div>
+                        <div>
+                            <svg class="icon icon-xl text-info" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Banner -->
+    <div class="alert alert-info mb-4">
+        <div class="d-flex align-items-start">
+            <svg class="icon me-2 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <div>
+                <strong>Software Baselines</strong> allow you to define a software package once (e.g., Windows 10 22H2) and then link it to multiple assets across your sites.
+                This ensures consistent tracking and makes bulk updates easy when a new version or patch is released.
+            </div>
+        </div>
+    </div>
+
+    <!-- Baselines Table -->
+    @if (Model.Any())
+    {
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">All Software Baselines</h5>
+            </div>
+            <div class="card-body">
+                <partial name="_SoftwareBaselineTable" model="Model" />
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-secondary">
+            <h4 class="alert-heading">No Software Baselines</h4>
+            <p>You haven't created any software baselines yet. Baselines allow you to define standard software packages that can be linked to multiple assets.</p>
+            <hr>
+            <p class="mb-0">
+                <a asp-action="Create" class="btn btn-primary">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Create Your First Baseline
+                </a>
+            </p>
+        </div>
+    }
+</div>

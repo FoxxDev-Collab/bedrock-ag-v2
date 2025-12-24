@@ -1,0 +1,316 @@
+@model Compliance_Tracker.Models.ConMonRequirement
+@{
+    ViewData["Title"] = "Edit Monitoring Requirement";
+    var strategy = ViewBag.Strategy as Compliance_Tracker.Models.ConMonStrategy;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i data-lucide="edit" class="text-primary me-2"></i>
+                Edit Monitoring Requirement
+            </h2>
+            <p class="text-muted-foreground mb-0">@strategy?.Site?.Name - @strategy?.StrategyName</p>
+        </div>
+        <a href="@Url.Action("Requirements", new { strategyId = Model.ConMonStrategyId })" class="btn btn-outline-secondary">
+            <i data-lucide="x" class="me-1"></i> Cancel
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <form asp-action="EditRequirement" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="ConMonStrategyId" />
+
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Requirement Details</h5>
+                        <span class="badge bg-@Model.StatusBadgeVariant">@Model.Status</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label asp-for="ControlId" class="form-label">Control ID *</label>
+                                <input asp-for="ControlId" class="form-control" />
+                                <span asp-validation-for="ControlId" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label asp-for="CCINumber" class="form-label">CCI Number</label>
+                                <input asp-for="CCINumber" class="form-control" />
+                            </div>
+
+                            <div class="col-md-3">
+                                <label asp-for="Priority" class="form-label">Priority *</label>
+                                <select asp-for="Priority" class="form-select">
+                                    <option value="Low">Low</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="High">High</option>
+                                    <option value="Critical">Critical</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label asp-for="Status" class="form-label">Status</label>
+                                <select asp-for="Status" class="form-select">
+                                    <option value="Active">Active</option>
+                                    <option value="Suspended">Suspended</option>
+                                    <option value="Completed">Completed</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="RequirementName" class="form-label">Requirement Name *</label>
+                                <input asp-for="RequirementName" class="form-control" />
+                                <span asp-validation-for="RequirementName" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="RequirementDescription" class="form-label">Description</label>
+                                <textarea asp-for="RequirementDescription" class="form-control" rows="3"></textarea>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="MonitoringType" class="form-label">Monitoring Type *</label>
+                                <select asp-for="MonitoringType" class="form-select">
+                                    <option value="SecurityAssessment">Security Assessment</option>
+                                    <option value="VulnerabilityScan">Vulnerability Scan</option>
+                                    <option value="ConfigurationReview">Configuration Review</option>
+                                    <option value="LogReview">Log Review</option>
+                                    <option value="AccessReview">Access Review</option>
+                                    <option value="IncidentReview">Incident Review</option>
+                                    <option value="PlanReview">Plan Review</option>
+                                    <option value="PerformanceMonitoring">Performance Monitoring</option>
+                                    <option value="ComplianceAudit">Compliance Audit</option>
+                                    <option value="PenetrationTest">Penetration Test</option>
+                                    <option value="BackupVerification">Backup Verification</option>
+                                    <option value="ContingencyTest">Contingency Test</option>
+                                    <option value="TrainingCompletion">Training Completion</option>
+                                    <option value="PatchManagement">Patch Management</option>
+                                    <option value="ChangeControl">Change Control</option>
+                                    <option value="Custom">Custom</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="AssessmentMethod" class="form-label">Assessment Method *</label>
+                                <select asp-for="AssessmentMethod" class="form-select">
+                                    <option value="Examine">Examine</option>
+                                    <option value="Interview">Interview</option>
+                                    <option value="Test">Test</option>
+                                    <option value="Automated">Automated</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Frequency & Scheduling</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="Frequency" class="form-label">Frequency *</label>
+                                <select asp-for="Frequency" class="form-select" id="frequencySelect">
+                                    <option value="Continuous">Continuous</option>
+                                    <option value="Daily">Daily</option>
+                                    <option value="Weekly">Weekly</option>
+                                    <option value="Monthly">Monthly</option>
+                                    <option value="Quarterly">Quarterly</option>
+                                    <option value="SemiAnnual">Semi-Annual</option>
+                                    <option value="Annual">Annual</option>
+                                    <option value="Biennial">Biennial</option>
+                                    <option value="Triennial">Triennial</option>
+                                    <option value="OnChange">On Change</option>
+                                    <option value="Custom">Custom</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6" id="customFrequencyDiv">
+                                <label asp-for="FrequencyIntervalDays" class="form-label">Frequency Interval (days)</label>
+                                <input asp-for="FrequencyIntervalDays" type="number" class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="StartDate" class="form-label">Start Date</label>
+                                <input asp-for="StartDate" type="date" class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Next Due Date</label>
+                                <input type="text" class="form-control" value="@Model.NextDueDate?.ToString("MMM dd, yyyy")" readonly />
+                            </div>
+
+                            <div class="col-12" id="triggerConditionsDiv">
+                                <label asp-for="TriggerConditions" class="form-label">Trigger Conditions</label>
+                                <textarea asp-for="TriggerConditions" class="form-control" rows="2"></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input asp-for="IsContinuous" class="form-check-input" />
+                                    <label asp-for="IsContinuous" class="form-check-label">
+                                        Continuous Monitoring (Real-time)
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input asp-for="IsEventTriggered" class="form-check-input" />
+                                    <label asp-for="IsEventTriggered" class="form-check-label">
+                                        Event-Triggered (On change)
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input asp-for="IsActive" class="form-check-input" />
+                                    <label asp-for="IsActive" class="form-check-label">
+                                        Active
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Evidence Requirements</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label asp-for="RequiredEvidenceTypes" class="form-label">Required Evidence Types</label>
+                                <input asp-for="RequiredEvidenceTypes" class="form-control" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="MinimumEvidenceCount" class="form-label">Minimum Evidence Count</label>
+                                <input asp-for="MinimumEvidenceCount" type="number" class="form-control" />
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input asp-for="RequiresEvidence" class="form-check-input" />
+                                    <label asp-for="RequiresEvidence" class="form-check-label">
+                                        Requires Evidence
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input asp-for="IsMandatory" class="form-check-input" />
+                                    <label asp-for="IsMandatory" class="form-check-label">
+                                        Mandatory (Cannot be skipped)
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Assignment & Calendar</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="AssignedTo" class="form-label">Assigned To</label>
+                                <input asp-for="AssignedTo" class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="ResponsibleRole" class="form-label">Responsible Role</label>
+                                <select asp-for="ResponsibleRole" class="form-select">
+                                    <option value="">Select Role...</option>
+                                    <option value="ISSM">ISSM</option>
+                                    <option value="ISSO">ISSO</option>
+                                    <option value="Auditor">Auditor</option>
+                                    <option value="Admin">System Admin</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="CalendarEventColor" class="form-label">Calendar Color</label>
+                                <input asp-for="CalendarEventColor" type="color" class="form-control form-control-color" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="ReminderDaysBefore" class="form-label">Reminder (days before)</label>
+                                <input asp-for="ReminderDaysBefore" type="number" class="form-control" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-check mt-4">
+                                    <input asp-for="AutoCreateCalendarEvent" class="form-check-input" />
+                                    <label asp-for="AutoCreateCalendarEvent" class="form-check-label">
+                                        Auto-create Calendar Event
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="save" class="me-1"></i> Save Changes
+                    </button>
+                    <a href="@Url.Action("Requirements", new { strategyId = Model.ConMonStrategyId })" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                    <a href="@Url.Action("Activities", new { requirementId = Model.Id })" class="btn btn-outline-info ms-auto">
+                        <i data-lucide="history" class="me-1"></i> View Activity History
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i data-lucide="bar-chart" class="me-2"></i>
+                        Activity Metrics
+                    </h6>
+                    <p class="small mb-1"><strong>Completed:</strong> @Model.CompletionCount times</p>
+                    <p class="small mb-1"><strong>Overdue:</strong> @Model.OverdueCount times</p>
+                    @if (Model.LastCompletedDate.HasValue)
+                    {
+                        <p class="small mb-1"><strong>Last Completed:</strong> @Model.LastCompletedDate.Value.ToString("MMM dd, yyyy")</p>
+                        <p class="small mb-0"><strong>By:</strong> @Model.LastCompletedBy</p>
+                    }
+                    else
+                    {
+                        <p class="small text-muted mb-0">Not yet completed</p>
+                    }
+                </div>
+            </div>
+
+            @if (Model.IsOverdue)
+            {
+                <div class="alert alert-danger">
+                    <i data-lucide="alert-triangle" class="me-2"></i>
+                    <strong>Overdue!</strong> This requirement is past its due date.
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        // Show/hide conditional fields based on frequency
+        function updateFrequencyFields() {
+            const freq = document.getElementById('frequencySelect').value;
+            document.getElementById('customFrequencyDiv').style.display = (freq === 'Custom') ? 'block' : 'none';
+            document.getElementById('triggerConditionsDiv').style.display = (freq === 'OnChange') ? 'block' : 'none';
+        }
+
+        document.getElementById('frequencySelect').addEventListener('change', updateFrequencyFields);
+        updateFrequencyFields(); // Run on load
+    </script>
+}

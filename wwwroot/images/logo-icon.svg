@@ -1,0 +1,33 @@
+<svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="shieldGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#2563eb;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1e40af;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Shield -->
+  <path d="M20 4 L32 8 L32 18 Q32 28 20 36 Q8 28 8 18 L8 8 Z"
+        fill="url(#shieldGradient)"
+        stroke="#1e3a8a"
+        stroke-width="1.5"/>
+
+  <!-- Checkmark -->
+  <path d="M15 19 L18 23 L26 14"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+
+  <!-- Lock accent -->
+  <g transform="translate(25, 24)">
+    <rect x="0" y="3" width="8" height="6" rx="1" fill="#fbbf24" stroke="#f59e0b" stroke-width="1"/>
+    <path d="M2 3 L2 2 Q2 0 4 0 Q6 0 6 2 L6 3"
+          fill="none"
+          stroke="#f59e0b"
+          stroke-width="1"
+          stroke-linecap="round"/>
+    <circle cx="4" cy="6" r="0.8" fill="#f59e0b"/>
+  </g>
+</svg>

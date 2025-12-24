@@ -1,0 +1,113 @@
+@model IEnumerable<dynamic>
+
+@{
+    ViewData["Title"] = "Asset Management";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3">Asset Management</h1>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        ViewData["Message"] = TempData["SuccessMessage"]!.ToString();
+        ViewData["Variant"] = "success";
+        ViewData["Dismissible"] = "True";
+        <partial name="_Alert" />
+    }
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Sites Overview</h5>
+        </div>
+        <div class="card-body">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Site Name</th>
+                                <th>Location</th>
+                                <th class="text-center">Total Assets</th>
+                                <th class="text-center">Active</th>
+                                <th class="text-center">Physical</th>
+                                <th class="text-center">Virtual</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.Site.Name</strong>
+                                    </td>
+                                    <td>@item.Site.Location</td>
+                                    <td class="text-center">
+                                        @{
+                                            ViewData["Text"] = item.AssetCount.ToString();
+                                            ViewData["Variant"] = "primary";
+                                            ViewData["Pill"] = "true";
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td class="text-center">
+                                        @{
+                                            ViewData["Text"] = item.ActiveCount.ToString();
+                                            ViewData["Variant"] = "success";
+                                            ViewData["Pill"] = "true";
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td class="text-center">
+                                        @{
+                                            ViewData["Text"] = item.PhysicalCount.ToString();
+                                            ViewData["Variant"] = "secondary";
+                                            ViewData["Pill"] = "true";
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td class="text-center">
+                                        @{
+                                            ViewData["Text"] = item.VirtualCount.ToString();
+                                            ViewData["Variant"] = "info";
+                                            ViewData["Pill"] = "true";
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td>
+                                        <a asp-action="BySite" asp-route-id="@item.Site.Id" class="btn btn-sm btn-outline-primary">
+                                            @{ ViewData["Icon"] = "eye"; }
+                                            <partial name="_Icon" />
+                                            View Assets
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                var createButton = $"<a href=\"{Url.Action("Create", "Sites")}\" class=\"btn btn-primary\"><svg class=\"icon\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"16\"/><line x1=\"8\" y1=\"12\" x2=\"16\" y2=\"12\"/></svg> Create Your First Site</a>";
+                ViewData["Title"] = "No Sites Found";
+                ViewData["Message"] = $"<p>You need to create sites before you can manage assets.</p><hr><p class=\"mb-0\">{createButton}</p>";
+                ViewData["Variant"] = "info";
+                ViewData["CssClass"] = "mb-0";
+                <partial name="_Alert" />
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+    </script>
+}

@@ -1,0 +1,62 @@
+{
+  "_comment": "Active Directory Configuration Template",
+  "_instructions": "Copy this section into your appsettings.Production.json file and customize for your environment",
+
+  "ActiveDirectory": {
+    "_comment_Enabled": "Set to true to enable AD authentication, false to use only local accounts",
+    "Enabled": true,
+
+    "_comment_LdapServer": "Hostname or IP of your Domain Controller (e.g., dc01.yourdomain.local or 10.0.1.10)",
+    "LdapServer": "dc.yourdomain.local",
+
+    "_comment_LdapPort": "389 for LDAP (insecure), 636 for LDAPS (secure/recommended), 3268 for Global Catalog",
+    "LdapPort": 636,
+
+    "_comment_UseSsl": "ALWAYS use true for production to encrypt credentials in transit",
+    "UseSsl": true,
+
+    "_comment_Domain": "Your domain name in NetBIOS format (e.g., CONTOSO) or DNS format (e.g., contoso.com)",
+    "Domain": "YOURDOMAIN",
+
+    "_comment_BaseDN": "LDAP search base in Distinguished Name format (e.g., DC=contoso,DC=com)",
+    "BaseDN": "DC=yourdomain,DC=local",
+
+    "_comment_ServiceAccount": "Service account for LDAP queries - leave empty to use computer account (domain-joined servers)",
+    "ServiceAccountUsername": "",
+    "ServiceAccountPassword": "",
+
+    "_comment_SearchFilters": "LDAP filters - {0} is replaced with username/group name. Do not modify unless you have specific requirements",
+    "UserSearchFilter": "(&(objectClass=user)(sAMAccountName={0}))",
+    "GroupSearchFilter": "(&(objectClass=group)(cn={0}))",
+
+    "_comment_AutoProvisionUsers": "true = create local accounts for AD users on first login, false = require manual user creation",
+    "AutoProvisionUsers": true,
+
+    "_comment_SyncUserDetailsOnLogin": "true = update user details (name, email, role) from AD on each login",
+    "SyncUserDetailsOnLogin": true,
+
+    "_comment_AllowLocalFallback": "true = allow local authentication if AD is unavailable, false = AD only",
+    "AllowLocalFallback": true,
+
+    "_comment_TimeoutSeconds": "LDAP operation timeout in seconds",
+    "TimeoutSeconds": 30,
+
+    "_comment_GroupRoleMappings": "Map AD group names to application roles. Format: 'AD Group Name': 'Application Role'",
+    "_comment_GroupRoleMappings_2": "Available roles: Administrator, User",
+    "_comment_GroupRoleMappings_3": "First matching group wins. Evaluation order is the order in this object",
+    "GroupRoleMappings": {
+      "Domain Admins": "Administrator",
+      "Compliance-Administrators": "Administrator",
+      "Security-Officers": "Administrator",
+      "Compliance-Users": "User",
+      "IT-Staff": "User"
+    },
+
+    "_comment_DefaultRole": "Role assigned when user doesn't match any GroupRoleMappings",
+    "DefaultRole": "User",
+
+    "_comment_AllowedGroups": "Restrict login to users in these AD groups. Empty array [] = allow all AD users",
+    "_comment_AllowedGroups_2": "Example: ['Compliance-Users', 'Compliance-Administrators']",
+    "AllowedGroups": []
+  }
+}

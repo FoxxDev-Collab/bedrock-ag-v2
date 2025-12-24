@@ -1,0 +1,318 @@
+@model Compliance_Tracker.Models.BenchmarkVersionHistory
+@{
+    ViewData["Title"] = $"Version History - {Model.Title}";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+                Benchmark Version History
+            </h1>
+            <p class="text-muted-foreground">Track changes across different versions of this STIG benchmark</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "STIG Library", Url = Url.Action("Index", "STIGLibrary") },
+                    new { Text = "Analysis & Comparison", Url = Url.Action("Index", "STIGComparison") },
+                    new { Text = "Version History", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+    </div>
+
+    <!-- Benchmark Info Card -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0">@Model.Title</h5>
+                <small class="opacity-75"><code>@Model.BenchmarkId</code></small>
+            </div>
+            @if (Model.CurrentVersion != null)
+            {
+                <span class="badge bg-light text-primary">
+                    Current: V@(Model.CurrentVersion.Version)R@(Model.CurrentVersion.Release)
+                </span>
+            }
+        </div>
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col-md-3">
+                    <div class="border-end">
+                        <h3 class="mb-0 text-primary">@Model.Versions.Count</h3>
+                        <small class="text-muted-foreground">Total Versions</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border-end">
+                        <h3 class="mb-0 text-success">@Model.Versions.Sum(v => v.RulesAddedSincePrevious)</h3>
+                        <small class="text-muted-foreground">Rules Added (Total)</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border-end">
+                        <h3 class="mb-0 text-danger">@Model.Versions.Sum(v => v.RulesRemovedSincePrevious)</h3>
+                        <small class="text-muted-foreground">Rules Removed (Total)</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <h3 class="mb-0 text-warning">@Model.Versions.Sum(v => v.RulesModifiedSincePrevious)</h3>
+                    <small class="text-muted-foreground">Rules Modified (Total)</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Version Timeline -->
+    <div class="card">
+        <div class="card-header bg-card d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+                Version Timeline
+            </h5>
+            <a asp-action="CompareBenchmarks" asp-route-benchmarkId="@Model.BenchmarkId" class="btn btn-sm btn-outline-primary">
+                <svg class="icon me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18l6-6-6-6"/>
+                    <line x1="17" y1="12" x2="3" y2="12"/>
+                </svg>
+                Compare Versions
+            </a>
+        </div>
+        <div class="card-body p-0">
+            @if (!Model.Versions.Any())
+            {
+                <div class="alert alert-info m-3">
+                    <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+                    </svg>
+                    No version history available for this benchmark.
+                </div>
+            }
+            else
+            {
+                <div class="timeline p-4">
+                    @foreach (var version in Model.Versions)
+                    {
+                        var isFirst = version == Model.Versions.First();
+                        var isLast = version == Model.Versions.Last();
+
+                        <div class="timeline-item mb-4 @(isFirst ? "" : "")">
+                            <div class="d-flex">
+                                <!-- Timeline Marker -->
+                                <div class="timeline-marker me-3 text-center" style="min-width: 60px;">
+                                    <div class="rounded-circle @(version.IsCurrent ? "bg-success" : "bg-primary") text-white d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                        @if (version.IsCurrent)
+                                        {
+                                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="20 6 9 17 4 12"/>
+                                            </svg>
+                                        }
+                                        else
+                                        {
+                                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10"/>
+                                            </svg>
+                                        }
+                                    </div>
+                                    @if (!isLast)
+                                    {
+                                        <div class="border-start border-2 mx-auto" style="height: 30px; width: 0;"></div>
+                                    }
+                                </div>
+
+                                <!-- Version Card -->
+                                <div class="card flex-grow-1 @(version.IsCurrent ? "border-success" : "")">
+                                    <div class="card-header @(version.IsCurrent ? "bg-success-subtle" : "bg-card") d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 class="mb-0">
+                                                Version @version.Version
+                                                @if (!string.IsNullOrEmpty(version.Release))
+                                                {
+                                                    <small class="text-muted-foreground">Release @version.Release</small>
+                                                }
+                                            </h6>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            @if (version.IsCurrent)
+                                            {
+                                                <span class="badge bg-success">Current</span>
+                                            }
+                                            <span class="badge bg-secondary">@version.TotalRules rules</span>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <small class="text-muted-foreground d-block">Imported</small>
+                                                <strong>@version.ImportDate.ToString("MMM dd, yyyy HH:mm")</strong>
+                                                @if (!string.IsNullOrEmpty(version.ImportedBy))
+                                                {
+                                                    <small class="text-muted-foreground d-block">by @version.ImportedBy</small>
+                                                }
+                                            </div>
+                                            <div class="col-md-4">
+                                                <small class="text-muted-foreground d-block">Benchmark Date</small>
+                                                @if (version.BenchmarkDate.HasValue)
+                                                {
+                                                    <strong>@version.BenchmarkDate.Value.ToString("MMM dd, yyyy")</strong>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted-foreground">Not specified</span>
+                                                }
+                                            </div>
+                                            <div class="col-md-4">
+                                                <!-- Changes from previous -->
+                                                @if (version.RulesAddedSincePrevious > 0 || version.RulesRemovedSincePrevious > 0 || version.RulesModifiedSincePrevious > 0)
+                                                {
+                                                    <small class="text-muted-foreground d-block">Changes from Previous</small>
+                                                    <div class="d-flex gap-2 flex-wrap">
+                                                        @if (version.RulesAddedSincePrevious > 0)
+                                                        {
+                                                            <span class="badge bg-success">
+                                                                <svg class="icon icon-xs me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                                                                </svg>
+                                                                @version.RulesAddedSincePrevious added
+                                                            </span>
+                                                        }
+                                                        @if (version.RulesRemovedSincePrevious > 0)
+                                                        {
+                                                            <span class="badge bg-danger">
+                                                                <svg class="icon icon-xs me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                                                </svg>
+                                                                @version.RulesRemovedSincePrevious removed
+                                                            </span>
+                                                        }
+                                                        @if (version.RulesModifiedSincePrevious > 0)
+                                                        {
+                                                            <span class="badge bg-warning text-dark">
+                                                                <svg class="icon icon-xs me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                                                                </svg>
+                                                                @version.RulesModifiedSincePrevious modified
+                                                            </span>
+                                                        }
+                                                    </div>
+                                                }
+                                                else if (!isLast)
+                                                {
+                                                    <small class="text-muted-foreground d-block">Changes from Previous</small>
+                                                    <span class="badge bg-secondary">No changes detected</span>
+                                                }
+                                                else
+                                                {
+                                                    <small class="text-muted-foreground d-block">Initial Import</small>
+                                                    <span class="badge bg-info">First version imported</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-transparent">
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-controller="STIGLibrary" asp-action="Index" asp-route-benchmarkId="@Model.BenchmarkId"
+                                               class="btn btn-outline-primary">
+                                                <svg class="icon me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                                                </svg>
+                                                View Rules
+                                            </a>
+                                            @if (!isLast)
+                                            {
+                                                var previousVersion = Model.Versions[Model.Versions.IndexOf(version) + 1];
+                                                <a asp-action="CompareBenchmarks"
+                                                   asp-route-benchmarkId="@Model.BenchmarkId"
+                                                   asp-route-olderVersionId="@previousVersion.Id"
+                                                   asp-route-newerVersionId="@version.Id"
+                                                   class="btn btn-outline-info">
+                                                    <svg class="icon me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path d="M9 18l6-6-6-6"/>
+                                                        <line x1="17" y1="12" x2="3" y2="12"/>
+                                                    </svg>
+                                                    Compare with Previous
+                                                </a>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Help Section -->
+    <div class="card mt-4 border-info">
+        <div class="card-header bg-info text-white">
+            <h6 class="mb-0">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                Understanding Version Changes
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <h6 class="text-success">
+                        <svg class="icon me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        Rules Added
+                    </h6>
+                    <p class="small text-muted-foreground mb-0">
+                        New security requirements added in this version. Review these carefully as they may require new assessments or implementations.
+                    </p>
+                </div>
+                <div class="col-md-4">
+                    <h6 class="text-danger">
+                        <svg class="icon me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        Rules Removed
+                    </h6>
+                    <p class="small text-muted-foreground mb-0">
+                        Security requirements that are no longer applicable. Existing assessments for these rules may be retired.
+                    </p>
+                </div>
+                <div class="col-md-4">
+                    <h6 class="text-warning">
+                        <svg class="icon me-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                        </svg>
+                        Rules Modified
+                    </h6>
+                    <p class="small text-muted-foreground mb-0">
+                        Existing rules with updated content, severity, or check procedures. Re-assessment may be needed.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .timeline-item {
+        position: relative;
+    }
+
+    .icon-xs {
+        width: 12px;
+        height: 12px;
+    }
+
+    .bg-success-subtle {
+        background-color: rgba(25, 135, 84, 0.1) !important;
+    }
+</style>

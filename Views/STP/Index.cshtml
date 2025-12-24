@@ -1,0 +1,240 @@
+@model IEnumerable<Compliance_Tracker.Models.SecurityTestPlan>
+@{
+    ViewData["Title"] = "Security Test Plans";
+    var totalSTPs = (int)(ViewData["TotalSTPs"] ?? 0);
+    var inProgressSTPs = (int)(ViewData["InProgressSTPs"] ?? 0);
+    var completedSTPs = (int)(ViewData["CompletedSTPs"] ?? 0);
+    var averageCompletion = (int)(ViewData["AverageCompletion"] ?? 0);
+    var totalTestCases = (int)(ViewData["TotalTestCases"] ?? 0);
+    var sites = (IEnumerable<SelectListItem>)(ViewData["Sites"] ?? Enumerable.Empty<SelectListItem>());
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Security Test Plans</h2>
+            <p class="text-muted mb-0">NIST control-first testing approach for STIG validation</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary">
+            @{ ViewData["Icon"] = "plus"; }
+            <partial name="_Icon" />
+            Create New STP
+        </a>
+    </div>
+
+    <!-- KPI Dashboard -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-2">
+            @{
+                ViewData["Body"] = $"<div class='text-center'><h6 class='text-muted mb-2'>Total STPs</h6><h3 class='mb-0 text-primary'>{totalSTPs}</h3></div>";
+                ViewData["CssClass"] = "border-primary";
+                ViewData["BodyClass"] = "";
+            }
+            <partial name="_Card" />
+        </div>
+        <div class="col-md-2">
+            @{
+                ViewData["Body"] = $"<div class='text-center'><h6 class='text-muted mb-2'>In Progress</h6><h3 class='mb-0 text-warning'>{inProgressSTPs}</h3></div>";
+                ViewData["CssClass"] = "border-warning";
+                ViewData["BodyClass"] = "";
+            }
+            <partial name="_Card" />
+        </div>
+        <div class="col-md-2">
+            @{
+                ViewData["Body"] = $"<div class='text-center'><h6 class='text-muted mb-2'>Completed</h6><h3 class='mb-0 text-success'>{completedSTPs}</h3></div>";
+                ViewData["CssClass"] = "border-success";
+                ViewData["BodyClass"] = "";
+            }
+            <partial name="_Card" />
+        </div>
+        <div class="col-md-3">
+            @{
+                ViewData["Body"] = $"<div class='text-center'><h6 class='text-muted mb-2'>Average Completion</h6><h3 class='mb-0 text-info'>{averageCompletion}%</h3></div>";
+                ViewData["CssClass"] = "border-info";
+                ViewData["BodyClass"] = "";
+            }
+            <partial name="_Card" />
+        </div>
+        <div class="col-md-3">
+            @{
+                ViewData["Body"] = $"<div class='text-center'><h6 class='text-muted mb-2'>Total Test Cases</h6><h3 class='mb-0 text-secondary'>{totalTestCases}</h3></div>";
+                ViewData["CssClass"] = "border-secondary";
+                ViewData["BodyClass"] = "";
+            }
+            <partial name="_Card" />
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form asp-action="Index" method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Search</label>
+                    <input type="text" name="searchTerm" class="form-control"
+                           placeholder="Search by STP number, title, or objective..."
+                           value="@ViewData["CurrentSearchTerm"]">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Statuses</option>
+                        <option value="Planning" selected="@(ViewData["CurrentStatus"]?.ToString() == "Planning")">Planning</option>
+                        <option value="In Progress" selected="@(ViewData["CurrentStatus"]?.ToString() == "In Progress")">In Progress</option>
+                        <option value="Testing" selected="@(ViewData["CurrentStatus"]?.ToString() == "Testing")">Testing</option>
+                        <option value="Complete" selected="@(ViewData["CurrentStatus"]?.ToString() == "Complete")">Complete</option>
+                        <option value="Cancelled" selected="@(ViewData["CurrentStatus"]?.ToString() == "Cancelled")">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Site</label>
+                    <select name="siteId" class="form-select">
+                        <option value="">All Sites</option>
+                        @foreach (var site in sites)
+                        {
+                            <option value="@site.Value" selected="@(ViewData["CurrentSiteId"]?.ToString() == site.Value)">@site.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Filter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- STPs List -->
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> No Security Test Plans found.
+            <a asp-action="Create" class="alert-link">Create your first STP</a> to start testing NIST controls.
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>STP Number</th>
+                                <th>Title</th>
+                                <th>Site</th>
+                                <th>Asset</th>
+                                <th>Controls</th>
+                                <th>Test Cases</th>
+                                <th>Status</th>
+                                <th>Completion</th>
+                                <th>Testing Period</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var stp in Model)
+                            {
+                                var isOverdue = stp.TestingPeriodEnd.HasValue &&
+                                               stp.TestingPeriodEnd.Value < DateTime.Now &&
+                                               stp.Status != "Complete";
+                                <tr class="@(isOverdue ? "table-danger" : "")">
+                                    <td>
+                                        <strong>@stp.STPNumber</strong>
+                                        @if (isOverdue)
+                                        {
+                                            <br><small class="text-danger"><i class="bi bi-exclamation-triangle"></i> Overdue</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        @stp.Title
+                                        @if (!string.IsNullOrEmpty(stp.TestObjective))
+                                        {
+                                            <br><small class="text-muted">@stp.TestObjective.Substring(0, Math.Min(50, stp.TestObjective.Length))@(stp.TestObjective.Length > 50 ? "..." : "")</small>
+                                        }
+                                    </td>
+                                    <td>@stp.Site?.Name</td>
+                                    <td>@stp.Asset?.Name</td>
+                                    <td>
+                                        <span class="badge bg-info">@stp.ControlScopes.Count Controls</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">@stp.TestCases.Count Cases</span>
+                                        <br>
+                                        <small class="text-success">@stp.TestCases.Count(tc => tc.TestStatus == "Pass") Pass</small> /
+                                        <small class="text-danger">@stp.TestCases.Count(tc => tc.TestStatus == "Fail") Fail</small>
+                                    </td>
+                                    <td>
+                                        @switch (stp.Status)
+                                        {
+                                            case "Planning":
+                                                <span class="badge bg-secondary">Planning</span>
+                                                break;
+                                            case "In Progress":
+                                                <span class="badge bg-primary">In Progress</span>
+                                                break;
+                                            case "Testing":
+                                                <span class="badge bg-warning text-dark">Testing</span>
+                                                break;
+                                            case "Complete":
+                                                <span class="badge bg-success">Complete</span>
+                                                break;
+                                            case "Cancelled":
+                                                <span class="badge bg-dark">Cancelled</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-light text-dark">@stp.Status</span>
+                                                break;
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="min-width: 100px;">
+                                            <div class="progress-bar @(stp.PercentComplete == 100 ? "bg-success" : stp.PercentComplete > 50 ? "bg-info" : "bg-warning")"
+                                                 role="progressbar"
+                                                 style="width: @stp.PercentComplete%"
+                                                 aria-valuenow="@stp.PercentComplete"
+                                                 aria-valuemin="0"
+                                                 aria-valuemax="100">
+                                                @stp.PercentComplete%
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if (stp.TestingPeriodStart.HasValue && stp.TestingPeriodEnd.HasValue)
+                                        {
+                                            <small>
+                                                @stp.TestingPeriodStart.Value.ToString("MM/dd/yyyy")
+                                                <br>to<br>
+                                                @stp.TestingPeriodEnd.Value.ToString("MM/dd/yyyy")
+                                            </small>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted">Not set</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a asp-action="Details" asp-route-id="@stp.Id" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-submit form when filters change
+        document.querySelectorAll('select[name="status"], select[name="siteId"]').forEach(select => {
+            select.addEventListener('change', function() {
+                this.form.submit();
+            });
+        });
+    </script>
+}

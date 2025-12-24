@@ -1,0 +1,32 @@
+-- 006_AddBenchmarkVersionTracking.sql
+-- Adds version tracking metadata columns to Benchmarks
+
+IF COL_LENGTH('Benchmarks', 'ImportDate') IS NULL
+BEGIN
+    ALTER TABLE Benchmarks
+        ADD ImportDate datetime2(7) NOT NULL CONSTRAINT DF_Benchmarks_ImportDate DEFAULT (SYSUTCDATETIME());
+END
+GO
+
+IF COL_LENGTH('Benchmarks', 'ImportedBy') IS NULL
+BEGIN
+    ALTER TABLE Benchmarks
+        ADD ImportedBy nvarchar(100) NULL;
+END
+GO
+
+IF COL_LENGTH('Benchmarks', 'SourceFileName') IS NULL
+BEGIN
+    ALTER TABLE Benchmarks
+        ADD SourceFileName nvarchar(500) NULL;
+END
+GO
+
+-- Recommended indexes
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Benchmarks_ImportDate' AND object_id = OBJECT_ID('Benchmarks'))
+BEGIN
+    CREATE INDEX IX_Benchmarks_ImportDate ON Benchmarks(ImportDate);
+END
+GO
+
+PRINT 'Migration 006_AddBenchmarkVersionTracking completed successfully';

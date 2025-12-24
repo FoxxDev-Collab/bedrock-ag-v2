@@ -1,0 +1,226 @@
+@model List<Compliance_Tracker.Controllers.NISTControlScore>
+@using Compliance_Tracker.Models
+@{
+    ViewData["Title"] = "NIST Compliance Scores";
+    var controlFamilies = ViewData["ControlFamilies"] as List<string> ?? new List<string>();
+    var sites = ViewData["Sites"] as List<Site> ?? new List<Site>();
+    var searchTerm = ViewData["SearchTerm"] as string;
+    var selectedControlFamily = ViewData["SelectedControlFamily"] as string;
+    var selectedSiteId = ViewData["SelectedSiteId"] as int?;
+    var totalControls = (int)(ViewData["TotalControls"] ?? 0);
+    var totalFindings = (int)(ViewData["TotalFindings"] ?? 0);
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1 text-foreground">NIST Compliance Scores</h1>
+            <p class="text-muted-foreground">STIG findings mapped to NIST 800-53 controls via CCI references</p>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-border shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted-foreground small mb-1">Total NIST Controls</p>
+                            <h3 class="mb-0 text-foreground">@totalControls</h3>
+                        </div>
+                        <div class="p-2 rounded-lg" style="background-color: rgba(var(--bs-primary-rgb), 0.1);">
+                            <svg class="icon text-primary" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-border shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted-foreground small mb-1">Total Findings Mapped</p>
+                            <h3 class="mb-0 text-foreground">@totalFindings</h3>
+                        </div>
+                        <div class="p-2 rounded-lg" style="background-color: rgba(var(--bs-info-rgb), 0.1);">
+                            <svg class="icon text-info" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-border shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted-foreground small mb-1">Overall Compliance</p>
+                            @{
+                                var overallCompliance = totalFindings > 0 ?
+                                    Math.Round((double)Model.Sum(s => s.PassedFindings) / (totalFindings - Model.Sum(s => s.NotApplicable)) * 100, 1) : 0;
+                                var complianceClass = overallCompliance >= 90 ? "text-success" :
+                                                     overallCompliance >= 70 ? "text-warning" : "text-danger";
+                            }
+                            <h3 class="mb-0 @complianceClass">@overallCompliance.ToString("F1")%</h3>
+                        </div>
+                        <div class="p-2 rounded-lg" style="background-color: rgba(var(--bs-success-rgb), 0.1);">
+                            <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card border-border shadow-sm mb-3">
+        <div class="card-body">
+            <form method="get" asp-action="ComplianceScores" class="row g-3">
+                <div class="col-md-4">
+                    <label for="searchTerm" class="form-label">Search</label>
+                    <input type="text" class="form-control" id="searchTerm" name="searchTerm"
+                           value="@searchTerm" placeholder="Control ID or CCI...">
+                </div>
+                <div class="col-md-3">
+                    <label for="controlFamily" class="form-label">Control Family</label>
+                    <select class="form-select" id="controlFamily" name="controlFamily">
+                        <option value="">All Families</option>
+                        @foreach (var family in controlFamilies)
+                        {
+                            <option value="@family" selected="@(family == selectedControlFamily)">@family</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="siteId" class="form-label">Site</label>
+                    <select class="form-select" id="siteId" name="siteId">
+                        <option value="">All Sites</option>
+                        @foreach (var site in sites)
+                        {
+                            <option value="@site.Id" selected="@(site.Id == selectedSiteId)">@site.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">Apply</button>
+                    <a asp-action="ComplianceScores" class="btn btn-secondary">Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Compliance Scores Table -->
+    @if (!Model.Any())
+    {
+        <div class="card border-border shadow-sm">
+            <div class="card-body text-center py-5">
+                <svg class="icon icon-xl text-muted-foreground mb-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <h5 class="text-foreground">No Compliance Data Available</h5>
+                <p class="text-muted-foreground">Import XCCDF scan results and ensure CCI mappings are loaded.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card border-border shadow-sm">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">NIST 800-53 Control Compliance (@Model.Count)</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-muted">
+                            <tr>
+                                <th style="width: 150px;">Control ID</th>
+                                <th style="width: 100px;">Family</th>
+                                <th style="width: 200px;">CCIs</th>
+                                <th style="width: 100px;" class="text-center">Total</th>
+                                <th style="width: 100px;" class="text-center">Passed</th>
+                                <th style="width: 100px;" class="text-center">Failed</th>
+                                <th style="width: 120px;" class="text-center">Compliance</th>
+                                <th>Affected Assets</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var score in Model)
+                            {
+                                <tr style="cursor: pointer;" onclick="window.location='@Url.Action("ControlVulnerabilities", new { controlId = score.ControlIdentifier, siteId = ViewData["SelectedSiteId"] })'">
+                                    <td>
+                                        <strong class="text-primary">@score.ControlIdentifier</strong>
+                                        @if (!string.IsNullOrEmpty(score.Version))
+                                        {
+                                            <br/><small class="text-muted-foreground">@score.Version</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">@score.ControlFamily</span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted-foreground">
+                                            @string.Join(", ", score.CCIs.Take(3))
+                                            @if (score.CCIs.Count > 3)
+                                            {
+                                                <span title="@string.Join(", ", score.CCIs)"> +@(score.CCIs.Count - 3) more</span>
+                                            }
+                                        </small>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary">@score.TotalFindings</span>
+                                    </td>
+                                    <td class="text-center">
+                                        @if (score.PassedFindings > 0)
+                                        {
+                                            <span class="badge bg-success">@score.PassedFindings</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground">0</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (score.FailedFindings > 0)
+                                        {
+                                            <span class="badge bg-danger">@score.FailedFindings</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground">0</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @{
+                                            var scoreComplianceClass = score.CompliancePercentage >= 90 ? "text-success" :
+                                                                      score.CompliancePercentage >= 70 ? "text-warning" :
+                                                                      "text-danger";
+                                        }
+                                        <strong class="@scoreComplianceClass">@score.CompliancePercentage.ToString("F1")%</strong>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted-foreground">
+                                            @string.Join(", ", score.AffectedAssets.Take(2))
+                                            @if (score.AffectedAssets.Count > 2)
+                                            {
+                                                <span title="@string.Join(", ", score.AffectedAssets)"> +@(score.AffectedAssets.Count - 2) more</span>
+                                            }
+                                        </small>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

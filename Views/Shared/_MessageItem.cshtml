@@ -1,0 +1,73 @@
+@model Compliance_Tracker.Models.TeamMessage
+
+@{
+    var currentUserId = ViewBag.CurrentUserId as string;
+    var isCurrentUser = Model.UserId == currentUserId;
+
+    // Message type badge styling - Terminal Style
+    var (badgeClass, badgeIcon, badgeText) = Model.Type switch
+    {
+        Compliance_Tracker.Models.MessageType.Important => ("badge bg-info", "info", "Important"),
+        Compliance_Tracker.Models.MessageType.Urgent => ("badge bg-warning", "warning", "Urgent"),
+        Compliance_Tracker.Models.MessageType.Critical => ("badge bg-danger", "alert-triangle", "Critical"),
+        _ => ("", "", "")
+    };
+
+    // Compact timestamp format for terminal style [HH:MM]
+    var timestamp = Model.CreatedDate.ToLocalTime().ToString("HH:mm");
+}
+
+@* Terminal-Style Message - Username on first line, message below *@
+<div class="message-item @(isCurrentUser ? "message-own" : "message-other")"
+     data-message-id="@Model.Id"
+     data-user-id="@Model.UserId">
+
+    <div class="message-content-wrapper">
+        @* First line: Timestamp and Username *@
+        <div class="message-header-line">
+            <small class="message-timestamp">[@timestamp]</small>
+            <strong class="message-username">@Model.User?.FirstName @Model.User?.LastName</strong>
+            @if (!string.IsNullOrEmpty(badgeClass))
+            {
+                <span class="@badgeClass">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24">
+                        @if (badgeIcon == "info")
+                        {
+                            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                        }
+                        else if (badgeIcon == "warning")
+                        {
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                        }
+                        else if (badgeIcon == "alert-triangle")
+                        {
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                        }
+                    </svg>
+                    @badgeText
+                </span>
+            }
+        </div>
+
+        @* Second line: Message content *@
+        <div class="message-body" data-content="@Model.Content">@Model.Content@if (Model.IsEdited){<span class="text-muted"> (edited)</span>}</div>
+
+        @* Message Actions - Below message *@
+        @if (isCurrentUser)
+        {
+            <div class="message-actions">
+                <button class="btn btn-sm btn-link edit-message-btn"
+                        data-message-id="@Model.Id"
+                        data-content="@Model.Content"
+                        title="Edit">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                </button>
+                <button class="btn btn-sm btn-link text-danger delete-message-btn"
+                        data-message-id="@Model.Id"
+                        title="Delete">
+                    <svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+            </div>
+        }
+    </div>
+</div>

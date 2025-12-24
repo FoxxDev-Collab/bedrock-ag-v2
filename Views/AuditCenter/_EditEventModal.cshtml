@@ -1,0 +1,146 @@
+@model Compliance_Tracker.Models.AuditEvent
+
+<div class="modal fade" id="editEventModal" tabindex="-1" aria-labelledby="editEventModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editEventModalLabel">Edit Audit Event - @ViewData["CategoryName"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editEventForm" asp-action="Edit" asp-controller="AuditCenter" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="Category" />
+
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <!-- Event Date -->
+                        <div class="col-md-6">
+                            <label asp-for="EventDate" class="form-label">Event Date</label>
+                            <input asp-for="EventDate" type="datetime-local" class="form-control" required />
+                            <span asp-validation-for="EventDate" class="text-danger"></span>
+                        </div>
+
+                        <!-- Source -->
+                        <div class="col-md-6">
+                            <label asp-for="Source" class="form-label">Source</label>
+                            <input asp-for="Source" class="form-control" placeholder="e.g., Splunk, SIEM, Syslog" required />
+                            <span asp-validation-for="Source" class="text-danger"></span>
+                        </div>
+
+                        <!-- User -->
+                        <div class="col-md-6">
+                            <label asp-for="User" class="form-label">User</label>
+                            <input asp-for="User" class="form-control" placeholder="User who performed the action" required />
+                            <span asp-validation-for="User" class="text-danger"></span>
+                        </div>
+
+                        <!-- Resource -->
+                        <div class="col-md-6">
+                            <label asp-for="Resource" class="form-label">Resource <span class="text-muted">(Optional)</span></label>
+                            <input asp-for="Resource" class="form-control" placeholder="System/file/resource affected" />
+                            <span asp-validation-for="Resource" class="text-danger"></span>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label">Description</label>
+                            <textarea asp-for="Description" class="form-control" rows="3" placeholder="What happened?" required></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <!-- Severity -->
+                        <div class="col-md-6">
+                            <label asp-for="Severity" class="form-label">Severity</label>
+                            <select asp-for="Severity" class="form-select" required>
+                                <option value="@((int)Compliance_Tracker.Models.EventSeverity.Low)">Low</option>
+                                <option value="@((int)Compliance_Tracker.Models.EventSeverity.Medium)">Medium</option>
+                                <option value="@((int)Compliance_Tracker.Models.EventSeverity.High)">High</option>
+                                <option value="@((int)Compliance_Tracker.Models.EventSeverity.Critical)">Critical</option>
+                            </select>
+                            <span asp-validation-for="Severity" class="text-danger"></span>
+                        </div>
+
+                        <!-- Status (Success/Failure) -->
+                        <div class="col-md-6">
+                            <label asp-for="IsSuccess" class="form-label">Status</label>
+                            <select asp-for="IsSuccess" class="form-select" required>
+                                <option value="true">Success</option>
+                                <option value="false">Failure</option>
+                            </select>
+                            <span asp-validation-for="IsSuccess" class="text-danger"></span>
+                        </div>
+
+                        <!-- Advanced Fields (Collapsible) -->
+                        <div class="col-12">
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#editAdvancedFields" aria-expanded="false">
+                                Show Additional Fields
+                            </button>
+                        </div>
+
+                        <div class="collapse col-12" id="editAdvancedFields">
+                            <div class="row g-3 mt-1">
+                                <!-- IP Address -->
+                                <div class="col-md-6">
+                                    <label asp-for="IpAddress" class="form-label">IP Address</label>
+                                    <input asp-for="IpAddress" class="form-control" placeholder="e.g., 192.168.1.100" />
+                                </div>
+
+                                <!-- Host Name -->
+                                <div class="col-md-6">
+                                    <label asp-for="HostName" class="form-label">Host Name</label>
+                                    <input asp-for="HostName" class="form-control" placeholder="e.g., server01.domain.local" />
+                                </div>
+
+                                <!-- Command (for admin actions) -->
+                                <div class="col-12">
+                                    <label asp-for="Command" class="form-label">Command</label>
+                                    <input asp-for="Command" class="form-control" placeholder="For administrative actions" />
+                                </div>
+
+                                <!-- Old Value -->
+                                <div class="col-md-6">
+                                    <label asp-for="OldValue" class="form-label">Old Value</label>
+                                    <input asp-for="OldValue" class="form-control" placeholder="For configuration changes" />
+                                </div>
+
+                                <!-- New Value -->
+                                <div class="col-md-6">
+                                    <label asp-for="NewValue" class="form-label">New Value</label>
+                                    <input asp-for="NewValue" class="form-control" placeholder="For configuration changes" />
+                                </div>
+
+                                <!-- Impact Notes -->
+                                <div class="col-12">
+                                    <label asp-for="ImpactNotes" class="form-label">Impact Notes</label>
+                                    <textarea asp-for="ImpactNotes" class="form-control" rows="2" placeholder="Analysis of the event's impact"></textarea>
+                                </div>
+
+                                <!-- Remediation Notes -->
+                                <div class="col-12">
+                                    <label asp-for="RemediationNotes" class="form-label">Remediation Notes</label>
+                                    <textarea asp-for="RemediationNotes" class="form-control" rows="2" placeholder="Actions taken or required"></textarea>
+                                </div>
+
+                                <!-- Follow-up Required -->
+                                <div class="col-12">
+                                    <label asp-for="FollowUpRequired" class="form-label">Follow-up Required</label>
+                                    <input asp-for="FollowUpRequired" class="form-control" placeholder="Any follow-up actions needed" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        @{ ViewData["Icon"] = "save"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Update Event
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

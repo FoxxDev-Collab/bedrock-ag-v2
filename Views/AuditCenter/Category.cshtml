@@ -1,0 +1,313 @@
+@model Compliance_Tracker.Models.AuditCategoryViewModel
+@{
+    ViewData["Title"] = $"Audit Center - {Model.CategoryName}";
+}
+
+<div class="container-fluid">
+    <!-- Breadcrumb -->
+    @{
+        var breadcrumbItems = new List<(string Text, string? Url)>
+        {
+            ("Home", Url.Action("Index", "Home")),
+            ("Audit Center", Url.Action("Index", "AuditCenter")),
+            (Model.CategoryName, null)
+        };
+        ViewData["Items"] = breadcrumbItems;
+    }
+    <partial name="_Breadcrumb" />
+
+    <!-- Header -->
+    <div class="row mb-3">
+        <div class="col">
+            <h2>@Model.CategoryName</h2>
+            <p class="text-muted-foreground">@Model.CategoryDescription</p>
+        </div>
+    </div>
+
+    <!-- Category Tabs -->
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        @foreach (Compliance_Tracker.Models.AuditEventCategory category in Enum.GetValues(typeof(Compliance_Tracker.Models.AuditEventCategory)))
+        {
+            var categoryName = Compliance_Tracker.Models.AuditCategoryHelper.GetCategoryDisplayName(category);
+            var isActive = category == Model.Category;
+
+            <li class="nav-item" role="presentation">
+                <a class="nav-link @(isActive ? "active" : "")"
+                   href="@Url.Action("Category", new { category = category })"
+                   role="tab">
+                    @categoryName
+                </a>
+            </li>
+        }
+    </ul>
+
+    <!-- Statistics Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-2">
+            <div class="stat-box">
+                <div class="stat-value">@Model.TotalCount</div>
+                <div class="stat-label">Total Events</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-box">
+                <div class="stat-value text-danger">@Model.CriticalCount</div>
+                <div class="stat-label">Critical</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-box">
+                <div class="stat-value text-warning">@Model.HighCount</div>
+                <div class="stat-label">High</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-box">
+                <div class="stat-value text-info">@Model.MediumCount</div>
+                <div class="stat-label">Medium</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-box">
+                <div class="stat-value text-success">@Model.SuccessCount</div>
+                <div class="stat-label">Success</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-box">
+                <div class="stat-value text-danger">@Model.FailureCount</div>
+                <div class="stat-label">Failure</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3" id="filterForm">
+                <input type="hidden" name="category" value="@Model.Category" />
+
+                <div class="col-md-3">
+                    <label class="form-label">Search</label>
+                    <input type="text" class="form-control" name="searchTerm" value="@Model.SearchTerm" placeholder="Description, user, source...">
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Severity</label>
+                    <select class="form-select" name="severity">
+                        <option value="">All Severities</option>
+                        <option value="@((int)Compliance_Tracker.Models.EventSeverity.Critical)" selected="@(Model.SeverityFilter == Compliance_Tracker.Models.EventSeverity.Critical)">Critical</option>
+                        <option value="@((int)Compliance_Tracker.Models.EventSeverity.High)" selected="@(Model.SeverityFilter == Compliance_Tracker.Models.EventSeverity.High)">High</option>
+                        <option value="@((int)Compliance_Tracker.Models.EventSeverity.Medium)" selected="@(Model.SeverityFilter == Compliance_Tracker.Models.EventSeverity.Medium)">Medium</option>
+                        <option value="@((int)Compliance_Tracker.Models.EventSeverity.Low)" selected="@(Model.SeverityFilter == Compliance_Tracker.Models.EventSeverity.Low)">Low</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Status</label>
+                    <select class="form-select" name="isSuccess">
+                        <option value="">All Status</option>
+                        <option value="true" selected="@(Model.SuccessFilter == true)">Success</option>
+                        <option value="false" selected="@(Model.SuccessFilter == false)">Failure</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" class="form-control" name="startDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")">
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">End Date</label>
+                    <input type="date" class="form-control" name="endDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")">
+                </div>
+
+                <div class="col-md-1 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        @{ ViewData["Icon"] = "filter"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="text-muted-foreground">Showing @Model.Events.Count of @Model.TotalCount events</span>
+        </div>
+        <div>
+            <button class="btn btn-primary" onclick="openCreateModal('@Model.Category')">
+                @{ ViewData["Icon"] = "plus-circle"; ViewData["IconClass"] = "icon icon-sm"; }
+                <partial name="_Icon" />
+                Add Event
+            </button>
+            <a href="@Url.Action("ExportCsv", new { category = Model.Category })" class="btn btn-outline-primary ms-2">
+                @{ ViewData["Icon"] = "download"; ViewData["IconClass"] = "icon icon-sm"; }
+                <partial name="_Icon" />
+                Export CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="card">
+        <div class="card-body p-0">
+            @if (Model.Events.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-themed mb-0">
+                        <thead>
+                            <tr>
+                                <th>Event Date</th>
+                                <th>Source</th>
+                                <th>User</th>
+                                <th>Description</th>
+                                <th>Resource</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th style="width: 120px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var evt in Model.Events)
+                            {
+                                <tr>
+                                    <td>@evt.EventDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td>@evt.Source</td>
+                                    <td>@evt.User</td>
+                                    <td>
+                                        @if (evt.Description.Length > 100)
+                                        {
+                                            <span>@evt.Description.Substring(0, 100)...</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@evt.Description</span>
+                                        }
+                                    </td>
+                                    <td>@evt.Resource</td>
+                                    <td>
+                                        @{
+                                            var severityVariant = evt.Severity switch
+                                            {
+                                                Compliance_Tracker.Models.EventSeverity.Critical => "danger",
+                                                Compliance_Tracker.Models.EventSeverity.High => "warning",
+                                                Compliance_Tracker.Models.EventSeverity.Medium => "info",
+                                                _ => "secondary"
+                                            };
+                                            ViewData["Text"] = evt.Severity.ToString();
+                                            ViewData["Variant"] = severityVariant;
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td>
+                                        @if (evt.IsSuccess)
+                                        {
+                                            <span class="text-success">
+                                                @{ ViewData["Icon"] = "check"; ViewData["IconClass"] = "icon icon-sm"; }
+                                                <partial name="_Icon" />
+                                                Success
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-danger">
+                                                @{ ViewData["Icon"] = "x-circle"; ViewData["IconClass"] = "icon icon-sm"; }
+                                                <partial name="_Icon" />
+                                                Failure
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="openDetailsModal(@evt.Id)" title="View Details">
+                                            @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-only"; }
+                                            <partial name="_Icon" />
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="openEditModal(@evt.Id)" title="Edit">
+                                            @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-only"; }
+                                            <partial name="_Icon" />
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteEvent(@evt.Id)" title="Delete">
+                                            @{ ViewData["Icon"] = "trash"; ViewData["IconClass"] = "icon icon-only"; }
+                                            <partial name="_Icon" />
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <p class="text-muted-foreground">No audit events found for this category.</p>
+                    <button class="btn btn-primary mt-3" onclick="openCreateModal('@Model.Category')">
+                        @{ ViewData["Icon"] = "plus-circle"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Add First Event
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    @if (Model.TotalPages > 1)
+    {
+        <div class="mt-4">
+            @{
+                ViewData["CurrentPage"] = Model.CurrentPage;
+                ViewData["TotalPages"] = Model.TotalPages;
+                ViewData["BaseUrl"] = Url.Action("Category", new {
+                    category = Model.Category,
+                    searchTerm = Model.SearchTerm,
+                    severity = Model.SeverityFilter,
+                    isSuccess = Model.SuccessFilter,
+                    startDate = Model.StartDate?.ToString("yyyy-MM-dd"),
+                    endDate = Model.EndDate?.ToString("yyyy-MM-dd")
+                });
+            }
+            <partial name="_Pagination" />
+        </div>
+    }
+</div>
+
+<!-- Modal Container -->
+<div id="modalContainer"></div>
+
+@section Scripts {
+    <script src="~/js/audit-center.js"></script>
+}
+
+<style>
+    .stat-box {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem;
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: var(--muted-foreground);
+    }
+
+    .nav-tabs .nav-link {
+        color: var(--muted-foreground);
+    }
+
+    .nav-tabs .nav-link.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+    }
+</style>

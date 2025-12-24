@@ -1,0 +1,136 @@
+@{
+    ViewData["Title"] = "Import CCI List";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Import CCI List</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">CCI Mapping</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Import</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Upload CCI List File</h5>
+                </div>
+                <div class="card-body">
+                    @if (ViewData.ModelState.ErrorCount > 0)
+                    {
+                        <div class="alert alert-danger">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                            @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+                        </div>
+                    }
+
+                    @if (ViewData["TotalCCIs"] != null && ((int?)ViewData["TotalCCIs"] ?? 0) > 0)
+                    {
+                        <div class="alert alert-info">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            <strong>Current CCI List:</strong> Version @ViewData["CurrentVersion"], Published @(ViewData["CurrentPublishDate"] != null ? ((DateTime?)ViewData["CurrentPublishDate"])?.ToString("MM/dd/yyyy") ?? "Unknown" : "Unknown"), @ViewData["TotalCCIs"] CCIs loaded
+                        </div>
+                    }
+
+                    <form asp-action="Upload" method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="cciFile" class="form-label">Select CCI List File</label>
+                            <input type="file" class="form-control" id="cciFile" name="cciFile" accept=".xml,.zip" required />
+                            <div class="form-text">
+                                Select the U_CCI_List.xml file or ZIP archive containing the CCI List
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="overwriteExisting" name="overwriteExisting" value="true" />
+                                <label class="form-check-label" for="overwriteExisting">
+                                    Overwrite existing CCI controls
+                                </label>
+                                <div class="form-text">
+                                    If checked, existing CCI controls will be updated with new data from the file.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex">
+                            <button type="submit" class="btn btn-primary">
+                                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                Import CCI List
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">About CCI List</h6>
+                </div>
+                <div class="card-body">
+                    <p><strong>What is the CCI List?</strong></p>
+                    <p class="text-muted-foreground small">
+                        Control Correlation Identifiers (CCIs) provide a standard identifier and definition to
+                        specify control implementation requirements. Each CCI maps to specific NIST SP 800-53 controls.
+                    </p>
+
+                    <p class="mt-3"><strong>Where to get the CCI List:</strong></p>
+                    <ol class="text-muted-foreground small">
+                        <li>Visit <a href="https://public.cyber.mil/stigs/cci/" target="_blank" rel="noopener">public.cyber.mil/stigs/cci/</a></li>
+                        <li>Download <strong>U_CCI_List.zip</strong></li>
+                        <li>Extract to get <strong>U_CCI_List.xml</strong></li>
+                        <li>Upload the XML file here</li>
+                    </ol>
+
+                    <p class="mt-3"><strong>Supported formats:</strong></p>
+                    <ul class="text-muted-foreground small">
+                        <li><strong>.zip</strong> - CCI List archive (extracts XML automatically)</li>
+                        <li><strong>.xml</strong> - Direct CCI List XML file</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Import Information</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="text-muted-foreground small mb-0">
+                        <li>The CCI List contains ~5,000+ control correlation identifiers</li>
+                        <li>Each CCI maps to NIST SP 800-53 controls (Rev 4 and 5)</li>
+                        <li>Import time: typically 30-60 seconds</li>
+                        <li>Duplicate CCIs are skipped unless overwrite is enabled</li>
+                        <li>All CCI metadata is preserved (status, type, references)</li>
+                        <li>NIST control references are parsed for advanced querying</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">What Gets Imported</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="text-muted-foreground small mb-0">
+                        <li><strong>CCI Number:</strong> Unique identifier (e.g., CCI-000001)</li>
+                        <li><strong>Definition:</strong> Implementation requirement text</li>
+                        <li><strong>Status:</strong> draft, final, or deprecated</li>
+                        <li><strong>Type:</strong> policy, technical, or both</li>
+                        <li><strong>NIST References:</strong> Mapped SP 800-53 controls</li>
+                        <li><strong>Control Components:</strong> Parsed family, number, enhancement, part</li>
+                        <li><strong>Metadata:</strong> Version, publish date, contributor</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

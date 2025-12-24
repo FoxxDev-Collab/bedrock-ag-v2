@@ -1,0 +1,82 @@
+@using Compliance_Tracker.Models
+@using Compliance_Tracker.Services
+@inject IBannerService BannerService
+
+@{
+    // Determine if we're on the splash page
+    var isSplashPage = ViewContext.RouteData.Values["controller"]?.ToString() == "Home" &&
+                       ViewContext.RouteData.Values["action"]?.ToString() == "Index" &&
+                       !User.Identity?.IsAuthenticated == true;
+
+    var banners = await BannerService.GetActiveBannersAsync(isSplashPage);
+
+    string GetBannerIcon(string bannerType) => bannerType switch
+    {
+        "Info" => "bi-info-circle-fill",
+        "Warning" => "bi-exclamation-triangle-fill",
+        "Critical" => "bi-exclamation-octagon-fill",
+        "Maintenance" => "bi-tools",
+        _ => "bi-info-circle-fill"
+    };
+}
+
+@if (banners.Any())
+{
+    <div class="warning-banners-container">
+        @foreach (var banner in banners)
+        {
+            <div class="warning-banner warning-banner-@banner.BannerType.ToLower() @(banner.IsDismissible ? "dismissible" : "")"
+                 data-banner-id="@banner.Id">
+                <div class="warning-banner-content">
+                    <div class="warning-banner-icon">
+                        <i class="bi @GetBannerIcon(banner.BannerType)"></i>
+                    </div>
+                    <div class="warning-banner-text">
+                        <strong class="warning-banner-title">@banner.Title</strong>
+                        <span class="warning-banner-message">@Html.Raw(banner.Message)</span>
+                    </div>
+                    @if (banner.IsDismissible)
+                    {
+                        <button type="button" class="warning-banner-dismiss" onclick="dismissBanner(@banner.Id)" aria-label="Dismiss">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (banners.Any(b => b.IsDismissible))
+    {
+        <script>
+            function dismissBanner(bannerId) {
+                const banner = document.querySelector('[data-banner-id="' + bannerId + '"]');
+                if (banner) {
+                    banner.style.transition = 'opacity 0.3s, max-height 0.3s';
+                    banner.style.opacity = '0';
+                    banner.style.maxHeight = '0';
+                    banner.style.overflow = 'hidden';
+                    setTimeout(() => banner.remove(), 300);
+
+                    // Store dismissed banner in session storage
+                    const dismissed = JSON.parse(sessionStorage.getItem('dismissedBanners') || '[]');
+                    if (!dismissed.includes(bannerId)) {
+                        dismissed.push(bannerId);
+                        sessionStorage.setItem('dismissedBanners', JSON.stringify(dismissed));
+                    }
+                }
+            }
+
+            // Hide previously dismissed banners on page load
+            document.addEventListener('DOMContentLoaded', function() {
+                const dismissed = JSON.parse(sessionStorage.getItem('dismissedBanners') || '[]');
+                dismissed.forEach(function(bannerId) {
+                    const banner = document.querySelector('[data-banner-id="' + bannerId + '"]');
+                    if (banner) {
+                        banner.style.display = 'none';
+                    }
+                });
+            });
+        </script>
+    }
+}

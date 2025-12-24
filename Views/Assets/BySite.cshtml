@@ -1,0 +1,130 @@
+@model IEnumerable<Compliance_Tracker.Models.Asset>
+
+@{
+    ViewData["Title"] = $"Assets - {ViewBag.SiteName}";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Assets at @ViewBag.SiteName</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="AllAssets">All Assets</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@ViewBag.SiteName</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a asp-controller="Sites" asp-action="Index" class="btn btn-secondary">
+                @{ ViewData["Icon"] = "arrow-left"; }
+                <partial name="_Icon" />
+                Back to Site Management
+            </a>
+        </div>
+        <div>
+            <a asp-action="Create" asp-route-siteId="@ViewBag.SiteId" class="btn btn-primary">
+                @{ ViewData["Icon"] = "plus"; }
+                <partial name="_Icon" />
+                Add Asset
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (Model.Any())
+    {
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>@Html.DisplayNameFor(model => model.Name)</th>
+                                <th>@Html.DisplayNameFor(model => model.Type)</th>
+                                <th>@Html.DisplayNameFor(model => model.DeviceCategory)</th>
+                                <th>@Html.DisplayNameFor(model => model.Status)</th>
+                                <th>@Html.DisplayNameFor(model => model.IPAddresses)</th>
+                                <th>@Html.DisplayNameFor(model => model.AssetTag)</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@Html.DisplayFor(modelItem => item.Name)</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge @(item.Type == AssetType.Physical ? "bg-secondary" : item.Type == AssetType.Virtual ? "bg-info" : "bg-primary")">
+                                            @Html.DisplayFor(modelItem => item.Type)
+                                        </span>
+                                    </td>
+                                    <td>@(item.DeviceCategory ?? "-")</td>
+                                    <td>
+                                        <span class="badge @(item.Status == AssetStatus.Active ? "bg-success" : item.Status == AssetStatus.Inactive ? "bg-secondary" : item.Status == AssetStatus.Maintenance ? "bg-warning" : "bg-danger")">
+                                            @Html.DisplayFor(modelItem => item.Status)
+                                        </span>
+                                    </td>
+                                    <td>@(item.IPAddresses ?? "-")</td>
+                                    <td>@(item.AssetTag ?? "-")</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Details">
+                                                @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Delete">
+                                                @{ ViewData["Icon"] = "trash"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <h4 class="alert-heading">No Assets Found</h4>
+            <p>This site doesn't have any assets yet. Assets represent physical or virtual devices managed at this location.</p>
+            <hr>
+            <p class="mb-0">
+                <a asp-action="Create" asp-route-siteId="@ViewBag.SiteId" class="btn btn-primary">
+                    @{ ViewData["Icon"] = "plus"; }
+                    <partial name="_Icon" />
+                    Add Your First Asset
+                </a>
+            </p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+    </script>
+}

@@ -1,0 +1,265 @@
+@model Compliance_Tracker.Models.ControlComplianceViewModel
+
+<div class="card border-top-0 rounded-top-0">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="bi bi-diagram-3 me-2"></i>
+            Control Compliance
+        </h5>
+        <form asp-controller="Analytics" asp-action="ExportControlCompliance" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-success">
+                <i class="bi bi-file-earmark-excel me-1"></i>
+                Export
+            </button>
+        </form>
+    </div>
+    <div class="card-body">
+        <div class="row g-4">
+            <!-- RMF Step Progress -->
+            <div class="col-lg-6">
+                <h6 class="analytics-section-title">RMF Step Progress</h6>
+
+                <!-- Categorize -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span><strong>1.</strong> Categorize</span>
+                        <span class="status-primary">@Model.RMFProgress.CategorizeComplete / @Model.RMFProgress.TotalControls (@Model.RMFProgress.CategorizePercent.ToString("F0")%)</span>
+                    </div>
+                    <div class="progress analytics-progress" style="height: 20px;">
+                        <div class="progress-bar @(Model.RMFProgress.CategorizePercent >= 80 ? "bg-success" : Model.RMFProgress.CategorizePercent >= 50 ? "bg-warning" : "bg-primary")"
+                             style="width: @Model.RMFProgress.CategorizePercent%">
+                            @if (Model.RMFProgress.CategorizePercent >= 10)
+                            {
+                                <span>@Model.RMFProgress.CategorizePercent.ToString("F0")%</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Select -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span><strong>2.</strong> Select</span>
+                        <span class="status-primary">@Model.RMFProgress.SelectComplete / @Model.RMFProgress.TotalControls (@Model.RMFProgress.SelectPercent.ToString("F0")%)</span>
+                    </div>
+                    <div class="progress analytics-progress" style="height: 20px;">
+                        <div class="progress-bar @(Model.RMFProgress.SelectPercent >= 80 ? "bg-success" : Model.RMFProgress.SelectPercent >= 50 ? "bg-warning" : "bg-primary")"
+                             style="width: @Model.RMFProgress.SelectPercent%">
+                            @if (Model.RMFProgress.SelectPercent >= 10)
+                            {
+                                <span>@Model.RMFProgress.SelectPercent.ToString("F0")%</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Implement -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span><strong>3.</strong> Implement</span>
+                        <span class="status-primary">@Model.RMFProgress.ImplementComplete / @Model.RMFProgress.TotalControls (@Model.RMFProgress.ImplementPercent.ToString("F0")%)</span>
+                    </div>
+                    <div class="progress analytics-progress" style="height: 20px;">
+                        <div class="progress-bar @(Model.RMFProgress.ImplementPercent >= 80 ? "bg-success" : Model.RMFProgress.ImplementPercent >= 50 ? "bg-warning" : "bg-primary")"
+                             style="width: @Model.RMFProgress.ImplementPercent%">
+                            @if (Model.RMFProgress.ImplementPercent >= 10)
+                            {
+                                <span>@Model.RMFProgress.ImplementPercent.ToString("F0")%</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assess -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span><strong>4.</strong> Assess</span>
+                        <span class="status-primary">@Model.RMFProgress.AssessComplete / @Model.RMFProgress.TotalControls (@Model.RMFProgress.AssessPercent.ToString("F0")%)</span>
+                    </div>
+                    <div class="progress analytics-progress" style="height: 20px;">
+                        <div class="progress-bar @(Model.RMFProgress.AssessPercent >= 80 ? "bg-success" : Model.RMFProgress.AssessPercent >= 50 ? "bg-warning" : "bg-primary")"
+                             style="width: @Model.RMFProgress.AssessPercent%">
+                            @if (Model.RMFProgress.AssessPercent >= 10)
+                            {
+                                <span>@Model.RMFProgress.AssessPercent.ToString("F0")%</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Authorize -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span><strong>5.</strong> Authorize</span>
+                        <span class="status-primary">@Model.RMFProgress.AuthorizeComplete / @Model.RMFProgress.TotalControls (@Model.RMFProgress.AuthorizePercent.ToString("F0")%)</span>
+                    </div>
+                    <div class="progress analytics-progress" style="height: 20px;">
+                        <div class="progress-bar @(Model.RMFProgress.AuthorizePercent >= 80 ? "bg-success" : Model.RMFProgress.AuthorizePercent >= 50 ? "bg-warning" : "bg-primary")"
+                             style="width: @Model.RMFProgress.AuthorizePercent%">
+                            @if (Model.RMFProgress.AuthorizePercent >= 10)
+                            {
+                                <span>@Model.RMFProgress.AuthorizePercent.ToString("F0")%</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monitor -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span><strong>6.</strong> Monitor</span>
+                        <span class="status-primary">@Model.RMFProgress.MonitorComplete / @Model.RMFProgress.TotalControls (@Model.RMFProgress.MonitorPercent.ToString("F0")%)</span>
+                    </div>
+                    <div class="progress analytics-progress" style="height: 20px;">
+                        <div class="progress-bar @(Model.RMFProgress.MonitorPercent >= 80 ? "bg-success" : Model.RMFProgress.MonitorPercent >= 50 ? "bg-warning" : "bg-primary")"
+                             style="width: @Model.RMFProgress.MonitorPercent%">
+                            @if (Model.RMFProgress.MonitorPercent >= 10)
+                            {
+                                <span>@Model.RMFProgress.MonitorPercent.ToString("F0")%</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Implementation & Compliance Status -->
+            <div class="col-lg-3">
+                <h6 class="analytics-section-title">Implementation Status</h6>
+                <table class="table table-sm analytics-table">
+                    <tbody>
+                        <tr>
+                            <td><span class="badge bg-success me-2">Implemented</span></td>
+                            <td class="text-end">@Model.ImplementedCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-warning text-dark me-2">Partial</span></td>
+                            <td class="text-end">@Model.PartiallyImplementedCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-info me-2">Planned</span></td>
+                            <td class="text-end">@Model.PlannedCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-danger me-2">Not Impl.</span></td>
+                            <td class="text-end">@Model.NotImplementedCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-secondary me-2">N/A</span></td>
+                            <td class="text-end">@Model.NotApplicableCount</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td><strong>Total</strong></td>
+                            <td class="text-end"><strong>@Model.TotalControls</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <h6 class="analytics-section-title mt-4">Compliance Status</h6>
+                <div class="row g-2">
+                    <div class="col-4">
+                        <div class="metric-card metric-card-success py-2">
+                            <div class="small status-success">Compliant</div>
+                            <strong class="fs-5 status-success">@Model.CompliantCount</strong>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="metric-card metric-card-danger py-2">
+                            <div class="small status-danger">Non-Comp.</div>
+                            <strong class="fs-5 status-danger">@Model.NonCompliantCount</strong>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="metric-card metric-card-secondary py-2">
+                            <div class="small status-secondary">Unknown</div>
+                            <strong class="fs-5 status-secondary">@Model.UnknownCount</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CCI Coverage -->
+            <div class="col-lg-3">
+                <h6 class="analytics-section-title">CCI Coverage</h6>
+                <div class="metric-card metric-card-secondary mb-3">
+                    <div class="small">Total CCIs</div>
+                    <strong class="fs-3">@Model.TotalCCIs</strong>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="metric-card metric-card-info py-2">
+                            <div class="small status-info">Assessed</div>
+                            <strong class="fs-5 status-info">@Model.AssessedCCIs</strong>
+                            <div class="small">@Model.CCICoveragePercent%</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-card metric-card-success py-2">
+                            <div class="small status-success">Satisfied</div>
+                            <strong class="fs-5 status-success">@Model.SatisfiedCCIs</strong>
+                            <div class="small">@Model.CCISatisfiedPercent%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr class="my-4" style="border-color: var(--border);">
+
+        <!-- Control Families Table -->
+        <div class="row">
+            <div class="col-12">
+                <h6 class="analytics-section-title">Control Family Compliance</h6>
+                @if (Model.ControlFamilies.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover analytics-table">
+                            <thead>
+                                <tr>
+                                    <th>Family</th>
+                                    <th>Name</th>
+                                    <th class="text-center">Total</th>
+                                    <th class="text-center">Implemented</th>
+                                    <th class="text-center">Compliant</th>
+                                    <th class="text-center">Implementation %</th>
+                                    <th class="text-center">Compliance %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var family in Model.ControlFamilies)
+                                {
+                                    var implClass = family.ImplementationPercent >= 80 ? "status-success" :
+                                                    family.ImplementationPercent >= 50 ? "status-warning" : "status-danger";
+                                    var compClass = family.CompliancePercent >= 80 ? "status-success" :
+                                                    family.CompliancePercent >= 50 ? "status-warning" : "status-danger";
+                                    <tr>
+                                        <td><strong>@family.FamilyId</strong></td>
+                                        <td>@family.FamilyName</td>
+                                        <td class="text-center">@family.TotalControls</td>
+                                        <td class="text-center">@family.ImplementedControls</td>
+                                        <td class="text-center">@family.CompliantControls</td>
+                                        <td class="text-center">
+                                            <span class="@implClass fw-bold">@family.ImplementationPercent%</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="@compClass fw-bold">@family.CompliancePercent%</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="analytics-alert-info">
+                        <i class="bi bi-info-circle me-2 status-info"></i>
+                        No control implementations found. Start by adding control implementations to your site.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

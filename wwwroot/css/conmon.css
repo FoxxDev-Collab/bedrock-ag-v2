@@ -1,0 +1,317 @@
+/* Continuous Monitoring (ConMon) Styles */
+
+/* Requirement Cards */
+.requirement-card {
+    transition: all 0.3s ease;
+}
+
+.requirement-card:hover {
+    transform: translateY(-2px);
+}
+
+.requirement-card .card.border-danger {
+    border-width: 2px !important;
+    box-shadow: 0 0 0 0.1rem rgba(var(--bs-danger-rgb), 0.25);
+}
+
+/* Activity Status */
+.activity-status-scheduled {
+    border-left: 4px solid #6c757d;
+}
+
+.activity-status-in-progress {
+    border-left: 4px solid #0d6efd;
+}
+
+.activity-status-completed {
+    border-left: 4px solid #198754;
+}
+
+.activity-status-overdue {
+    border-left: 4px solid #dc3545;
+}
+
+.activity-status-skipped {
+    border-left: 4px solid #ffc107;
+}
+
+/* ConMon Metrics Cards */
+.conmon-metric-card {
+    transition: all 0.3s ease;
+}
+
+.conmon-metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.conmon-metric-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Frequency Badges */
+.frequency-badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+}
+
+/* Timeline Styles */
+.conmon-timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.conmon-timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--bs-border-color);
+}
+
+.conmon-timeline-item {
+    position: relative;
+    margin-bottom: 1.5rem;
+}
+
+.conmon-timeline-dot {
+    position: absolute;
+    left: -26px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--bs-white);
+    border: 2px solid var(--bs-primary);
+    z-index: 1;
+}
+
+.conmon-timeline-dot.success {
+    border-color: var(--bs-success);
+}
+
+.conmon-timeline-dot.danger {
+    border-color: var(--bs-danger);
+}
+
+.conmon-timeline-dot.warning {
+    border-color: var(--bs-warning);
+}
+
+/* Priority Indicators */
+.priority-indicator {
+    width: 4px;
+    height: 100%;
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.priority-critical {
+    background: linear-gradient(180deg, #dc3545 0%, #c82333 100%);
+}
+
+.priority-high {
+    background: linear-gradient(180deg, #ffc107 0%, #e0a800 100%);
+}
+
+.priority-medium {
+    background: linear-gradient(180deg, #0d6efd 0%, #0b5ed7 100%);
+}
+
+.priority-low {
+    background: linear-gradient(180deg, #6c757d 0%, #5a6268 100%);
+}
+
+/* ConMon Dashboard Widgets */
+.conmon-widget {
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.conmon-widget-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.conmon-widget-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--bs-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.conmon-widget-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.conmon-widget-trend {
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+/* ConMon Strategy Status */
+.strategy-status-draft {
+    background-color: #fff3cd;
+    border-color: #ffc107;
+    color: #856404;
+}
+
+.strategy-status-approved {
+    background-color: #d1ecf1;
+    border-color: #0dcaf0;
+    color: #055160;
+}
+
+.strategy-status-active {
+    background-color: #d1e7dd;
+    border-color: #198754;
+    color: #0f5132;
+}
+
+.strategy-status-archived {
+    background-color: #e2e3e5;
+    border-color: #6c757d;
+    color: #383d41;
+}
+
+/* Monitoring Type Icons */
+.monitoring-type-icon {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    margin-right: 0.5rem;
+}
+
+.monitoring-type-assessment {
+    background-color: rgba(13, 110, 253, 0.1);
+    color: #0d6efd;
+}
+
+.monitoring-type-scan {
+    background-color: rgba(220, 53, 69, 0.1);
+    color: #dc3545;
+}
+
+.monitoring-type-review {
+    background-color: rgba(25, 135, 84, 0.1);
+    color: #198754;
+}
+
+.monitoring-type-test {
+    background-color: rgba(255, 193, 7, 0.1);
+    color: #ffc107;
+}
+
+/* Evidence Link Indicators */
+.evidence-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    background-color: rgba(13, 110, 253, 0.1);
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: #0d6efd;
+}
+
+.evidence-indicator i {
+    width: 14px;
+    height: 14px;
+}
+
+/* Overdue Indicators */
+.overdue-badge {
+    animation: pulse-danger 2s infinite;
+}
+
+@keyframes pulse-danger {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(220, 53, 69, 0);
+    }
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .conmon-widget-value {
+        font-size: 1.5rem;
+    }
+
+    .conmon-timeline {
+        padding-left: 20px;
+    }
+
+    .conmon-timeline-dot {
+        left: -18px;
+        width: 12px;
+        height: 12px;
+    }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+    .requirement-card .card.border-danger {
+        border-color: #dc3545 !important;
+    }
+
+    .conmon-timeline::before {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .conmon-timeline-dot {
+        background: var(--bs-dark);
+    }
+
+    .card.bg-info-subtle {
+        background-color: rgba(13, 202, 240, 0.15) !important;
+    }
+
+    .card.bg-info-subtle.border-info {
+        border-color: rgba(13, 202, 240, 0.5) !important;
+    }
+}
+
+/* Dark Mode Support - Theme Toggle */
+.dark .card.bg-info-subtle {
+    background-color: rgba(13, 202, 240, 0.15) !important;
+    color: var(--bs-body-color);
+}
+
+.dark .card.bg-info-subtle.border-info {
+    border-color: rgba(13, 202, 240, 0.5) !important;
+}
+
+.dark .card.bg-info-subtle .card-title,
+.dark .card.bg-info-subtle .card-text,
+.dark .card.bg-info-subtle ul {
+    color: var(--bs-body-color);
+}
+
+/* Print Styles */
+@media print {
+    .requirement-card {
+        page-break-inside: avoid;
+    }
+
+    .conmon-metric-card {
+        box-shadow: none !important;
+        border: 1px solid #dee2e6 !important;
+    }
+}

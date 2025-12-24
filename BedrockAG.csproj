@@ -1,0 +1,160 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>BedrockAG</RootNamespace>
+    <!-- Version Information -->
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <!-- Suppress CA1416 warnings - this is a Windows-only application -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Exclude working-iis and Migrations_Backup folders from build -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);working-iis\**;Migrations_Backup\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <!-- IIS Deployment Configuration - Self-contained with separate DLLs -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- Self-contained: includes .NET runtime (no installation required) -->
+    <SelfContained>false</SelfContained>
+
+    <!-- Don't trim - SQLite and EF Core need full framework -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <!-- Allow disabling the automatic deployment zip if needed -->
+  <PropertyGroup>
+    <!-- Set to false to skip creating the deployment zip during publish -->
+    <CreateDeploymentZip>false</CreateDeploymentZip>
+
+    <!-- Prevent EF from generating idempotent SQL scripts during publish (SQLite doesn't support idempotent scripts) -->
+    <GenerateEntityFrameworkSqlScripts>false</GenerateEntityFrameworkSqlScripts>
+    <GenerateEFSQLScripts>false</GenerateEFSQLScripts>
+    <GenerateEFSqlScripts>false</GenerateEFSqlScripts>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.11" />
+    <!-- SQLCipher for encrypted database (STIG SC-28 compliance - encryption at rest) -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.Core" Version="8.0.11" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlcipher" Version="2.1.10" />
+    <!-- SQL Server support for enterprise deployments -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.11" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.11">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
+    <PackageReference Include="System.DirectoryServices" Version="8.0.0" />
+    <PackageReference Include="System.DirectoryServices.AccountManagement" Version="8.0.0" />
+    <PackageReference Include="System.DirectoryServices.Protocols" Version="8.0.0" />
+  </ItemGroup>
+
+  <!-- Add compatibility pack for Windows-only APIs such as installers -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.Compatibility" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Installers\" />
+    <Folder Include="Migrations\" />
+  </ItemGroup>
+
+  <!-- Include IIS deployment files in publish output -->
+  <ItemGroup>
+    <!-- web.config is automatically included by SDK, just update its copy behavior -->
+    <Content Update="web.config" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="install.cmd" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="uninstall.cmd" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="IIS-DEPLOYMENT.md" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Update NIST catalog data file copy behavior (already included by SDK) -->
+    <Content Update="Data\catalog.json" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Include SQL migration files for both SQLite and SQL Server -->
+    <Content Include="SQL\Migrations\SQLite\*.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="SQL\Migrations\SqlServer\*.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Clean up junk folders from publish output -->
+  <Target Name="CleanupPublishOutput" AfterTargets="Publish">
+    <PropertyGroup>
+      <PublishDir>$(PublishDir.TrimEnd('\'))</PublishDir>
+    </PropertyGroup>
+
+    <Message Importance="high" Text="Cleaning up junk folders from publish output..." />
+
+    <!-- Remove nested and unnecessary folders -->
+    <RemoveDir Directories="$(PublishDir)\publish" />
+    <RemoveDir Directories="$(PublishDir)\web-package" />
+    <RemoveDir Directories="$(PublishDir)\win-x64" />
+    <RemoveDir Directories="$(PublishDir)\deploy" />
+    <RemoveDir Directories="$(PublishDir)\docs" />
+    <RemoveDir Directories="$(PublishDir)\Deployment" />
+
+    <Message Importance="high" Text="Cleanup complete" />
+  </Target>
+
+  <!-- Copy deployment files to publish output -->
+  <Target Name="CopyDeploymentFiles" AfterTargets="CleanupPublishOutput">
+    <PropertyGroup>
+      <PublishDir>$(PublishDir.TrimEnd('\'))</PublishDir>
+      <DeploymentSourceFolder>$(MSBuildProjectDirectory)\Deployment</DeploymentSourceFolder>
+    </PropertyGroup>
+
+    <!-- Create Prerequisites folder in publish directory -->
+    <MakeDir Directories="$(PublishDir)\Prerequisites" />
+
+    <!-- Collect deployment files only if they exist to avoid failing publish when Deployment is empty -->
+    <ItemGroup>
+      <DeploymentFiles Include="$(DeploymentSourceFolder)\install.cmd" Condition="Exists('$(DeploymentSourceFolder)\install.cmd')" />
+      <DeploymentFiles Include="$(DeploymentSourceFolder)\install-prerequisites.cmd" Condition="Exists('$(DeploymentSourceFolder)\install-prerequisites.cmd')" />
+      <DeploymentFiles Include="$(DeploymentSourceFolder)\uninstall.cmd" Condition="Exists('$(DeploymentSourceFolder)\uninstall.cmd')" />
+      <DeploymentFiles Include="$(DeploymentSourceFolder)\exclude.txt" Condition="Exists('$(DeploymentSourceFolder)\exclude.txt')" />
+
+      <!-- Copy all .txt files if the folder exists (will be empty if none match) -->
+      <DeploymentTxtFiles Include="$(DeploymentSourceFolder)\*.txt" Condition="Exists('$(DeploymentSourceFolder)')" />
+
+      <!-- Hosting bundle pattern - include only if folder exists -->
+      <HostingBundleFiles Include="$(DeploymentSourceFolder)\dotnet-hosting-*.exe" Condition="Exists('$(DeploymentSourceFolder)')" />
+    </ItemGroup>
+
+    <!-- Copy deployment scripts (no-op if none exist) -->
+    <Copy SourceFiles="@(DeploymentFiles)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" />
+
+    <!-- Copy all .txt files from Deployment folder (no-op if none exist) -->
+    <Copy SourceFiles="@(DeploymentTxtFiles)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" />
+
+    <!-- Copy hosting bundle installer if present -->
+    <Copy SourceFiles="@(HostingBundleFiles)" DestinationFolder="$(PublishDir)\Prerequisites" SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" />
+
+    <Message Importance="high" Text="Copied deployment files to $(PublishDir)" />
+  </Target>
+
+  <!-- Auto-create deployment zip after publish -->
+  <Target Name="ZipPublishOutput" AfterTargets="CopyDeploymentFiles" Condition="'$(CreateDeploymentZip)' == 'true'">
+    <PropertyGroup>
+      <PublishDir>$(PublishDir.TrimEnd('\'))</PublishDir>
+      <DeploymentFolder>$(MSBuildProjectDirectory)\Deployment</DeploymentFolder>
+      <ZipFileName>BedrockAG-Deploy-$(Configuration)-$(RuntimeIdentifier).zip</ZipFileName>
+      <ZipPath>$(DeploymentFolder)\$(ZipFileName)</ZipPath>
+    </PropertyGroup>
+
+    <!-- Ensure Deployment folder exists -->
+    <MakeDir Directories="$(DeploymentFolder)" ContinueOnError="WarnAndContinue" />
+
+    <Message Importance="high" Text="======================================" />
+    <Message Importance="high" Text="Creating deployment zip..." />
+    <Message Importance="high" Text="Source: $(PublishDir)" />
+    <Message Importance="high" Text="Destination: $(ZipPath)" />
+
+    <ZipDirectory SourceDirectory="$(PublishDir)" DestinationFile="$(ZipPath)" Overwrite="true" ContinueOnError="WarnAndContinue" />
+
+    <Message Importance="high" Text="Deployment package ready: $(ZipFileName)" />
+    <Message Importance="high" Text="Location: $(ZipPath)" />
+    <Message Importance="high" Text="======================================" />
+  </Target>
+
+</Project>

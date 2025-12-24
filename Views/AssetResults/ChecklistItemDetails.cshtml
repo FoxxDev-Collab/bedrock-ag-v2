@@ -1,0 +1,501 @@
+@model Compliance_Tracker.Models.ChecklistItem
+
+@{
+    ViewData["Title"] = $"Checklist Item Details - {Model.Finding.VulnId}";
+    var checklist = ViewData["Checklist"] as Compliance_Tracker.Models.Checklist;
+    var stig = Model.STIGLibraryItem;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Checklist Item Details</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@checklist?.AssetId">Asset Results</a></li>
+                    <li class="breadcrumb-item"><a asp-action="ViewChecklist" asp-route-id="@checklist?.Id">@checklist?.Name</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@Model.Finding.VulnId</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-9">
+            <!-- Scan Result Status -->
+            <div class="card mb-3 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">Scan Result</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3">Status</dt>
+                        <dd class="col-sm-9">
+                            @{
+                                var resultBadge = Model.Finding.Result?.ToLower() switch
+                                {
+                                    "pass" => "bg-success",
+                                    "fail" => "bg-danger",
+                                    "notapplicable" => "bg-secondary",
+                                    "notchecked" => "bg-warning",
+                                    _ => "bg-secondary"
+                                };
+                                var resultText = Model.Finding.Result?.ToLower() switch
+                                {
+                                    "pass" => "Pass",
+                                    "fail" => "Fail",
+                                    "notapplicable" => "Not Applicable",
+                                    "notchecked" => "Not Checked",
+                                    _ => Model.Finding.Result ?? "Unknown"
+                                };
+                            }
+                            <span class="badge @resultBadge">@resultText</span>
+                        </dd>
+
+                        <dt class="col-sm-3">Last Scan Date</dt>
+                        <dd class="col-sm-9">@Model.Finding.LastScanDate.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+
+                        <dt class="col-sm-3">First Detected</dt>
+                        <dd class="col-sm-9">@Model.Finding.FirstDetectedDate.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+
+                        @if (!string.IsNullOrEmpty(Model.Finding.LastScanFileName))
+                        {
+                            <dt class="col-sm-3">Source File</dt>
+                            <dd class="col-sm-9"><small class="text-muted">@Model.Finding.LastScanFileName</small></dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.Finding.Message))
+                        {
+                            <dt class="col-sm-12 mt-2">Finding Details</dt>
+                            <dd class="col-sm-12">
+                                <pre class="mb-0" style="white-space: pre-wrap;">@Model.Finding.Message</pre>
+                            </dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+
+            @if (stig != null)
+            {
+                <!-- Rule Header -->
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title mb-0">@stig.RuleTitle</h5>
+                            <small class="text-muted-foreground">@stig.VulnId / @stig.RuleVersion</small>
+                        </div>
+                        <div>
+                            @{
+                                var severityClass = stig.Severity?.ToLower() switch
+                                {
+                                    "high" => "bg-danger",
+                                    "medium" => "bg-warning",
+                                    "low" => "bg-info",
+                                    _ => "bg-secondary"
+                                };
+                            }
+                            <span class="badge @severityClass me-2">@(stig.Severity?.ToUpper() ?? "UNKNOWN")</span>
+                            <span class="badge bg-secondary">@stig.CAT</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-3">Rule ID</dt>
+                            <dd class="col-sm-9"><code>@stig.RuleId</code></dd>
+
+                            <dt class="col-sm-3">Group ID</dt>
+                            <dd class="col-sm-9"><code>@stig.GroupId</code></dd>
+
+                            <dt class="col-sm-3">SRG Title</dt>
+                            <dd class="col-sm-9">@stig.SRGTitle</dd>
+
+                            <dt class="col-sm-3">Weight</dt>
+                            <dd class="col-sm-9">@stig.Weight</dd>
+
+                            @if (!string.IsNullOrEmpty(stig.CCIReferences))
+                            {
+                                <dt class="col-sm-3">CCI References</dt>
+                                <dd class="col-sm-9">
+                                    @foreach (var cci in stig.CCIReferences.Split(','))
+                                    {
+                                        <span class="badge bg-primary me-1">@cci.Trim()</span>
+                                    }
+                                </dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(stig.LegacyIds))
+                            {
+                                <dt class="col-sm-3">Legacy IDs</dt>
+                                <dd class="col-sm-9"><small class="text-muted-foreground">@stig.LegacyIds</small></dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+
+                <!-- Vulnerability Discussion -->
+                @if (!string.IsNullOrEmpty(stig.VulnDiscussion))
+                {
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0">Vulnerability Discussion</h6>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-0">@stig.VulnDiscussion</p>
+                        </div>
+                    </div>
+                }
+
+                <!-- Fix Text -->
+                @if (!string.IsNullOrEmpty(stig.FixText))
+                {
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0">Fix Text</h6>
+                            @if (!string.IsNullOrEmpty(stig.FixId))
+                            {
+                                <small class="text-muted-foreground">@stig.FixId</small>
+                            }
+                        </div>
+                        <div class="card-body">
+                            <pre class="mb-0" style="white-space: pre-wrap;">@stig.FixText</pre>
+                        </div>
+                    </div>
+                }
+
+                <!-- Check Content -->
+                @if (!string.IsNullOrEmpty(stig.CheckContent))
+                {
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0">Check Content</h6>
+                            @if (!string.IsNullOrEmpty(stig.CheckId))
+                            {
+                                <small class="text-muted-foreground">@stig.CheckId</small>
+                            }
+                        </div>
+                        <div class="card-body">
+                            <pre class="mb-0" style="white-space: pre-wrap;">@stig.CheckContent</pre>
+                        </div>
+                    </div>
+                }
+
+                <!-- Additional Information -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Additional Information</h6>
+                    </div>
+                    <div class="card-body">
+                        @if (!string.IsNullOrEmpty(stig.SeverityOverrideGuidance))
+                        {
+                            <div class="mb-3">
+                                <strong>Severity Override Guidance:</strong>
+                                <p class="mb-0">@stig.SeverityOverrideGuidance</p>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(stig.PotentialImpacts))
+                        {
+                            <div class="mb-3">
+                                <strong>Potential Impacts:</strong>
+                                <p class="mb-0">@stig.PotentialImpacts</p>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(stig.Mitigations))
+                        {
+                            <div class="mb-3">
+                                <strong>Mitigations:</strong>
+                                <p class="mb-0">@stig.Mitigations</p>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(stig.Responsibility))
+                        {
+                            <div class="mb-3">
+                                <strong>Responsibility:</strong>
+                                <p class="mb-0">@stig.Responsibility</p>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(stig.IAControls))
+                        {
+                            <div class="mb-3">
+                                <strong>IA Controls:</strong>
+                                <p class="mb-0">@stig.IAControls</p>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(stig.Documentable))
+                        {
+                            <div class="mb-3">
+                                <strong>Documentable:</strong>
+                                <p class="mb-0">@stig.Documentable</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Implementation Details -->
+                @if (!string.IsNullOrEmpty(stig.ImplementationNotes))
+                {
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0">Implementation Notes</h6>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-0">@stig.ImplementationNotes</p>
+                            @if (stig.ImplementationDate.HasValue)
+                            {
+                                <small class="text-muted-foreground d-block mt-2">
+                                    Implemented: @stig.ImplementationDate.Value.ToLocalTime().ToString("MM/dd/yyyy")
+                                </small>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <!-- No STIG Data Available -->
+                <div class="alert alert-warning">
+                    <strong>No STIG Library Data Available</strong>
+                    <p class="mb-0">This finding does not have matching data in the STIG Library. Only scan result information is available.</p>
+                </div>
+
+                <!-- Basic Finding Information -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Finding Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-3">Vuln ID</dt>
+                            <dd class="col-sm-9"><code>@Model.Finding.VulnId</code></dd>
+
+                            @if (!string.IsNullOrEmpty(Model.Finding.RuleId))
+                            {
+                                <dt class="col-sm-3">Rule ID</dt>
+                                <dd class="col-sm-9"><code>@Model.Finding.RuleId</code></dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(Model.Finding.RuleVersion))
+                            {
+                                <dt class="col-sm-3">Rule Version</dt>
+                                <dd class="col-sm-9">@Model.Finding.RuleVersion</dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(Model.Finding.Severity))
+                            {
+                                <dt class="col-sm-3">Severity</dt>
+                                <dd class="col-sm-9">@Model.Finding.Severity</dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(Model.Finding.CAT))
+                            {
+                                <dt class="col-sm-3">CAT</dt>
+                                <dd class="col-sm-9"><span class="badge bg-secondary">@Model.Finding.CAT</span></dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(Model.Finding.CCIReferences))
+                            {
+                                <dt class="col-sm-3">CCI References</dt>
+                                <dd class="col-sm-9">
+                                    @foreach (var cci in Model.Finding.CCIReferences.Split(','))
+                                    {
+                                        <span class="badge bg-primary me-1">@cci.Trim()</span>
+                                    }
+                                </dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-md-3">
+            <!-- Actions Card -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-action="ViewChecklist" asp-route-id="@checklist?.Id" class="btn btn-primary">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                            Back to Checklist
+                        </a>
+                        @if (stig != null)
+                        {
+                            <a asp-controller="STIGLibrary" asp-action="Details" asp-route-id="@stig.Id" class="btn btn-outline-primary">
+                                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                                View in STIG Library
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Checklist Info -->
+            @if (checklist != null)
+            {
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Checklist Information</h6>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row small mb-0 text-muted-foreground">
+                            <dt class="col-5">Checklist:</dt>
+                            <dd class="col-7">@checklist.Name</dd>
+
+                            <dt class="col-5">Asset:</dt>
+                            <dd class="col-7">@checklist.Asset?.Name</dd>
+
+                            @if (!string.IsNullOrEmpty(checklist.BenchmarkId))
+                            {
+                                <dt class="col-5">Benchmark:</dt>
+                                <dd class="col-7"><code>@checklist.BenchmarkId</code></dd>
+                            }
+
+                            <dt class="col-5">Status:</dt>
+                            <dd class="col-7">
+                                @{
+                                    var statusBadge = checklist.Status?.ToLower() switch
+                                    {
+                                        "draft" => "bg-secondary",
+                                        "inreview" => "bg-warning",
+                                        "approved" => "bg-success",
+                                        "submitted" => "bg-info",
+                                        _ => "bg-secondary"
+                                    };
+                                }
+                                <span class="badge @statusBadge">@checklist.Status</span>
+                            </dd>
+
+                            <dt class="col-5">Created:</dt>
+                            <dd class="col-7">@checklist.CreatedDate.ToLocalTime().ToString("MM/dd/yyyy")</dd>
+
+                            @if (!string.IsNullOrEmpty(checklist.CreatedBy))
+                            {
+                                <dt class="col-5">Created By:</dt>
+                                <dd class="col-7">@checklist.CreatedBy</dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+            }
+
+            @if (stig != null)
+            {
+                <!-- Implementation Status -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Implementation Status</h6>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row small mb-0">
+                            <dt class="col-6">Applicable:</dt>
+                            <dd class="col-6">
+                                @if (stig.IsApplicable)
+                                {
+                                    <span class="badge bg-success">Yes</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">No</span>
+                                }
+                            </dd>
+
+                            <dt class="col-6">Implemented:</dt>
+                            <dd class="col-6">
+                                @if (stig.IsImplemented)
+                                {
+                                    <span class="badge bg-success">Yes</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">No</span>
+                                }
+                            </dd>
+
+                            @if (!string.IsNullOrEmpty(stig.ComplianceStatus))
+                            {
+                                <dt class="col-12 mt-2">Compliance Status:</dt>
+                                <dd class="col-12">
+                                    <span class="badge bg-info">@stig.ComplianceStatus</span>
+                                </dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+
+                <!-- Benchmark Info -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Benchmark Information</h6>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row small mb-0 text-muted-foreground">
+                            <dt class="col-5">Title:</dt>
+                            <dd class="col-7">@stig.Title</dd>
+
+                            <dt class="col-5">Benchmark:</dt>
+                            <dd class="col-7"><code>@stig.BenchmarkId</code></dd>
+
+                            @if (!string.IsNullOrEmpty(stig.Version))
+                            {
+                                <dt class="col-5">Version:</dt>
+                                <dd class="col-7">@stig.Version</dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(stig.Release))
+                            {
+                                <dt class="col-5">Release:</dt>
+                                <dd class="col-7">@stig.Release</dd>
+                            }
+
+                            @if (stig.BenchmarkDate.HasValue)
+                            {
+                                <dt class="col-5">Date:</dt>
+                                <dd class="col-7">@stig.BenchmarkDate.Value.ToString("MM/dd/yyyy")</dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+
+                <!-- Audit Information -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Audit Information</h6>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row small mb-0 text-muted-foreground">
+                            <dt class="col-5">Source File:</dt>
+                            <dd class="col-7">@stig.SourceFileName</dd>
+
+                            <dt class="col-5">Imported:</dt>
+                            <dd class="col-7">@stig.ImportDate?.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+
+                            @if (!string.IsNullOrEmpty(stig.ImportedBy))
+                            {
+                                <dt class="col-5">Imported By:</dt>
+                                <dd class="col-7">@stig.ImportedBy</dd>
+                            }
+
+                            @if (stig.LastModifiedDate.HasValue)
+                            {
+                                <dt class="col-5">Modified:</dt>
+                                <dd class="col-7">@stig.LastModifiedDate.Value.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(stig.ModifiedBy))
+                            {
+                                <dt class="col-5">Modified By:</dt>
+                                <dd class="col-7">@stig.ModifiedBy</dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

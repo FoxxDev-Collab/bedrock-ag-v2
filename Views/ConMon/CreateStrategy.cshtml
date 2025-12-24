@@ -1,0 +1,188 @@
+@model Compliance_Tracker.Models.ConMonStrategy
+@{
+    ViewData["Title"] = "Create Continuous Monitoring Strategy";
+    var site = ViewBag.Site as Compliance_Tracker.Models.Site;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i data-lucide="file-plus" class="text-primary me-2"></i>
+                Create Continuous Monitoring Strategy
+            </h2>
+            <p class="text-muted-foreground mb-0">@site?.Name</p>
+        </div>
+        <a href="@Url.Action("Index", new { siteId = Model.SiteId })" class="btn btn-outline-secondary">
+            <i data-lucide="x" class="me-1"></i> Cancel
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <form asp-action="CreateStrategy" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="SiteId" />
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Strategy Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label asp-for="StrategyName" class="form-label">Strategy Name</label>
+                                <input asp-for="StrategyName" class="form-control" />
+                                <span asp-validation-for="StrategyName" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="Version" class="form-label">Version</label>
+                                <input asp-for="Version" class="form-control" />
+                                <span asp-validation-for="Version" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="EffectiveDate" class="form-label">Effective Date</label>
+                                <input asp-for="EffectiveDate" type="date" class="form-control" />
+                                <span asp-validation-for="EffectiveDate" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="ReviewDate" class="form-label">Review Date</label>
+                                <input asp-for="ReviewDate" type="date" class="form-control" />
+                                <span asp-validation-for="ReviewDate" class="text-danger"></span>
+                                <div class="form-text">Annual review required per CA-7</div>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Objective" class="form-label">Objective</label>
+                                <textarea asp-for="Objective" class="form-control" rows="3"></textarea>
+                                <div class="form-text">Overall monitoring objectives for SSP Attachment 13</div>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Scope" class="form-label">Scope</label>
+                                <textarea asp-for="Scope" class="form-control" rows="3"></textarea>
+                                <div class="form-text">What systems and components are monitored</div>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Methodology" class="form-label">Methodology</label>
+                                <textarea asp-for="Methodology" class="form-control" rows="3"></textarea>
+                                <div class="form-text">How monitoring will be performed</div>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Roles" class="form-label">Roles & Responsibilities</label>
+                                <textarea asp-for="Roles" class="form-control" rows="4"></textarea>
+                                <div class="form-text">Define who is responsible for monitoring activities</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Default Monitoring Frequencies</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label asp-for="DefaultAssessmentFrequencyDays" class="form-label">Assessment Frequency (days)</label>
+                                <input asp-for="DefaultAssessmentFrequencyDays" type="number" class="form-control" />
+                                <div class="form-text">Default: 365 (Annual)</div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="DefaultVulnScanFrequencyDays" class="form-label">Vulnerability Scan Frequency (days)</label>
+                                <input asp-for="DefaultVulnScanFrequencyDays" type="number" class="form-control" />
+                                <div class="form-text">Default: 30 (Monthly)</div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="DefaultReviewFrequencyDays" class="form-label">Review Frequency (days)</label>
+                                <input asp-for="DefaultReviewFrequencyDays" type="number" class="form-control" />
+                                <div class="form-text">Default: 90 (Quarterly)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Alerting & Automation</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="DaysPriorToAlert" class="form-label">Days Prior to Alert</label>
+                                <input asp-for="DaysPriorToAlert" type="number" class="form-control" />
+                                <div class="form-text">Alert users before monitoring is due</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check mt-4">
+                                    <input asp-for="AutoCreateCalendarEvents" class="form-check-input" />
+                                    <label asp-for="AutoCreateCalendarEvents" class="form-check-label">
+                                        Auto-create Calendar Events
+                                    </label>
+                                    <div class="form-text">Automatically create calendar events for monitoring activities</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="save" class="me-1"></i> Create Strategy
+                    </button>
+                    <a href="@Url.Action("Index", new { siteId = Model.SiteId })" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card bg-info-subtle border-info">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i data-lucide="info" class="me-2"></i>
+                        NIST 800-53 CA-7
+                    </h6>
+                    <p class="card-text small mb-2">
+                        <strong>Continuous Monitoring</strong> requires organizations to develop and implement a continuous monitoring strategy that:
+                    </p>
+                    <ul class="small mb-0">
+                        <li>Establishes a monitoring program</li>
+                        <li>Defines metrics to be monitored</li>
+                        <li>Establishes monitoring frequencies</li>
+                        <li>Defines ongoing assessments</li>
+                        <li>Establishes response actions to risk</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i data-lucide="lightbulb" class="me-2"></i>
+                        Tips
+                    </h6>
+                    <ul class="small mb-0">
+                        <li>Start with high-priority controls (CA-2, RA-5, AU-6)</li>
+                        <li>Use templates to quickly populate requirements</li>
+                        <li>Align frequencies with NIST 800-53A guidance</li>
+                        <li>Document roles clearly for audit evidence</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

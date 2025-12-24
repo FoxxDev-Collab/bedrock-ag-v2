@@ -1,0 +1,321 @@
+@model IEnumerable<Compliance_Tracker.Models.TaskBoardItem>
+@{
+    ViewData["Title"] = "Task Board";
+    var todoItems = ViewBag.TodoItems as List<Compliance_Tracker.Models.TaskBoardItem> ?? new List<Compliance_Tracker.Models.TaskBoardItem>();
+    var inProgressItems = ViewBag.InProgressItems as List<Compliance_Tracker.Models.TaskBoardItem> ?? new List<Compliance_Tracker.Models.TaskBoardItem>();
+    var inReviewItems = ViewBag.InReviewItems as List<Compliance_Tracker.Models.TaskBoardItem> ?? new List<Compliance_Tracker.Models.TaskBoardItem>();
+    var doneItems = ViewBag.DoneItems as List<Compliance_Tracker.Models.TaskBoardItem> ?? new List<Compliance_Tracker.Models.TaskBoardItem>();
+    var blockedItems = ViewBag.BlockedItems as List<Compliance_Tracker.Models.TaskBoardItem> ?? new List<Compliance_Tracker.Models.TaskBoardItem>();
+}
+
+<div class="container-fluid">
+    @Html.AntiForgeryToken()
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3">Task Board</h1>
+            <p class="text-muted-foreground">Manage and track work items across your teams</p>
+        </div>
+        <div class="d-flex gap-2">
+            <div class="btn-group" role="group">
+                <a asp-action="Index" asp-route-view="kanban" class="btn btn-outline-primary active">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    Board
+                </a>
+                <a asp-action="Index" asp-route-view="list" class="btn btn-outline-primary">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                    List
+                </a>
+            </div>
+            <a asp-controller="WorkItem" asp-action="Create" class="btn btn-primary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                Create Task
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <input type="hidden" name="view" value="kanban" />
+                <div class="col-md-2">
+                    <label class="form-label">Filter</label>
+                    <select name="filter" class="form-select">
+                        <option value="">All Tasks</option>
+                        <option value="my" selected="@(ViewBag.Filter == "my")">My Tasks</option>
+                        <option value="myteams" selected="@(ViewBag.Filter == "myteams")">My Teams</option>
+                        <option value="unassigned" selected="@(ViewBag.Filter == "unassigned")">Unassigned</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Team</label>
+                    <select name="teamId" class="form-select">
+                        <option value="">All Teams</option>
+                        @foreach (var team in ViewBag.Teams as List<Compliance_Tracker.Models.Team> ?? new List<Compliance_Tracker.Models.Team>())
+                        {
+                            <option value="@team.Id" selected="@(ViewBag.TeamId == team.Id)">@team.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Priority</label>
+                    <select name="priority" class="form-select">
+                        <option value="">All Priorities</option>
+                        <option value="Critical" selected="@(ViewBag.Priority == "Critical")">Critical</option>
+                        <option value="High" selected="@(ViewBag.Priority == "High")">High</option>
+                        <option value="Medium" selected="@(ViewBag.Priority == "Medium")">Medium</option>
+                        <option value="Low" selected="@(ViewBag.Priority == "Low")">Low</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Task Types</label>
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" name="includeAll" value="true" id="includeAllSwitch" checked="@ViewBag.IncludeAll">
+                        <label class="form-check-label" for="includeAllSwitch">
+                            Include POAMs, Milestones, and STP Tests
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">Apply</button>
+                    <a asp-action="Index" class="btn btn-secondary">Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Kanban Board -->
+    <div class="row g-3">
+        <!-- To Do Column -->
+        <div class="col-md">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0">To Do (@todoItems.Count)</h6>
+                </div>
+                <div class="card-body kanban-column" data-status="To Do">
+                    @foreach (var item in todoItems)
+                    {
+                        <partial name="_TaskBoardItemCard" model="item" />
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- In Progress Column -->
+        <div class="col-md">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0">In Progress (@inProgressItems.Count)</h6>
+                </div>
+                <div class="card-body kanban-column" data-status="In Progress">
+                    @foreach (var item in inProgressItems)
+                    {
+                        <partial name="_TaskBoardItemCard" model="item" />
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- In Review Column -->
+        <div class="col-md">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">In Review (@inReviewItems.Count)</h6>
+                </div>
+                <div class="card-body kanban-column" data-status="In Review">
+                    @foreach (var item in inReviewItems)
+                    {
+                        <partial name="_TaskBoardItemCard" model="item" />
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Done Column -->
+        <div class="col-md">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0">Done (@doneItems.Count)</h6>
+                </div>
+                <div class="card-body kanban-column" data-status="Done">
+                    @foreach (var item in doneItems)
+                    {
+                        <partial name="_TaskBoardItemCard" model="item" />
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Blocked Column -->
+        <div class="col-md">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h6 class="mb-0">Blocked (@blockedItems.Count)</h6>
+                </div>
+                <div class="card-body kanban-column" data-status="Blocked">
+                    @foreach (var item in blockedItems)
+                    {
+                        <partial name="_TaskBoardItemCard" model="item" />
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script>
+        // Get CSRF token
+        function getAntiForgeryToken() {
+            return document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+        }
+
+        // Initialize drag-and-drop for all kanban columns
+        document.querySelectorAll('.kanban-column').forEach(function(column) {
+            new Sortable(column, {
+                group: 'kanban',
+                animation: 200,
+                easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: false,
+                fallbackOnBody: true,
+                swapThreshold: 0.65,
+                onStart: function(evt) {
+                    evt.item.style.opacity = '0.4';
+                },
+                onEnd: function(evt) {
+                    evt.item.style.opacity = '1';
+
+                    const workItemId = evt.item.dataset.workitemId;
+                    const itemType = evt.item.dataset.itemType;
+                    const newStatus = evt.to.dataset.status;
+
+                    // Only allow WorkItem drag and drop for now
+                    if (itemType !== 'WorkItem') {
+                        // Revert the move for non-WorkItems
+                        if (evt.from !== evt.to) {
+                            evt.from.appendChild(evt.item);
+                        }
+                        if (window.showToast) {
+                            window.showToast('Only Work Items can be moved via drag-and-drop', 'warning');
+                        }
+                        return;
+                    }
+
+                    // Update status via AJAX
+                    fetch('@Url.Action("UpdateStatus", "TaskBoard")', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': getAntiForgeryToken()
+                        },
+                        body: JSON.stringify({
+                            workItemId: parseInt(workItemId),
+                            newStatus: newStatus
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Show success toast
+                            if (window.showToast) {
+                                window.showToast(data.message || 'Status updated successfully', 'success');
+                            }
+                            
+                            // Update the count badges in column headers
+                            updateColumnCounts();
+                        } else {
+                            // Show error and revert the move
+                            if (window.showToast) {
+                                window.showToast(data.message || 'Failed to update status', 'error');
+                            }
+                            evt.from.appendChild(evt.item);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        if (window.showToast) {
+                            window.showToast('An error occurred while updating status', 'error');
+                        }
+                        // Revert the move
+                        evt.from.appendChild(evt.item);
+                    });
+                }
+            });
+        });
+
+        // Update column counts
+        function updateColumnCounts() {
+            document.querySelectorAll('.kanban-column').forEach(function(column) {
+                const status = column.dataset.status;
+                const count = column.querySelectorAll('.task-card').length;
+                const header = column.closest('.card').querySelector('.card-header h6');
+                if (header) {
+                    const statusText = header.textContent.split('(')[0].trim();
+                    header.textContent = `${statusText} (${count})`;
+                }
+            });
+        }
+    </script>
+}
+
+<style>
+    .kanban-column {
+        min-height: 500px;
+        background-color: var(--muted);
+        padding: 0.75rem;
+        border-radius: 6px;
+    }
+
+    .sortable-ghost {
+        opacity: 0.3 !important;
+        background: var(--primary);
+        border: 2px dashed var(--primary);
+    }
+
+    .sortable-chosen {
+        cursor: move !important;
+        transform: rotate(2deg);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .sortable-drag {
+        opacity: 1 !important;
+        cursor: grabbing !important;
+        transform: rotate(5deg);
+        transition: transform 0.2s ease;
+    }
+
+    .task-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: grab;
+        user-select: none;
+    }
+
+    .task-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .task-card:active {
+        cursor: grabbing;
+    }
+
+    /* Dark mode adjustments */
+    .dark .sortable-ghost {
+        background: var(--primary);
+        opacity: 0.2 !important;
+    }
+
+    .dark .sortable-chosen {
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .dark .task-card:hover {
+        box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
+    }
+</style>

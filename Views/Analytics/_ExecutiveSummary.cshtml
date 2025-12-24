@@ -1,0 +1,165 @@
+@model Compliance_Tracker.Models.ExecutiveSummaryViewModel
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="bi bi-speedometer2 me-2"></i>
+            Executive Summary
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <!-- Compliance Rate -->
+            <div class="col-xl-2 col-lg-4 col-md-6">
+                <div class="kpi-card">
+                    <div class="kpi-card-body py-3">
+                        <div class="kpi-label">Compliance Rate</div>
+                        <h2 class="kpi-value @(Model.OverallComplianceRate >= 80 ? "status-success" : Model.OverallComplianceRate >= 60 ? "status-warning" : "status-danger")">
+                            @Model.OverallComplianceRate.ToString("F1")%
+                        </h2>
+                        <div class="kpi-subtext">
+                            @if (Model.ComplianceTrend != 0)
+                            {
+                                <span class="@(Model.ComplianceTrend >= 0 ? "status-success" : "status-danger")">
+                                    <i class="bi bi-arrow-@(Model.ComplianceTrendDirection) me-1"></i>
+                                    @Math.Abs(Model.ComplianceTrend).ToString("F1")%
+                                </span>
+                            }
+                            else
+                            {
+                                <span>No change</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Security Score -->
+            <div class="col-xl-2 col-lg-4 col-md-6">
+                <div class="kpi-card">
+                    <div class="kpi-card-body py-3">
+                        <div class="kpi-label">Security Score</div>
+                        <h2 class="kpi-value @(Model.SecurityScore >= 80 ? "status-success" : Model.SecurityScore >= 60 ? "status-warning" : "status-danger")">
+                            @Model.SecurityScore.ToString("F0")
+                        </h2>
+                        <div class="kpi-subtext">out of 100</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Open POAMs -->
+            <div class="col-xl-2 col-lg-4 col-md-6">
+                <div class="kpi-card">
+                    <div class="kpi-card-body py-3">
+                        <div class="kpi-label">Open POAMs</div>
+                        <h2 class="kpi-value @(Model.OpenPOAMCount == 0 ? "status-success" : Model.OpenPOAMCount <= 5 ? "status-warning" : "status-danger")">
+                            @Model.OpenPOAMCount
+                        </h2>
+                        <div class="kpi-subtext">
+                            @if (Model.CriticalRiskPOAMCount > 0 || Model.HighRiskPOAMCount > 0)
+                            {
+                                <span class="status-danger">
+                                    @Model.CriticalRiskPOAMCount Critical, @Model.HighRiskPOAMCount High
+                                </span>
+                            }
+                            else
+                            {
+                                <span>No high-risk items</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CAT I Findings -->
+            <div class="col-xl-2 col-lg-4 col-md-6">
+                <div class="kpi-card">
+                    <div class="kpi-card-body py-3">
+                        <div class="kpi-label">CAT I Findings</div>
+                        <h2 class="kpi-value @(Model.CATIFindingsCount == 0 ? "status-success" : "status-danger")">
+                            @Model.CATIFindingsCount
+                        </h2>
+                        <div class="kpi-subtext">
+                            @if (Model.CATITrend != 0)
+                            {
+                                <span class="@(Model.CATITrend <= 0 ? "status-success" : "status-danger")">
+                                    <i class="bi bi-arrow-@(Model.CATITrendDirection) me-1"></i>
+                                    @Math.Abs(Model.CATITrend) this month
+                                </span>
+                            }
+                            else
+                            {
+                                <span>No change</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overdue ConMon -->
+            <div class="col-xl-2 col-lg-4 col-md-6">
+                <div class="kpi-card">
+                    <div class="kpi-card-body py-3">
+                        <div class="kpi-label">Overdue ConMon</div>
+                        <h2 class="kpi-value @(Model.OverdueConMonCount == 0 ? "status-success" : "status-danger")">
+                            @Model.OverdueConMonCount
+                        </h2>
+                        <div class="kpi-subtext">activities overdue</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- POAMs Closed -->
+            <div class="col-xl-2 col-lg-4 col-md-6">
+                <div class="kpi-card">
+                    <div class="kpi-card-body py-3">
+                        <div class="kpi-label">POAMs Closed</div>
+                        <h2 class="kpi-value status-success">
+                            @Model.POAMsClosedThisMonth
+                        </h2>
+                        <div class="kpi-subtext">
+                            <span>this month</span>
+                            @if (Model.POAMsClosedLastMonth > 0)
+                            {
+                                <span>(@Model.POAMsClosedLastMonth last)</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secondary metrics row -->
+        <div class="row g-3 mt-2">
+            <div class="col-md-6">
+                <div class="info-panel d-flex align-items-center justify-content-center gap-4">
+                    <div class="text-center">
+                        <div class="kpi-subtext">Assets</div>
+                        <strong class="fs-5">@Model.TotalAssets</strong>
+                    </div>
+                    <div class="vr"></div>
+                    <div class="text-center">
+                        <div class="kpi-subtext">Controls</div>
+                        <strong class="fs-5">@Model.TotalControls</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="info-panel d-flex align-items-center justify-content-center gap-4">
+                    <div class="text-center">
+                        <div class="kpi-subtext">Month-over-Month</div>
+                        @{
+                            var momChange = Model.POAMsClosedThisMonth - Model.POAMsClosedLastMonth;
+                            var momColor = momChange >= 0 ? "status-success" : "status-danger";
+                            var momIcon = momChange >= 0 ? "up" : "down";
+                        }
+                        <strong class="fs-5 @momColor">
+                            <i class="bi bi-arrow-@momIcon me-1"></i>
+                            @Math.Abs(momChange) POAMs
+                        </strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

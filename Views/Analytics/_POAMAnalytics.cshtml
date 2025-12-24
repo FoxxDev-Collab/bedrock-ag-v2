@@ -1,0 +1,208 @@
+@model Compliance_Tracker.Models.POAMAnalyticsViewModel
+
+<div class="card border-top-0 rounded-top-0">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="bi bi-list-check me-2"></i>
+            POA&M Analytics
+        </h5>
+        <form asp-controller="Analytics" asp-action="ExportPOAMAnalytics" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-success">
+                <i class="bi bi-file-earmark-excel me-1"></i>
+                Export
+            </button>
+        </form>
+    </div>
+    <div class="card-body">
+        <div class="row g-4">
+            <!-- Age Distribution -->
+            <div class="col-lg-6">
+                <h6 class="analytics-section-title">Age Distribution (Open POAMs)</h6>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>&lt; 30 days</span>
+                        <span class="status-success">@Model.AgeDistribution.Under30Days (@Model.AgeDistribution.Under30DaysPercent.ToString("F0")%)</span>
+                    </div>
+                    <div class="progress analytics-progress" style="height: 12px;">
+                        <div class="progress-bar bg-success" style="width: @Model.AgeDistribution.Under30DaysPercent%"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>30-60 days</span>
+                        <span class="status-warning">@Model.AgeDistribution.Days30To60 (@Model.AgeDistribution.Days30To60Percent.ToString("F0")%)</span>
+                    </div>
+                    <div class="progress analytics-progress" style="height: 12px;">
+                        <div class="progress-bar bg-warning" style="width: @Model.AgeDistribution.Days30To60Percent%"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>60-90 days</span>
+                        <span style="color: rgb(249, 115, 22);">@Model.AgeDistribution.Days60To90 (@Model.AgeDistribution.Days60To90Percent.ToString("F0")%)</span>
+                    </div>
+                    <div class="progress analytics-progress" style="height: 12px;">
+                        <div class="progress-bar" style="width: @Model.AgeDistribution.Days60To90Percent%; background-color: rgb(249, 115, 22);"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>&gt; 90 days</span>
+                        <span class="status-danger">@Model.AgeDistribution.Over90Days (@Model.AgeDistribution.Over90DaysPercent.ToString("F0")%)</span>
+                    </div>
+                    <div class="progress analytics-progress" style="height: 12px;">
+                        <div class="progress-bar bg-danger" style="width: @Model.AgeDistribution.Over90DaysPercent%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Breakdown -->
+            <div class="col-lg-3">
+                <h6 class="analytics-section-title">Status Breakdown</h6>
+                <table class="table table-sm analytics-table">
+                    <tbody>
+                        <tr>
+                            <td><span class="badge bg-secondary me-2">To Do</span></td>
+                            <td class="text-end">@Model.ToDoCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-primary me-2">In Progress</span></td>
+                            <td class="text-end">@Model.InProgressCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-info me-2">In Review</span></td>
+                            <td class="text-end">@Model.InReviewCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-warning text-dark me-2">Blocked</span></td>
+                            <td class="text-end">@Model.BlockedCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-success me-2">Done</span></td>
+                            <td class="text-end">@Model.DoneCount</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td><strong>Total</strong></td>
+                            <td class="text-end"><strong>@Model.TotalPOAMs</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Risk Distribution -->
+            <div class="col-lg-3">
+                <h6 class="analytics-section-title">Risk Levels (Open)</h6>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="risk-grid-card risk-critical">
+                            <div class="small status-danger">Critical</div>
+                            <strong class="fs-4 status-danger">@Model.CriticalRiskCount</strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="risk-grid-card risk-high">
+                            <div class="small" style="color: rgb(249, 115, 22);">High</div>
+                            <strong class="fs-4" style="color: rgb(249, 115, 22);">@Model.HighRiskCount</strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="risk-grid-card risk-medium">
+                            <div class="small status-info">Medium</div>
+                            <strong class="fs-4 status-info">@Model.MediumRiskCount</strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="risk-grid-card risk-low">
+                            <div class="small status-secondary">Low</div>
+                            <strong class="fs-4 status-secondary">@Model.LowRiskCount</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr class="my-4" style="border-color: var(--border);">
+
+        <div class="row g-4">
+            <!-- Closure Metrics -->
+            <div class="col-lg-4">
+                <h6 class="analytics-section-title">Closure Metrics</h6>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="metric-card metric-card-success">
+                            <div class="small status-success">Closed This Month</div>
+                            <strong class="fs-3 status-success">@Model.ClosedThisMonth</strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-card metric-card-secondary">
+                            <div class="small">Closed Last Month</div>
+                            <strong class="fs-3">@Model.ClosedLastMonth</strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-card metric-card-secondary">
+                            <div class="small">Avg Days to Close</div>
+                            <strong class="fs-3">@Model.AverageDaysToClose.ToString("F0")</strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-card metric-card-secondary">
+                            <div class="small">Median Days</div>
+                            <strong class="fs-3">@Model.MedianDaysToClose.ToString("F0")</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overdue POAMs Table -->
+            <div class="col-lg-8">
+                <h6 class="analytics-section-title">Overdue POAMs</h6>
+                @if (Model.OverduePOAMs.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover analytics-table">
+                            <thead>
+                                <tr>
+                                    <th>POA&M #</th>
+                                    <th>Title</th>
+                                    <th>Risk</th>
+                                    <th>Due Date</th>
+                                    <th>Days Overdue</th>
+                                    <th>Assigned</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var poam in Model.OverduePOAMs)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a href="@Url.Action("Details", "POAM", new { id = poam.Id })">
+                                                @poam.POAMNumber
+                                            </a>
+                                        </td>
+                                        <td class="text-truncate" style="max-width: 200px;" title="@poam.Title">@poam.Title</td>
+                                        <td><span class="badge @poam.RiskBadgeClass">@poam.RiskLevel</span></td>
+                                        <td>@poam.DueDate.ToString("MM/dd/yyyy")</td>
+                                        <td class="status-danger fw-bold">@poam.DaysOverdue days</td>
+                                        <td>@poam.AssignedTo</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="analytics-alert-success">
+                        <i class="bi bi-check-circle me-2 status-success"></i>
+                        No overdue POAMs - Great job!
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

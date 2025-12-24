@@ -1,0 +1,128 @@
+@model Compliance_Tracker.Models.Benchmark
+
+@{
+    ViewData["Title"] = "Create Benchmark";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Create Benchmark</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">STIG Library</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Benchmarks">Benchmarks</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Create</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-10">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">New Benchmark</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreateBenchmark" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="BenchmarkId" class="form-label"></label>
+                                <input asp-for="BenchmarkId" class="form-control" />
+                                <span asp-validation-for="BenchmarkId" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Version" class="form-label"></label>
+                                <input asp-for="Version" class="form-control" />
+                                <span asp-validation-for="Version" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Title" class="form-label"></label>
+                                <input asp-for="Title" class="form-control" />
+                                <span asp-validation-for="Title" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Description" class="form-label"></label>
+                                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                                <span asp-validation-for="Description" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Release" class="form-label"></label>
+                                <input asp-for="Release" class="form-control" />
+                                <span asp-validation-for="Release" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="BenchmarkDate" class="form-label"></label>
+                                <input asp-for="BenchmarkDate" type="date" class="form-control" />
+                                <span asp-validation-for="BenchmarkDate" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="StatusDate" class="form-label"></label>
+                                <input asp-for="StatusDate" type="date" class="form-control" />
+                                <span asp-validation-for="StatusDate" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Status" class="form-label"></label>
+                                <select asp-for="Status" class="form-select">
+                                    <option value="">-- Select Status --</option>
+                                    <option value="Draft">Draft</option>
+                                    <option value="Published">Published</option>
+                                    <option value="Deprecated">Deprecated</option>
+                                    <option value="Archived">Archived</option>
+                                </select>
+                                <span asp-validation-for="Status" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Publisher" class="form-label"></label>
+                                <input asp-for="Publisher" class="form-control" />
+                                <span asp-validation-for="Publisher" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Source" class="form-label"></label>
+                                <input asp-for="Source" class="form-control" />
+                                <span asp-validation-for="Source" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="VersionNotes" class="form-label"></label>
+                                <textarea asp-for="VersionNotes" class="form-control" rows="2"></textarea>
+                                <span asp-validation-for="VersionNotes" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input asp-for="IsCurrentVersion" class="form-check-input" />
+                                    <label asp-for="IsCurrentVersion" class="form-check-label"></label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                Create Benchmark
+                            </button>
+                            <a asp-action="Benchmarks" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

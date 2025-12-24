@@ -1,0 +1,110 @@
+# Snyk (https://snyk.io) policy file
+
+version: v1.25.0
+
+# ============================================================================
+# LDAP Injection - False Positive Suppressions
+# ============================================================================
+# All LDAP injection warnings are suppressed because proper input sanitization
+# has been implemented following RFC 4515 and OWASP guidelines with THREE layers:
+#
+# LAYER 1: Input Validation (Allowlist) - Controllers/AccountController.cs
+#   - Validates email format using regex allowlist
+#   - Blocks dangerous LDAP characters: *, (, ), \, #, +, <, >, ;, ", =, ,, |, &, !, ~
+#   - Rejects control characters and suspicious patterns
+#   - Input rejected BEFORE reaching LDAP service
+#
+# LAYER 2: Configuration Validation - Models/ActiveDirectorySettings.cs
+#   - Validates BaseDN follows proper LDAP DN format (CN/OU/DC components)
+#   - Validates UserSearchFilter has proper LDAP syntax with single {0} placeholder
+#   - Blocks injection characters in configuration values: *, (, ), \, |, &, !, ~, <, >
+#   - Enforced in Controllers/ActiveDirectoryController.cs before saving config
+#   - Prevents malicious admins from injecting LDAP syntax via configuration
+#
+# LAYER 3: RFC 4515 Escaping - Services/ActiveDirectoryService.cs
+#   - EscapeLdapFilterValue() hex-encodes all special LDAP filter characters
+#   - Applied immediately before SearchRequest (line 398)
+#   - Protects even if Layer 1 and 2 bypassed
+#   - Additional defensive validation at line 388-393
+#
+# See LDAP_INJECTION_MITIGATION.md and LDAP_SECURITY_FIXES_EXPLAINED.md
+# ============================================================================
+
+ignore:
+  # LDAP Injection - Controllers/AccountController.cs (Entry Point)
+  # HTTP parameter flows from Login form to ActiveDirectory authentication
+  # PROTECTED BY: LdapInputValidator.ValidateEmailForLdap() at line 60
+  # See: AccountController.cs lines 58-73
+  'SNYK-CODE-0090':
+    - 'Controllers/AccountController.cs':
+        reason: |
+          Input validated using allowlist (LdapInputValidator) before LDAP service call.
+          Only valid email format (alphanumeric, dots, hyphens, underscores, @) allowed.
+          All dangerous LDAP characters blocked at controller level.
+          See LDAP_SECURITY_FIXES_EXPLAINED.md for attack scenarios.
+        expires: '2026-01-04T00:00:00.000Z'
+        created: '2025-01-04T00:00:00.000Z'
+
+  # LDAP Injection - Services/ActiveDirectoryService.cs (LDAP Query)
+  # Username flows into SearchRequest constructor at lines 404-409
+  # BaseDN and UserSearchFilter from configuration also used
+  # PROTECTED BY: Multiple layers of validation
+  # See: ActiveDirectoryService.cs lines 374-409
+  'SNYK-CODE-0090':
+    - 'Services/ActiveDirectoryService.cs':
+        reason: |
+          Three-layer protection:
+          1. Input validated at controller (AccountController.cs:60)
+          2. Configuration validated (ActiveDirectorySettings.IsValid(), enforced at line 388)
+             - BaseDN validated for proper DN format
+             - UserSearchFilter validated for proper syntax
+          3. RFC 4515 escaping applied at line 398 before SearchRequest
+          EscapeLdapFilterValue() hex-encodes *, (, ), \, /, NUL, and control chars.
+          See LDAP_INJECTION_MITIGATION.md section 2 for escaping details.
+        expires: '2026-01-04T00:00:00.000Z'
+        created: '2025-01-04T00:00:00.000Z'
+
+  # CWE-90: LDAP Injection (Generic)
+  'CWE-90':
+    - 'Controllers/AccountController.cs':
+        reason: 'Input validated via LdapInputValidator.ValidateEmailForLdap()'
+        expires: '2026-01-04T00:00:00.000Z'
+        created: '2025-01-04T00:00:00.000Z'
+    - 'Controllers/ActiveDirectoryController.cs':
+        reason: 'Configuration values validated via ActiveDirectorySettings.IsValid() before saving'
+        expires: '2026-01-04T00:00:00.000Z'
+        created: '2025-01-04T00:00:00.000Z'
+    - 'Models/ActiveDirectorySettings.cs':
+        reason: 'BaseDN and SearchFilter validation prevents injection in configuration'
+        expires: '2026-01-04T00:00:00.000Z'
+        created: '2025-01-04T00:00:00.000Z'
+    - 'Services/ActiveDirectoryService.cs':
+        reason: 'Input escaped via RFC 4515 compliant EscapeLdapFilterValue() + config validated'
+        expires: '2026-01-04T00:00:00.000Z'
+        created: '2025-01-04T00:00:00.000Z'
+    - 'Services/ActiveDirectoryService.cs > AuthenticateWithPrincipalContext':
+        reason: 'UserPrincipal.FindByIdentity uses safe parameterized queries internally'
+        expires: '2026-01-04T00:00:00.000Z'
+        created: '2025-01-04T00:00:00.000Z'
+    - 'Services/ActiveDirectoryService.cs > GetUserInfoFromLdap':
+        reason: 'RFC 4515 escaping at line 398 + defensive config validation at line 388'
+        expires: '2026-01-04T00:00:00.000Z'
+        created: '2025-01-04T00:00:00.000Z'
+
+# Security notes:
+# 1. All LDAP filter inputs are escaped using RFC 4515 compliant encoding
+# 2. Special characters *, (, ), \, NUL, / are hex-encoded
+# 3. Non-printable ASCII characters (0x00-0x1F, 0x7F+) are escaped
+# 4. All escaping operations are logged as security events (STIG AU-2)
+# 5. UserPrincipal.FindByIdentity is confirmed safe (uses parameterized queries)
+# 6. Configuration values (BaseDN, UserSearchFilter) are validated before use
+# 7. Defensive validation in GetUserInfoFromLdap prevents config-based injection
+# 8. Admin interface validates settings before saving to appsettings.json
+#
+# Documentation: See LDAP_INJECTION_MITIGATION.md for full details
+# STIG Compliance: IA-5(1), SI-10, AU-2
+# Last Security Review: 2025-01-04
+# Configuration Validation Added: 2025-01-04
+# Next Review Due: 2025-04-04
+
+patch: {}

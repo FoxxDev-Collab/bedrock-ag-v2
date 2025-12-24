@@ -1,0 +1,148 @@
+@{
+    ViewData["Title"] = "Documents";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2>
+                @{ ViewData["Icon"] = "file-text"; }
+                <partial name="_Icon" />
+                Document Center
+            </h2>
+            <p class="text-muted-foreground">Evidence Locker - Document management with version history</p>
+        </div>
+    </div>
+
+    <!-- Coming Soon Card -->
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card text-center">
+                <div class="card-body py-5">
+                    <div class="mb-4">
+                        @{ ViewData["Icon"] = "file-text"; ViewData["IconClass"] = "icon" + " icon-xl text-primary"; }
+                        <partial name="_Icon" />
+                    </div>
+
+                    <h3 class="mb-3">Document Center - Coming Soon</h3>
+
+                    <p class="text-muted-foreground mb-4">
+                        This feature is planned for Phase 4 of the Evidence Locker implementation.
+                        The Document Center will provide advanced document management capabilities beyond basic file storage.
+                    </p>
+
+                    <partial name="_Divider" />
+
+                    <div class="row mt-4">
+                        <div class="col-md-6 mb-3">
+                            <div class="feature-preview">
+                                <div class="mb-2">
+                                    @{ ViewData["Icon"] = "git-branch"; ViewData["IconClass"] = "icon icon-lg text-primary"; }
+                                    <partial name="_Icon" />
+                                </div>
+                                <h5>Version History</h5>
+                                <p class="text-muted-foreground small mb-0">
+                                    Track document versions with automatic version numbering and the ability to restore previous versions.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <div class="feature-preview">
+                                <div class="mb-2">
+                                    @{ ViewData["Icon"] = "users"; ViewData["IconClass"] = "icon icon-lg text-primary"; }
+                                    <partial name="_Icon" />
+                                </div>
+                                <h5>Collaborative Editing</h5>
+                                <p class="text-muted-foreground small mb-0">
+                                    Enable multiple users to work on documents with check-in/check-out functionality.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <div class="feature-preview">
+                                <div class="mb-2">
+                                    @{ ViewData["Icon"] = "clock"; ViewData["IconClass"] = "icon icon-lg text-primary"; }
+                                    <partial name="_Icon" />
+                                </div>
+                                <h5>Approval Workflows</h5>
+                                <p class="text-muted-foreground small mb-0">
+                                    Set up document approval processes with review cycles and status tracking.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <div class="feature-preview">
+                                <div class="mb-2">
+                                    @{ ViewData["Icon"] = "folder"; ViewData["IconClass"] = "icon icon-lg text-primary"; }
+                                    <partial name="_Icon" />
+                                </div>
+                                <h5>Folder Organization</h5>
+                                <p class="text-muted-foreground small mb-0">
+                                    Organize documents in a hierarchical folder structure with permissions.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <div class="feature-preview">
+                                <div class="mb-2">
+                                    @{ ViewData["Icon"] = "search"; ViewData["IconClass"] = "icon icon-lg text-primary"; }
+                                    <partial name="_Icon" />
+                                </div>
+                                <h5>Full-Text Search</h5>
+                                <p class="text-muted-foreground small mb-0">
+                                    Search within document content, not just filenames and metadata.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <div class="feature-preview">
+                                <div class="mb-2">
+                                    @{ ViewData["Icon"] = "shield"; ViewData["IconClass"] = "icon icon-lg text-primary"; }
+                                    <partial name="_Icon" />
+                                </div>
+                                <h5>Advanced Security</h5>
+                                <p class="text-muted-foreground small mb-0">
+                                    Document-level permissions, expiration dates, and access logging.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <partial name="_Divider" />
+
+                    <div class="mt-4">
+                        <p class="text-muted-foreground mb-3">
+                            In the meantime, you can use the <strong>Artifact Explorer</strong> for basic file storage and management.
+                        </p>
+                        <a href="@Url.Action("Index", "EvidenceLocker")" class="btn btn-primary">
+                            @{ ViewData["Icon"] = "folder"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Go to Artifact Explorer
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .feature-preview {
+        padding: 1.5rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        height: 100%;
+        transition: all 0.2s ease;
+    }
+
+    .feature-preview:hover {
+        border-color: var(--primary);
+        background: var(--muted);
+    }
+</style>

@@ -1,0 +1,53 @@
+@{
+    ViewData["Title"] = "Setup Wizard";
+    Layout = "_SetupLayout";
+}
+
+<div class="text-center">
+    <h1 class="display-4 mb-4">Welcome to Bedrock AG</h1>
+    <p class="lead mb-5">Let's get your system configured. This wizard will guide you through the initial setup process.</p>
+
+    <div class="row justify-content-center mb-5">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Setup Steps</h5>
+                    <div class="list-group list-group-flush text-start">
+                        <div class="list-group-item d-flex align-items-center">
+                            <span class="badge bg-primary rounded-pill me-3">1</span>
+                            <div>
+                                <strong>Database Configuration</strong>
+                                <p class="mb-0 text-muted small">Connect to your SQL Server instance</p>
+                            </div>
+                        </div>
+                        <div class="list-group-item d-flex align-items-center">
+                            <span class="badge bg-primary rounded-pill me-3">2</span>
+                            <div>
+                                <strong>Database Migrations</strong>
+                                <p class="mb-0 text-muted small">Create required database tables and schema</p>
+                            </div>
+                        </div>
+                        <div class="list-group-item d-flex align-items-center">
+                            <span class="badge bg-primary rounded-pill me-3">3</span>
+                            <div>
+                                <strong>Administrator Account</strong>
+                                <p class="mb-0 text-muted small">Create the initial admin user</p>
+                            </div>
+                        </div>
+                        <div class="list-group-item d-flex align-items-center">
+                            <span class="badge bg-primary rounded-pill me-3">4</span>
+                            <div>
+                                <strong>Complete Setup</strong>
+                                <p class="mb-0 text-muted small">Finalize and launch the application</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <a asp-action="Database" class="btn btn-primary btn-lg px-5">
+        Begin Setup
+    </a>
+</div>

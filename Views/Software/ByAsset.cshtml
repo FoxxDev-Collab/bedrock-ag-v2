@@ -1,0 +1,164 @@
+@model IEnumerable<Compliance_Tracker.Models.Software>
+
+@{
+    ViewData["Title"] = $"Software - {ViewBag.AssetName}";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Software on @ViewBag.AssetName</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Software Lifecycle</a></li>
+                    <li class="breadcrumb-item"><a asp-controller="Assets" asp-action="Details" asp-route-id="@ViewBag.AssetId">@ViewBag.AssetName</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Software</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a asp-controller="Assets" asp-action="Details" asp-route-id="@ViewBag.AssetId" class="btn btn-secondary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                Back to Asset
+            </a>
+        </div>
+        <div>
+            <a asp-action="Create" asp-route-assetId="@ViewBag.AssetId" class="btn btn-primary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                Add Software
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (Model.Any())
+    {
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Software</th>
+                                <th>Version</th>
+                                <th>Category</th>
+                                <th>License</th>
+                                <th>Security</th>
+                                <th>Compliance</th>
+                                <th>Approved</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.Name</strong>
+                                        <br/><small class="text-muted-foreground">@item.Vendor</small>
+                                    </td>
+                                    <td>
+                                        @item.Version
+                                        @if (!string.IsNullOrEmpty(item.BuildNumber))
+                                        {
+                                            <br/><small class="text-muted-foreground">Build: @item.BuildNumber</small>
+                                        }
+                                    </td>
+                                    <td><span class="badge bg-secondary">@item.Category</span></td>
+                                    <td>
+                                        <span class="badge bg-info">@item.LicenseType</span>
+                                        @if (item.LicenseExpiration.HasValue)
+                                        {
+                                            var daysUntilExpiry = (item.LicenseExpiration.Value - DateTime.UtcNow).Days;
+                                            if (daysUntilExpiry <= 30)
+                                            {
+                                                <br/><small class="text-danger">Expires: @item.LicenseExpiration.Value.ToShortDateString()</small>
+                                            }
+                                            else if (daysUntilExpiry <= 90)
+                                            {
+                                                <br/><small class="text-warning">Expires: @item.LicenseExpiration.Value.ToShortDateString()</small>
+                                            }
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge @(item.SecurityStatus == SecurityStatus.Secure ? "bg-success" : item.SecurityStatus == SecurityStatus.Vulnerable ? "bg-warning" : item.SecurityStatus == SecurityStatus.CriticalVulnerabilities ? "bg-danger" : "bg-secondary")">
+                                            @item.SecurityStatus
+                                        </span>
+                                        @if (item.HasKnownVulnerabilities)
+                                        {
+                                            <br/><small class="text-danger">Vulnerabilities</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge @(item.ComplianceStatus == ComplianceStatus.Compliant ? "bg-success" : item.ComplianceStatus == ComplianceStatus.NonCompliant ? "bg-danger" : "bg-info")">
+                                            @item.ComplianceStatus
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if (item.IsApproved)
+                                        {
+                                            <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                                            @if (item.ApprovalDate.HasValue)
+                                            {
+                                                <br/><small class="text-muted-foreground">@item.ApprovalDate.Value.ToShortDateString()</small>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <svg class="icon text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Details">
+                                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                            </a>
+                                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Delete">
+                                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <h4 class="alert-heading">No Software Found</h4>
+            <p>This asset doesn't have any tracked software installations yet.</p>
+            <hr>
+            <p class="mb-0">
+                <a asp-action="Create" asp-route-assetId="@ViewBag.AssetId" class="btn btn-primary">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                    Add First Software
+                </a>
+            </p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+    </script>
+}

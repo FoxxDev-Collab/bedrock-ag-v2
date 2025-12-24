@@ -1,0 +1,656 @@
+@model Compliance_Tracker.Models.ConMonStrategy
+@{
+    ViewData["Title"] = "Continuous Monitoring";
+    var sites = ViewBag.Sites as List<Compliance_Tracker.Models.Site>;
+    var selectedSiteId = ViewBag.SelectedSiteId as int?;
+}
+
+@Html.AntiForgeryToken()
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i data-lucide="activity" class="text-primary me-2"></i>
+                Continuous Monitoring
+            </h2>
+            <p class="text-muted-foreground mb-0">NIST 800-53 CA-7 Compliance</p>
+        </div>
+        <div class="d-flex gap-2">
+            <!-- Site Selector -->
+            <select class="form-select" id="siteSelector" style="width: 250px;">
+                <option value="">Select Site...</option>
+                @if (sites != null)
+                {
+                    foreach (var site in sites)
+                    {
+                        <option value="@site.Id" selected="@(site.Id == selectedSiteId)">@site.Name</option>
+                    }
+                }
+            </select>
+
+            @if (Model != null)
+            {
+                <a href="@Url.Action("Requirements", new { strategyId = Model.Id })" class="btn btn-outline-primary">
+                    <i data-lucide="list" class="me-1"></i> View Requirements
+                </a>
+                <a href="@Url.Action("EditStrategy", new { id = Model.Id })" class="btn btn-primary">
+                    <i data-lucide="settings" class="me-1"></i> Edit Strategy
+                </a>
+            }
+            else if (selectedSiteId.HasValue)
+            {
+                <a href="@Url.Action("CreateStrategy", new { siteId = selectedSiteId.Value })" class="btn btn-primary">
+                    <i data-lucide="plus" class="me-1"></i> Create Strategy
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (Model == null && selectedSiteId.HasValue)
+    {
+        <!-- No Strategy Created Yet -->
+        <div class="card text-center py-5">
+            <div class="card-body">
+                <i data-lucide="alert-circle" class="text-muted mb-3" style="width: 64px; height: 64px;"></i>
+                <h4 class="mb-3">No Continuous Monitoring Strategy</h4>
+                <p class="text-muted-foreground mb-4">
+                    Create a continuous monitoring strategy to define how security controls will be monitored over time.
+                </p>
+                <a href="@Url.Action("CreateStrategy", new { siteId = selectedSiteId.Value })" class="btn btn-primary btn-lg">
+                    <i data-lucide="plus" class="me-2"></i> Create Strategy
+                </a>
+            </div>
+        </div>
+    }
+    else if (Model == null)
+    {
+        <!-- No Site Selected -->
+        <div class="card text-center py-5">
+            <div class="card-body">
+                <i data-lucide="map-pin" class="text-muted mb-3" style="width: 64px; height: 64px;"></i>
+                <h4 class="mb-3">Select a Site</h4>
+                <p class="text-muted-foreground">
+                    Select a site from the dropdown above to view or create a continuous monitoring strategy.
+                </p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Strategy Dashboard -->
+        <div class="row g-4">
+            <!-- Strategy Overview Card -->
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">@Model.StrategyName</h5>
+                        <span class="badge bg-@Model.StatusBadgeVariant">@Model.Status</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <div class="text-muted small">Site</div>
+                                <div class="fw-semibold">@Model.Site?.Name</div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-muted small">Version</div>
+                                <div class="fw-semibold">@Model.Version</div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-muted small">Effective Date</div>
+                                <div class="fw-semibold">@Model.EffectiveDate.ToString("MMM dd, yyyy")</div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-muted small">Next Review</div>
+                                <div class="fw-semibold">@(Model.ReviewDate?.ToString("MMM dd, yyyy") ?? "Not set")</div>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(Model.Objective))
+                        {
+                            <div class="mt-3">
+                                <div class="text-muted small">Objective</div>
+                                <p class="mb-0">@Model.Objective</p>
+                            </div>
+                        }
+
+                        @if (Model.Status == "Approved" || Model.Status == "Active")
+                        {
+                            <div class="alert alert-info mt-3 mb-0">
+                                <i data-lucide="info" class="me-2"></i>
+                                Approved by <strong>@Model.ApprovedBy</strong> on @Model.ApprovalDate?.ToString("MMM dd, yyyy")
+                                @if (!string.IsNullOrEmpty(Model.ApprovalComments))
+                                {
+                                    <div class="mt-2 small">@Model.ApprovalComments</div>
+                                }
+                            </div>
+                        }
+
+                        @{
+                            var canApprove = User.IsInRole("Admin") || User.IsInRole("ISSM");
+                        }
+
+                        @if (Model.Status == "Draft")
+                        {
+                            <div class="mt-3 d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-success @(!canApprove ? "disabled" : "")"
+                                        onclick="@(canApprove ? $"approveStrategy({Model.Id})" : "return false;")"
+                                        @(!canApprove ? "disabled" : "")
+                                        data-bs-toggle="@(!canApprove ? "tooltip" : "")"
+                                        title="@(!canApprove ? "ISSM or Admin role required to approve strategies" : "")">
+                                    <i data-lucide="@(!canApprove ? "lock" : "check")" class="me-1"></i> Approve Strategy
+                                </button>
+                                @if (!canApprove)
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        <i data-lucide="shield-alert" style="width: 14px; height: 14px;"></i> ISSM/Admin Only
+                                    </span>
+                                }
+                            </div>
+                        }
+
+                        @if (Model.Status == "Approved")
+                        {
+                            <div class="mt-3 d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-primary @(!canApprove ? "disabled" : "")"
+                                        onclick="@(canApprove ? $"activateStrategy({Model.Id})" : "return false;")"
+                                        @(!canApprove ? "disabled" : "")
+                                        data-bs-toggle="@(!canApprove ? "tooltip" : "")"
+                                        title="@(!canApprove ? "ISSM or Admin role required to activate strategies" : "")">
+                                    <i data-lucide="@(!canApprove ? "lock" : "play")" class="me-1"></i> Activate Strategy
+                                </button>
+                                @if (!canApprove)
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        <i data-lucide="shield-alert" style="width: 14px; height: 14px;"></i> ISSM/Admin Only
+                                    </span>
+                                }
+                            </div>
+                        }
+
+                        @* Delete Strategy Button - Available for Draft status or Admin/ISSM *@
+                        @if (Model.Status == "Draft" || canApprove)
+                        {
+                            <div class="mt-3">
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm"
+                                        onclick="deleteStrategy(@Model.Id)"
+                                        data-bs-toggle="tooltip"
+                                        title="Permanently delete this strategy">
+                                    <i data-lucide="trash-2" class="me-1"></i> Delete Strategy
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Metrics -->
+            <div class="col-xl-3 col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="rounded-circle bg-primary-subtle p-3">
+                                    <i data-lucide="list-checks" class="text-primary"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="text-muted small">Total Requirements</div>
+                                <h3 class="mb-0">@Model.ActiveRequirementsCount</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="rounded-circle bg-danger-subtle p-3">
+                                    <i data-lucide="alert-triangle" class="text-danger"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="text-muted small">Overdue</div>
+                                <h3 class="mb-0 text-danger">@Model.OverdueRequirementsCount</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="rounded-circle bg-success-subtle p-3">
+                                    <i data-lucide="check-circle" class="text-success"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="text-muted small">Completed</div>
+                                <h3 class="mb-0">@Model.Requirements.Sum(r => r.CompletionCount)</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="rounded-circle bg-warning-subtle p-3">
+                                    <i data-lucide="calendar" class="text-warning"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="text-muted small">Due This Month</div>
+                                @{
+                                    var dueThisMonth = Model.Requirements.Count(r => r.NextDueDate.HasValue && r.NextDueDate.Value.Month == DateTime.Now.Month && r.NextDueDate.Value.Year == DateTime.Now.Year);
+                                }
+                                <h3 class="mb-0">@dueThisMonth</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Activities -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Upcoming Activities (Next 30 Days)</h5>
+                        <a href="/Calendar" class="btn btn-sm btn-outline-primary">
+                            <i data-lucide="calendar" class="me-1"></i> View Calendar
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        @{
+                            var upcomingActivities = Model.Requirements
+                                .Where(r => r.IsActive && !r.IsDeleted && r.NextDueDate.HasValue && r.NextDueDate.Value <= DateTime.UtcNow.AddDays(30))
+                                .OrderBy(r => r.NextDueDate)
+                                .Take(10)
+                                .ToList();
+                        }
+
+                        @if (upcomingActivities.Any())
+                        {
+                            <div class="list-group list-group-flush">
+                                @foreach (var req in upcomingActivities)
+                                {
+                                    var daysUntilDue = req.NextDueDate.HasValue ? (req.NextDueDate.Value - DateTime.UtcNow).TotalDays : 0;
+                                    var isOverdue = daysUntilDue < 0;
+                                    var isDueSoon = daysUntilDue >= 0 && daysUntilDue <= 7;
+
+                                    <div class="list-group-item px-0">
+                                        <div class="d-flex align-items-center">
+                                            <div class="flex-shrink-0">
+                                                @if (isOverdue)
+                                                {
+                                                    <i data-lucide="alert-circle" class="text-danger"></i>
+                                                }
+                                                else if (isDueSoon)
+                                                {
+                                                    <i data-lucide="clock" class="text-warning"></i>
+                                                }
+                                                else
+                                                {
+                                                    <i data-lucide="calendar" class="text-muted"></i>
+                                                }
+                                            </div>
+                                            <div class="flex-grow-1 ms-3">
+                                                <div class="fw-semibold">@req.RequirementName</div>
+                                                <div class="small text-muted">
+                                                    @req.ControlId
+                                                    @if (!string.IsNullOrEmpty(req.CCINumber))
+                                                    {
+                                                        <span> | @req.CCINumber</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                            <div class="flex-shrink-0 text-end">
+                                                <div class="@(isOverdue ? "text-danger fw-semibold" : isDueSoon ? "text-warning fw-semibold" : "text-muted")">
+                                                    @if (isOverdue)
+                                                    {
+                                                        <span>@Math.Abs((int)daysUntilDue) days overdue</span>
+                                                    }
+                                                    else if (req.NextDueDate.HasValue)
+                                                    {
+                                                        @req.NextDueDate.Value.ToString("MMM dd")
+                                                    }
+                                                </div>
+                                                <span class="badge bg-@req.PriorityBadgeVariant small">@req.Priority</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted text-center py-3 mb-0">No activities due in the next 30 days.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monitoring Summary by Type -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Monitoring by Type</h5>
+                    </div>
+                    <div class="card-body">
+                        @{
+                            var requirementsByType = Model.Requirements
+                                .Where(r => r.IsActive && !r.IsDeleted)
+                                .GroupBy(r => r.MonitoringType)
+                                .OrderByDescending(g => g.Count())
+                                .ToList();
+                        }
+
+                        @if (requirementsByType.Any())
+                        {
+                            @foreach (var group in requirementsByType)
+                            {
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div>
+                                        <span class="fw-semibold">@System.Text.RegularExpressions.Regex.Replace(group.Key.ToString(), "([a-z])([A-Z])", "$1 $2")</span>
+                                    </div>
+                                    <span class="badge bg-secondary">@group.Count()</span>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted text-center py-3 mb-0">No monitoring requirements defined.</p>
+                        }
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Quick Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a href="@Url.Action("CreateRequirement", new { strategyId = Model.Id })" class="btn btn-outline-primary">
+                                <i data-lucide="plus" class="me-2"></i> Add Requirement
+                            </a>
+                            <button type="button" class="btn btn-outline-primary" onclick="showTemplatesModal()">
+                                <i data-lucide="file-text" class="me-2"></i> Add from Template
+                            </button>
+                            <a href="@Url.Action("Requirements", new { strategyId = Model.Id })" class="btn btn-outline-primary">
+                                <i data-lucide="list" class="me-2"></i> View All Requirements
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity Log -->
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Recent Activity</h5>
+                    </div>
+                    <div class="card-body">
+                        @{
+                            var recentActivities = Model.Requirements
+                                .SelectMany(r => r.Activities)
+                                .Where(a => !a.IsDeleted)
+                                .OrderByDescending(a => a.CompletedDate ?? a.ModifiedDate)
+                                .Take(10)
+                                .ToList();
+                        }
+
+                        @if (recentActivities.Any())
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Requirement</th>
+                                            <th>Status</th>
+                                            <th>Result</th>
+                                            <th>Completed By</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var activity in recentActivities)
+                                        {
+                                            <tr>
+                                                <td>@((activity.CompletedDate ?? activity.ModifiedDate).ToString("MMM dd, yyyy"))</td>
+                                                <td>@activity.ConMonRequirement?.RequirementName</td>
+                                                <td><span class="badge bg-@activity.StatusBadgeVariant">@activity.Status</span></td>
+                                                <td><span class="badge bg-@activity.ResultBadgeVariant">@activity.Result</span></td>
+                                                <td>@(activity.CompletedBy ?? "-")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted text-center py-3 mb-0">No recent activity.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Templates Modal -->
+<div class="modal fade" id="templatesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Requirement from Template</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">Select a pre-defined monitoring requirement template based on NIST 800-53 controls:</p>
+                <div id="templatesContainer" class="list-group">
+                    <!-- Templates will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Site selector
+        document.getElementById('siteSelector').addEventListener('change', function () {
+            const siteId = this.value;
+            if (siteId) {
+                window.location.href = '@Url.Action("Index")?siteId=' + siteId;
+            }
+        });
+
+        // Approve strategy
+        function approveStrategy(strategyId) {
+            const comments = prompt('Approval comments (optional):');
+            if (comments === null) return; // User cancelled
+
+            const formData = new FormData();
+            formData.append('id', strategyId);
+            formData.append('approvalComments', comments || '');
+            formData.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+            fetch('@Url.Action("ApproveStrategy")', {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.text().then(text => {
+                            console.error('Server response:', text);
+                            throw new Error(`Server error: ${response.status}`);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while approving the strategy. Check console for details.');
+                });
+        }
+
+        // Activate strategy
+        function activateStrategy(strategyId) {
+            if (!confirm('Activate this continuous monitoring strategy?')) return;
+
+            const formData = new FormData();
+            formData.append('id', strategyId);
+            formData.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+            fetch('@Url.Action("ActivateStrategy")', {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while activating the strategy.');
+                });
+        }
+
+        // Show templates modal
+        function showTemplatesModal() {
+            const strategyId = @(Model?.Id ?? 0);
+            if (!strategyId) return;
+
+            // Load templates
+            fetch('@Url.Action("GetTemplates")')
+                .then(response => response.json())
+                .then(templates => {
+                    const container = document.getElementById('templatesContainer');
+                    container.innerHTML = '';
+
+                    templates.forEach(template => {
+                        const item = document.createElement('a');
+                        item.href = '#';
+                        item.className = 'list-group-item list-group-item-action';
+                        item.innerHTML = `
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">${template.requirementName}</h6>
+                                    <p class="mb-1 small text-muted">${template.requirementDescription}</p>
+                                    <div class="small">
+                                        <span class="badge bg-primary">${template.controlId}</span>
+                                        <span class="badge bg-secondary">${template.monitoringType}</span>
+                                        <span class="badge bg-info">${template.frequency}</span>
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-primary ms-3" onclick="addFromTemplate('${template.controlId}'); return false;">Add</button>
+                            </div>
+                        `;
+                        container.appendChild(item);
+                    });
+
+                    new bootstrap.Modal(document.getElementById('templatesModal')).show();
+                })
+                .catch(error => {
+                    console.error('Error loading templates:', error);
+                    alert('An error occurred while loading templates.');
+                });
+        }
+
+        // Add requirement from template
+        function addFromTemplate(templateName) {
+            const strategyId = @(Model?.Id ?? 0);
+
+            const formData = new FormData();
+            formData.append('strategyId', strategyId);
+            formData.append('templateName', templateName);
+            formData.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+            fetch('@Url.Action("CreateFromTemplate")', {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        bootstrap.Modal.getInstance(document.getElementById('templatesModal')).hide();
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while creating the requirement.');
+                });
+        }
+
+        // Delete strategy
+        function deleteStrategy(strategyId) {
+            if (!confirm('Are you sure you want to permanently delete this Continuous Monitoring Strategy?\n\nThis will also delete all associated requirements and activities. This action cannot be undone.')) {
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('id', strategyId);
+            formData.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+            fetch('@Url.Action("DeleteStrategy")', {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.href = '@Url.Action("Index")';
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while deleting the strategy.');
+                });
+        }
+
+        // Initialize tooltips
+        document.addEventListener('DOMContentLoaded', function () {
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        });
+    </script>
+}

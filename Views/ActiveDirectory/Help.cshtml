@@ -1,0 +1,341 @@
+@{
+    ViewData["Title"] = "Active Directory Configuration Help";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="bi bi-question-circle"></i> Active Directory Configuration Help</h2>
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Configuration
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="accordion" id="helpAccordion">
+
+                <!-- Quick Start -->
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#quickStart">
+                            <i class="bi bi-lightning-charge me-2"></i> Quick Start Guide
+                        </button>
+                    </h2>
+                    <div id="quickStart" class="accordion-collapse collapse show" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
+                            <h5>Minimal Configuration (5 Fields Required)</h5>
+                            <ol>
+                                <li><strong>Enable Active Directory:</strong> Check the box</li>
+                                <li><strong>LDAP Server:</strong> Your domain controller hostname (e.g., <code>dc01.yourdomain.local</code>)</li>
+                                <li><strong>LDAP Port:</strong> <code>636</code> for LDAPS (secure) or <code>389</code> for LDAP</li>
+                                <li><strong>Domain:</strong> Your NetBIOS domain name (e.g., <code>CONTOSO</code>)</li>
+                                <li><strong>Base DN:</strong> Your LDAP base (e.g., <code>DC=contoso,DC=local</code>)</li>
+                            </ol>
+                            <p class="mt-3"><strong>For domain-joined servers:</strong> That's it! Click "Test Connection" then "Save".</p>
+                            <p><strong>For non-domain-joined servers:</strong> Also configure a Service Account below.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Basic Settings -->
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#basicSettings">
+                            <i class="bi bi-gear me-2"></i> Basic Settings
+                        </button>
+                    </h2>
+                    <div id="basicSettings" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
+                            <dl>
+                                <dt>Enable Active Directory</dt>
+                                <dd>Turn on AD authentication. When disabled, only local accounts can login.</dd>
+
+                                <dt>LDAP Server</dt>
+                                <dd>
+                                    Hostname or IP address of your Domain Controller.<br>
+                                    Examples: <code>dc01.company.local</code>, <code>10.0.1.10</code>, <code>domain.company.com</code>
+                                </dd>
+
+                                <dt>LDAP Port</dt>
+                                <dd>
+                                    <strong>636</strong> - LDAPS (secure, recommended for production)<br>
+                                    <strong>389</strong> - LDAP (insecure, testing only)<br>
+                                    <strong>3268</strong> - Global Catalog (multi-domain environments)
+                                </dd>
+
+                                <dt>Use SSL/TLS (LDAPS)</dt>
+                                <dd>Encrypt all communication with the domain controller. <strong>Always enable for production.</strong></dd>
+
+                                <dt>Domain</dt>
+                                <dd>
+                                    Your domain name in NetBIOS or DNS format.<br>
+                                    Examples: <code>CONTOSO</code>, <code>contoso.com</code>
+                                </dd>
+
+                                <dt>Base DN</dt>
+                                <dd>
+                                    LDAP Distinguished Name for the search base.<br>
+                                    Format: <code>DC=domain,DC=suffix</code><br>
+                                    Examples: <code>DC=contoso,DC=local</code>, <code>DC=company,DC=mil</code>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Service Account -->
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#serviceAccount">
+                            <i class="bi bi-person-badge me-2"></i> Service Account
+                        </button>
+                    </h2>
+                    <div id="serviceAccount" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
+                            <h5>When is a Service Account Needed?</h5>
+                            <ul>
+                                <li>Server is <strong>not domain-joined</strong></li>
+                                <li>Enhanced security requirements</li>
+                                <li>Specific access control needs</li>
+                            </ul>
+
+                            <h5 class="mt-3">Creating a Service Account</h5>
+                            <p>On your Domain Controller, run:</p>
+                            <pre class="bg-dark text-light p-3 rounded"><code>New-ADUser -Name "Compliance App Service" `
+           -SamAccountName "svc_compliance" `
+           -UserPrincipalName "svc_compliance@contoso.local" `
+           -PasswordNeverExpires $true `
+           -Enabled $true</code></pre>
+
+                            <h5 class="mt-3">Permissions Required</h5>
+                            <p>The service account only needs <strong>READ</strong> permissions on user and group objects (default domain user permissions are sufficient).</p>
+
+                            <h5 class="mt-3">Username Formats</h5>
+                            <ul>
+                                <li><code>svc_compliance@contoso.local</code> (UPN - recommended)</li>
+                                <li><code>CONTOSO\svc_compliance</code> (domain\username)</li>
+                                <li><code>svc_compliance</code> (username only)</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Provisioning -->
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#provisioning">
+                            <i class="bi bi-person-plus me-2"></i> User Provisioning
+                        </button>
+                    </h2>
+                    <div id="provisioning" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
+                            <dl>
+                                <dt>Auto-Provision Users</dt>
+                                <dd>
+                                    When enabled, local accounts are automatically created for AD users on first login.<br>
+                                    <strong>Recommended:</strong> Enable this for seamless user experience.
+                                </dd>
+
+                                <dt>Sync User Details on Login</dt>
+                                <dd>
+                                    Update user's name, email, and role from AD on each login.<br>
+                                    <strong>Recommended:</strong> Enable to keep user info current.
+                                </dd>
+
+                                <dt>Allow Local Fallback</dt>
+                                <dd>
+                                    If AD is unavailable, allow users to authenticate with local passwords.<br>
+                                    <strong>Recommended:</strong> Enable for better availability.
+                                </dd>
+
+                                <dt>Timeout (seconds)</dt>
+                                <dd>
+                                    How long to wait for AD responses before timing out.<br>
+                                    <strong>Default:</strong> 30 seconds
+                                </dd>
+
+                                <dt>Default Role</dt>
+                                <dd>
+                                    Role assigned to AD users who don't match any Group Role Mappings.<br>
+                                    <strong>Options:</strong> User (read-only), Administrator (full access)
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group & Access Control -->
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#groupControl">
+                            <i class="bi bi-people me-2"></i> Group & Access Control
+                        </button>
+                    </h2>
+                    <div id="groupControl" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
+                            <h5>Group Role Mappings</h5>
+                            <p>Map Active Directory groups to application roles. Users are assigned the first matching group's role.</p>
+
+                            <p><strong>Format (JSON):</strong></p>
+                            <pre class="bg-dark text-light p-3 rounded"><code>{
+  "Domain Admins": "Administrator",
+  "Compliance-Administrators": "Administrator",
+  "Security-Officers": "Administrator",
+  "Compliance-Users": "User",
+  "IT-Staff": "User"
+}</code></pre>
+
+                            <h5 class="mt-4">Allowed Groups</h5>
+                            <p>Restrict login to users in specific AD groups. Comma-separated list.</p>
+
+                            <p><strong>Example:</strong></p>
+                            <pre class="bg-light p-3 rounded"><code>Compliance-Users, Compliance-Administrators, Security-Officers</code></pre>
+
+                            <p><strong>Leave empty</strong> to allow all authenticated AD users.</p>
+
+                            <h5 class="mt-4">Creating AD Groups</h5>
+                            <p>On your Domain Controller:</p>
+                            <pre class="bg-dark text-light p-3 rounded"><code>New-ADGroup -Name "Compliance-Users" `
+            -GroupScope Global `
+            -GroupCategory Security
+
+Add-ADGroupMember -Identity "Compliance-Users" `
+                  -Members "john.doe", "jane.smith"</code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Settings -->
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#advanced">
+                            <i class="bi bi-code-slash me-2"></i> Advanced Settings
+                        </button>
+                    </h2>
+                    <div id="advanced" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
+                            <h5>User Search Filter</h5>
+                            <p>LDAP filter to find user accounts. <code>{0}</code> is replaced with the username.</p>
+                            <p><strong>Default:</strong> <code>(&(objectClass=user)(sAMAccountName={0}))</code></p>
+                            <p><strong>Custom example</strong> (only Security department):</p>
+                            <pre class="bg-light p-3 rounded"><code>(&(objectClass=user)(sAMAccountName={0})(department=Security))</code></pre>
+
+                            <h5 class="mt-4">Group Search Filter</h5>
+                            <p>LDAP filter to find groups. <code>{0}</code> is replaced with the group name.</p>
+                            <p><strong>Default:</strong> <code>(&(objectClass=group)(cn={0}))</code></p>
+
+                            <div class="alert alert-warning mt-3">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <strong>Warning:</strong> Only modify these filters if you understand LDAP query syntax. Invalid filters will prevent authentication.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Troubleshooting -->
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#troubleshooting">
+                            <i class="bi bi-tools me-2"></i> Troubleshooting
+                        </button>
+                    </h2>
+                    <div id="troubleshooting" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
+                            <h5>"Active Directory server is not available"</h5>
+                            <ol>
+                                <li>Test DC connectivity: <code>Test-NetConnection dc01.company.local -Port 636</code></li>
+                                <li>Verify firewall allows LDAP/LDAPS traffic</li>
+                                <li>Check LDAP Server hostname is correct</li>
+                                <li>If using LDAPS (636), ensure DC has valid certificate</li>
+                            </ol>
+
+                            <h5 class="mt-3">"Invalid username or password" (but credentials work elsewhere)</h5>
+                            <ol>
+                                <li>Verify Domain and Base DN settings</li>
+                                <li>Check user account is enabled in AD</li>
+                                <li>Verify user is not locked out</li>
+                                <li>Check service account (if used) has read permissions</li>
+                            </ol>
+
+                            <h5 class="mt-3">"User is not authorized to access this application"</h5>
+                            <ol>
+                                <li>Check Allowed Groups configuration</li>
+                                <li>Verify user is member of an allowed group</li>
+                                <li>Check group membership: <code>Get-ADUser username -Properties MemberOf</code></li>
+                            </ol>
+
+                            <h5 class="mt-3">Users get wrong permissions/role</h5>
+                            <ol>
+                                <li>Review Group Role Mappings</li>
+                                <li>Remember: First matching group wins</li>
+                                <li>Check user's AD group membership</li>
+                                <li>View application logs for role assignment messages</li>
+                            </ol>
+
+                            <h5 class="mt-3">Test Connection Button</h5>
+                            <p>Use the "Test Connection" button to verify settings before saving. This tests connectivity and authentication without affecting the running configuration.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Best Practices -->
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#security">
+                            <i class="bi bi-shield-check me-2"></i> Security Best Practices
+                        </button>
+                    </h2>
+                    <div id="security" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
+                            <h5>✅ DO:</h5>
+                            <ul>
+                                <li>Always use LDAPS (port 636) in production</li>
+                                <li>Use a dedicated service account with minimal permissions</li>
+                                <li>Restrict access with Allowed Groups</li>
+                                <li>Use strong passwords for service accounts</li>
+                                <li>Regularly review Group Role Mappings</li>
+                                <li>Monitor authentication logs</li>
+                                <li>Test configuration changes before deploying</li>
+                            </ul>
+
+                            <h5 class="mt-3">❌ DON'T:</h5>
+                            <ul>
+                                <li>Use LDAP (port 389) without SSL in production</li>
+                                <li>Give service accounts admin privileges</li>
+                                <li>Share service account credentials</li>
+                                <li>Leave Allowed Groups empty if you need access control</li>
+                                <li>Modify search filters without testing</li>
+                            </ul>
+
+                            <h5 class="mt-3">🔐 Protecting Configuration Files</h5>
+                            <p>After configuration, restrict file permissions:</p>
+                            <pre class="bg-dark text-light p-3 rounded"><code>icacls appsettings.Production.json /inheritance:r
+icacls appsettings.Production.json /grant:r "Administrators:F"
+icacls appsettings.Production.json /grant:r "SYSTEM:F"</code></pre>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5><i class="bi bi-book"></i> Additional Resources</h5>
+                    <ul>
+                        <li>Full documentation: <code>docs/ACTIVE_DIRECTORY_INTEGRATION.md</code></li>
+                        <li>Configuration template: <code>docs/AD_CONFIGURATION_TEMPLATE.json</code></li>
+                        <li>Quick start guide: <code>docs/AD_QUICK_START.md</code></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

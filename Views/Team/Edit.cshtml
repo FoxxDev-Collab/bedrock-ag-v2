@@ -1,0 +1,81 @@
+@model Compliance_Tracker.Models.Team
+@{
+    ViewData["Title"] = $"Edit Team - {Model.Name}";
+}
+
+<div class="container-fluid" style="max-width: 900px;">
+    <div class="mb-4">
+        <h1 class="h3 text-foreground">Edit Team</h1>
+        <p class="text-muted-foreground">@Model.Name</p>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-card">
+            <h5 class="card-title mb-0 text-foreground">Team Information</h5>
+        </div>
+        <div class="card-body">
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="CreatedBy" />
+                <input type="hidden" asp-for="CreatedDate" />
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label text-foreground">Team Name <span class="text-danger">*</span></label>
+                    <input asp-for="Name" class="form-control" placeholder="Enter team name" required />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label text-foreground">Description</label>
+                    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Describe the team's purpose and responsibilities"></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="TeamLeadId" class="form-label text-foreground">Team Lead</label>
+                        <select asp-for="TeamLeadId" class="form-select" id="TeamLeadId">
+                            <option value="">-- Select Team Lead --</option>
+                            @foreach (var user in ViewBag.Users)
+                            {
+                                <option value="@user.Id" selected="@(Model.TeamLeadId == user.Id)">@user.FullName</option>
+                            }
+                        </select>
+                        <small class="form-text text-muted-foreground">Optional: Select a team lead to oversee this team</small>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Color" class="form-label text-foreground">Team Color</label>
+                        <input asp-for="Color" type="color" class="form-control form-control-color" style="height: 38px;" />
+                        <small class="form-text text-muted-foreground">Choose a color to identify this team visually</small>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" id="IsActive" />
+                        <label asp-for="IsActive" class="form-check-label text-foreground" for="IsActive"></label>
+                    </div>
+                    <small class="form-text text-muted-foreground">Inactive teams are hidden from assignment dropdowns</small>
+                </div>
+
+                <hr class="my-4" />
+
+                <div class="d-flex justify-content-between">
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+                        </svg>
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

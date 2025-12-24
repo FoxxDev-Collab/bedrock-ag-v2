@@ -1,0 +1,219 @@
+@model Compliance_Tracker.Models.Milestone
+@{
+    ViewData["Title"] = "Create Milestone";
+    var implementations = ViewData["ControlImplementations"] as List<Compliance_Tracker.Models.ControlImplementation> ?? new List<Compliance_Tracker.Models.ControlImplementation>();
+    var selectedImplementation = ViewData["ControlImplementation"] as Compliance_Tracker.Models.ControlImplementation;
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">Create Milestone</h1>
+            @if (selectedImplementation != null)
+            {
+                <p class="text-muted-foreground">For <code>@selectedImplementation.ControlId</code> at @selectedImplementation.Site?.Name</p>
+            }
+            else
+            {
+                <p class="text-muted-foreground">Add a new milestone to track implementation progress</p>
+            }
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "Milestones", Url = Url.Action("Index") },
+                    new { Text = "Create", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+    </div>
+
+    <form asp-action="Create" method="post">
+        <!-- Basic Information -->
+        <div class="card mb-4">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Basic Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    @if (selectedImplementation != null)
+                    {
+                        <input type="hidden" name="controlImplementationId" value="@selectedImplementation.Id" />
+                        <div class="col-12">
+                            <label class="form-label">POA&M Control</label>
+                            <input type="text" class="form-control" value="@selectedImplementation.ControlId - @selectedImplementation.Site?.Name" readonly>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="col-12">
+                            <label for="controlImplementationId" class="form-label">POA&M Control <span class="text-danger">*</span></label>
+                            <select class="form-select" id="controlImplementationId" name="controlImplementationId" required>
+                                <option value="">Select a control...</option>
+                                @foreach (var impl in implementations)
+                                {
+                                    <option value="@impl.Id">
+                                        @impl.ControlId - @impl.Site?.Name
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                    }
+                    <div class="col-12">
+                        <label for="title" class="form-label">Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" required
+                               placeholder="e.g., Deploy IDS/IPS solution">
+                    </div>
+                    <div class="col-12">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"
+                                  placeholder="Detailed description of this milestone..."></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="Pending" selected>Pending</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Delayed">Delayed</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="priority" class="form-label">Priority</label>
+                        <select class="form-select" id="priority" name="priority">
+                            <option value="1">1 - Critical</option>
+                            <option value="2">2 - High</option>
+                            <option value="3" selected>3 - Medium</option>
+                            <option value="4">4 - Low</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schedule -->
+        <div class="card mb-4">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Schedule</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="scheduledStartDate" class="form-label">Scheduled Start Date</label>
+                        <input type="date" class="form-control" id="scheduledStartDate" name="scheduledStartDate">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="scheduledCompletionDate" class="form-label">Scheduled Completion Date</label>
+                        <input type="date" class="form-control" id="scheduledCompletionDate" name="scheduledCompletionDate">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="actualStartDate" class="form-label">Actual Start Date</label>
+                        <input type="date" class="form-control" id="actualStartDate" name="actualStartDate">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="actualCompletionDate" class="form-label">Actual Completion Date</label>
+                        <input type="date" class="form-control" id="actualCompletionDate" name="actualCompletionDate">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assignment -->
+        <div class="card mb-4">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Assignment</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="assignedTo" class="form-label">Assigned To</label>
+                        <input type="text" class="form-control" id="assignedTo" name="assignedTo"
+                               placeholder="Person or role responsible">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="team" class="form-label">Team</label>
+                        <input type="text" class="form-control" id="team" name="team"
+                               placeholder="Team or department">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress and Dependencies -->
+        <div class="card mb-4">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Progress and Dependencies</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <label for="percentComplete" class="form-label">Percent Complete: <span id="percentValue">0</span>%</label>
+                        <input type="range" class="form-range" id="percentComplete" name="percentComplete"
+                               min="0" max="100" value="0" step="5"
+                               oninput="document.getElementById('percentValue').textContent = this.value">
+                    </div>
+                    <div class="col-12">
+                        <label for="dependsOn" class="form-label">Dependencies</label>
+                        <input type="text" class="form-control" id="dependsOn" name="dependsOn"
+                               placeholder="Other milestones or tasks this depends on">
+                    </div>
+                    <div class="col-12">
+                        <label for="blockers" class="form-label">Blockers</label>
+                        <textarea class="form-control" id="blockers" name="blockers" rows="2"
+                                  placeholder="Current blockers or impediments..."></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label for="completionNotes" class="form-label">Completion Notes</label>
+                        <textarea class="form-control" id="completionNotes" name="completionNotes" rows="3"
+                                  placeholder="Notes about completion or progress..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cost Tracking -->
+        <div class="card mb-4">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Cost Tracking</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="estimatedCost" class="form-label">Estimated Cost</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="estimatedCost" name="estimatedCost"
+                                   step="0.01" min="0" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="actualCost" class="form-label">Actual Cost</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="actualCost" name="actualCost"
+                                   step="0.01" min="0" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label for="resourcesRequired" class="form-label">Resources Required</label>
+                        <textarea class="form-control" id="resourcesRequired" name="resourcesRequired" rows="2"
+                                  placeholder="Personnel, equipment, or other resources needed..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="card">
+            <div class="card-body">
+                <button type="submit" class="btn btn-primary">
+                    @{ ViewData["Icon"] = "save"; }
+                    <partial name="_Icon" />
+                    Create Milestone
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,64 @@
+@{
+    ViewData["Title"] = "Create POAM";
+    var sites = ViewData["Sites"] as List<Compliance_Tracker.Models.Site> ?? new List<Compliance_Tracker.Models.Site>();
+    var selectedSiteId = ViewData["SelectedSiteId"] as int?;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">Create Plan of Action & Milestones</h1>
+            <p class="text-muted-foreground">Site-wide NIST control remediation for ATO package compliance</p>
+        </div>
+    </div>
+
+    <!-- Step 1: Select Site -->
+    <div class="card">
+        <div class="card-header bg-card">
+            <h5 class="card-title mb-0 text-foreground">Step 1: Select Site</h5>
+        </div>
+        <div class="card-body">
+            <form asp-action="SelectControls" method="get">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="siteId" class="form-label">Site <span class="text-danger">*</span></label>
+                        <select class="form-select" id="siteId" name="siteId" required>
+                            <option value="">-- Select a Site --</option>
+                            @foreach (var site in sites)
+                            {
+                                @if (selectedSiteId.HasValue && selectedSiteId.Value == site.Id)
+                                {
+                                    <option value="@site.Id" selected>@site.Name</option>
+                                }
+                                else
+                                {
+                                    <option value="@site.Id">@site.Name</option>
+                                }
+                            }
+                        </select>
+                        <div class="form-text">Select the site where the POAM will be created</div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        Next: Select NIST Controls
+                        @{ ViewData["Icon"] = "arrow-right"; }
+                        <partial name="_Icon" />
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Info Box -->
+    @{
+        ViewData["Title"] = "NIST Control-Focused POAMs";
+        ViewData["Body"] = @"<p class='mb-0'>POAMs focus on site-wide NIST control compliance. After selecting a site, you'll see all non-compliant
+            controls and can create POAMs for each control requiring remediation. This ensures proper tracking of control
+            implementation status across your entire authorization boundary.</p>";
+        ViewData["Variant"] = "info";
+        ViewData["CssClass"] = "mt-3";
+    }
+    <partial name="_Card" />
+</div>

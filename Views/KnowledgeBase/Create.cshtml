@@ -1,0 +1,162 @@
+@model Compliance_Tracker.Models.KnowledgeArticle
+@{
+    ViewData["Title"] = "Create Article";
+    ViewData["Items"] = new List<dynamic> {
+        new { Text = "Knowledge Base", Url = Url.Action("Index") },
+        new { Text = "Create Article", Url = "" }
+    };
+}
+
+<div class="container-fluid">
+    <div class="mb-4">
+        <partial name="_Breadcrumb" />
+        <h1 class="h3">Create New Article</h1>
+        <p class="text-muted-foreground">Add a new article to your team's knowledge base</p>
+    </div>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="mb-0">Article Content</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label"></label>
+                            <input asp-for="Title" class="form-control" placeholder="Enter article title..." />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Summary" class="form-label"></label>
+                            <textarea asp-for="Summary" class="form-control" rows="2" placeholder="Brief summary of the article..."></textarea>
+                            <span asp-validation-for="Summary" class="text-danger"></span>
+                            <small class="text-muted-foreground">Optional summary that appears in article cards</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Content" class="form-label"></label>
+                            <textarea asp-for="Content" class="form-control tinymce-editor" rows="15"></textarea>
+                            <span asp-validation-for="Content" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="mb-0">Article Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="TeamId" class="form-label"></label>
+                            <select asp-for="TeamId" class="form-select" id="teamSelect">
+                                @foreach (var team in ViewBag.Teams as List<Compliance_Tracker.Models.Team>)
+                                {
+                                    <option value="@team.Id">@team.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="TeamId" class="text-danger"></span>
+                            <small class="text-muted-foreground">Select which team owns this article</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="CategoryId" class="form-label"></label>
+                            <select asp-for="CategoryId" class="form-select">
+                                <option value="">No Category</option>
+                                @foreach (var category in ViewBag.Categories as List<Compliance_Tracker.Models.KnowledgeCategory>)
+                                {
+                                    <option value="@category.Id">@category.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="CategoryId" class="text-danger"></span>
+                            <small class="text-muted-foreground">Optional categorization</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Status" class="form-label"></label>
+                            <select asp-for="Status" class="form-select">
+                                <option value="Draft">Draft</option>
+                                <option value="Published">Published</option>
+                            </select>
+                            <span asp-validation-for="Status" class="text-danger"></span>
+                            <small class="text-muted-foreground">Draft articles are only visible to team members</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Tags" class="form-label"></label>
+                            <input asp-for="Tags" class="form-control" placeholder="tag1, tag2, tag3" />
+                            <span asp-validation-for="Tags" class="text-danger"></span>
+                            <small class="text-muted-foreground">Comma-separated tags for search and organization</small>
+                        </div>
+                    </div>
+                </div>
+
+                @if (ViewBag.Templates != null && (ViewBag.Templates as List<Compliance_Tracker.Models.ArticleTemplate>).Any())
+                {
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h5 class="mb-0">Templates</h5>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            @foreach (var template in ViewBag.Templates as List<Compliance_Tracker.Models.ArticleTemplate>)
+                            {
+                                <a href="@Url.Action("Create", new { templateId = template.Id })" class="list-group-item list-group-item-action">
+                                    <strong>@template.Name</strong>
+                                    @if (!string.IsNullOrEmpty(template.Description))
+                                    {
+                                        <br /><small class="text-muted-foreground">@template.Description</small>
+                                    }
+                                </a>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        @{
+                            ViewData["Icon"] = "save";
+                        }
+                        <partial name="_Icon" />
+                        Create Article
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+
+    <!-- TinyMCE -->
+    <script src="https://cdn.tiny.cloud/1/no-api-key/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+    <script>
+        tinymce.init({
+            selector: '.tinymce-editor',
+            height: 500,
+            menubar: true,
+            plugins: [
+                'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
+                'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
+                'insertdatetime', 'media', 'table', 'help', 'wordcount'
+            ],
+            toolbar: 'undo redo | blocks | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image | table | code fullscreen',
+            content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px }',
+            branding: false,
+            promotion: false
+        });
+
+        // Reload categories when team changes
+        document.getElementById('teamSelect').addEventListener('change', function() {
+            window.location.href = '@Url.Action("Create")?teamId=' + this.value;
+        });
+    </script>
+}

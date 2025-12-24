@@ -1,0 +1,240 @@
+@{
+    ViewData["Title"] = "Create POAM";
+    var sites = ViewData["Sites"] as List<Compliance_Tracker.Models.Site> ?? new List<Compliance_Tracker.Models.Site>();
+    var users = ViewData["Users"] as List<Compliance_Tracker.Models.UserDto> ?? new List<Compliance_Tracker.Models.UserDto>();
+    var selectedSiteId = (int)ViewData["SelectedSiteId"]!;
+    var controlId = (string)ViewData["ControlId"]!;
+    var controlStatus = ViewData["ControlStatus"] as Compliance_Tracker.Models.ControlStatus;
+    var suggestedPOAMNumber = (string)ViewData["SuggestedPOAMNumber"]!;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">Create POAM for @controlId</h1>
+            <p class="text-muted-foreground">Document security weakness and remediation plan</p>
+        </div>
+    </div>
+
+    <form asp-action="Create" method="post">
+        <input type="hidden" name="SiteId" value="@selectedSiteId" />
+        <input type="hidden" name="ControlId" value="@controlId" />
+
+        <!-- Identification -->
+        <div class="card mb-3">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Identification</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="POAMNumber" class="form-label">POAM Number <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="POAMNumber" name="POAMNumber"
+                               value="@suggestedPOAMNumber" required />
+                        <div class="form-text">Format: POAM-YYYY-###</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Control ID</label>
+                        <input type="text" class="form-control" value="@controlId" disabled />
+                        @if (controlStatus != null)
+                        {
+                            <div class="form-text">Status: @controlStatus.Status</div>
+                        }
+                    </div>
+                    <div class="col-md-4">
+                        <label for="WeaknessSource" class="form-label">Weakness Source</label>
+                        <select class="form-select" id="WeaknessSource" name="WeaknessSource">
+                            <option value="Manual">Manual</option>
+                            <option value="Assessment" selected>Assessment</option>
+                            <option value="STIG Scan">STIG Scan</option>
+                            <option value="Audit">Audit</option>
+                            <option value="Penetration Test">Penetration Test</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label for="Title" class="form-label">Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="Title" name="Title" required
+                               placeholder="Brief description of the security weakness" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weakness Description -->
+        <div class="card mb-3">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Weakness Description</h5>
+            </div>
+            <div class="card-body">
+                <label for="WeaknessDescription" class="form-label">What is wrong/non-compliant? <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="WeaknessDescription" name="WeaknessDescription"
+                          rows="4" required placeholder="Detailed description of the security weakness or non-compliant condition..."></textarea>
+            </div>
+        </div>
+
+        <!-- Risk Assessment -->
+        <div class="card mb-3">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Risk Assessment (ATO Package Required)</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3">
+                        <label for="RiskLevel" class="form-label">Risk Level <span class="text-danger">*</span></label>
+                        <select class="form-select" id="RiskLevel" name="RiskLevel" required>
+                            <option value="Critical">Critical</option>
+                            <option value="High">High</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="Likelihood" class="form-label">Likelihood</label>
+                        <select class="form-select" id="Likelihood" name="Likelihood">
+                            <option value="Very High">Very High</option>
+                            <option value="High">High</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Low">Low</option>
+                            <option value="Very Low">Very Low</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="Impact" class="form-label">Impact</label>
+                        <select class="form-select" id="Impact" name="Impact">
+                            <option value="Very High">Very High</option>
+                            <option value="High">High</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Low">Low</option>
+                            <option value="Very Low">Very Low</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">CIA Triad</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="AffectsConfidentiality" name="AffectsConfidentiality" value="true" />
+                            <label class="form-check-label" for="AffectsConfidentiality">Confidentiality</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="AffectsIntegrity" name="AffectsIntegrity" value="true" />
+                            <label class="form-check-label" for="AffectsIntegrity">Integrity</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="AffectsAvailability" name="AffectsAvailability" value="true" />
+                            <label class="form-check-label" for="AffectsAvailability">Availability</label>
+                        </div>
+                    </div>
+                </div>
+                <label for="RiskAssessment" class="form-label">Detailed Risk Analysis <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="RiskAssessment" name="RiskAssessment"
+                          rows="4" required placeholder="Detailed analysis of the risk, potential impact, and likelihood..."></textarea>
+            </div>
+        </div>
+
+        <!-- Mitigation Strategy -->
+        <div class="card mb-3">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Mitigation Strategy</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="MitigationType" class="form-label">Mitigation Type</label>
+                        <select class="form-select" id="MitigationType" name="MitigationType">
+                            <option value="Remediation" selected>Remediation</option>
+                            <option value="Risk Acceptance">Risk Acceptance</option>
+                            <option value="Mitigation">Mitigation</option>
+                            <option value="Transfer">Transfer</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="ResourcesRequired" class="form-label">Resources Required</label>
+                        <input type="text" class="form-control" id="ResourcesRequired" name="ResourcesRequired"
+                               placeholder="Personnel, budget, tools needed" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="MitigationStrategy" class="form-label">How will we fix it? <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="MitigationStrategy" name="MitigationStrategy"
+                              rows="4" required placeholder="Detailed plan for remediating this weakness..."></textarea>
+                </div>
+                <label for="TemporaryMitigations" class="form-label">Temporary Mitigations / Compensating Controls</label>
+                <textarea class="form-control" id="TemporaryMitigations" name="TemporaryMitigations"
+                          rows="2" placeholder="Controls in place while permanent fix is being implemented..."></textarea>
+            </div>
+        </div>
+
+        <!-- Schedule -->
+        <div class="card mb-3">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Project Schedule</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="ScheduledStartDate" class="form-label">Scheduled Start Date</label>
+                        <input type="date" class="form-control" id="ScheduledStartDate" name="ScheduledStartDate" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="ScheduledCompletionDate" class="form-label">Scheduled Completion Date <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="ScheduledCompletionDate" name="ScheduledCompletionDate" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="EstimatedCost" class="form-label">Estimated Cost</label>
+                        <input type="number" step="0.01" class="form-control" id="EstimatedCost" name="EstimatedCost" placeholder="0.00" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="Status" class="form-label">Status</label>
+                        <select class="form-select" id="Status" name="Status">
+                            <option value="Open" selected>Open</option>
+                            <option value="In Progress">In Progress</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assignment & Accountability -->
+        <div class="card mb-3">
+            <div class="card-header bg-card">
+                <h5 class="card-title mb-0 text-foreground">Assignment & Accountability</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="AssignedTo" class="form-label">Assigned To</label>
+                        <select class="form-select" id="AssignedTo" name="AssignedTo">
+                            <option value="">-- Select Team Member --</option>
+                            @foreach (var user in users)
+                            {
+                                <option value="@user.FullName">@user.FullName (@user.Email)</option>
+                            }
+                        </select>
+                        <div class="form-text">Select the team member responsible for this POAM</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        @{ ViewData["Icon"] = "save"; }
+                        <partial name="_Icon" />
+                        Create POAM
+                    </button>
+                    <a asp-action="SelectControls" asp-route-siteId="@selectedSiteId" class="btn btn-secondary">
+                        @{ ViewData["Icon"] = "arrow-left"; }
+                        <partial name="_Icon" />
+                        Back to Controls
+                    </a>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+                <div class="form-text mt-2">
+                    After creating the POAM, you can add milestones/tasks, comments, and attachments.
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

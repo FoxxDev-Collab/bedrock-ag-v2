@@ -1,0 +1,235 @@
+@model Compliance_Tracker.Models.ConMonExecutionViewModel
+
+<div class="card border-top-0 rounded-top-0">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="bi bi-calendar-check me-2"></i>
+            Continuous Monitoring Execution
+        </h5>
+        <form asp-controller="Analytics" asp-action="ExportConMonExecution" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-success">
+                <i class="bi bi-file-earmark-excel me-1"></i>
+                Export
+            </button>
+        </form>
+    </div>
+    <div class="card-body">
+        <div class="row g-4">
+            <!-- Schedule Adherence -->
+            <div class="col-lg-4">
+                <h6 class="analytics-section-title">Schedule Adherence</h6>
+                <div class="adherence-display mb-3">
+                    <div class="small kpi-subtext">Adherence Rate</div>
+                    <strong class="fs-1 @(Model.AdherenceRate >= 90 ? "status-success" : Model.AdherenceRate >= 70 ? "status-warning" : "status-danger")">
+                        @Model.AdherenceRate%
+                    </strong>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="metric-card metric-card-info py-2">
+                            <div class="small status-info">Scheduled</div>
+                            <strong class="fs-5 status-info">@Model.ScheduledCount</strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-card metric-card-success py-2">
+                            <div class="small status-success">Completed</div>
+                            <strong class="fs-5 status-success">@Model.CompletedCount</strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-card metric-card-danger py-2">
+                            <div class="small status-danger">Overdue</div>
+                            <strong class="fs-5 status-danger">@Model.OverdueCount</strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-card metric-card-warning py-2">
+                            <div class="small status-warning">Skipped</div>
+                            <strong class="fs-5 status-warning">@Model.SkippedCount</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Activities -->
+            <div class="col-lg-4">
+                <h6 class="analytics-section-title">Upcoming Activities</h6>
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <div class="metric-card metric-card-danger">
+                            <div class="small status-danger fw-bold">This Week</div>
+                            <strong class="fs-3 status-danger">@Model.DueThisWeek</strong>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="metric-card metric-card-warning">
+                            <div class="small status-warning fw-bold">This Month</div>
+                            <strong class="fs-3 status-warning">@Model.DueThisMonth</strong>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="metric-card metric-card-info">
+                            <div class="small status-info fw-bold">Next Month</div>
+                            <strong class="fs-3 status-info">@Model.DueNextMonth</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="analytics-section-title">Results Summary</h6>
+                <table class="table table-sm analytics-table">
+                    <tbody>
+                        <tr>
+                            <td><span class="badge bg-success me-2">Pass</span></td>
+                            <td class="text-end">@Model.PassCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-danger me-2">Fail</span></td>
+                            <td class="text-end">@Model.FailCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-warning text-dark me-2">Partial</span></td>
+                            <td class="text-end">@Model.PartialCount</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-secondary me-2">Pending</span></td>
+                            <td class="text-end">@Model.PendingCount</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- By Frequency -->
+            <div class="col-lg-4">
+                <h6 class="analytics-section-title">Requirements by Frequency</h6>
+                <table class="table table-sm analytics-table">
+                    <tbody>
+                        <tr>
+                            <td><i class="bi bi-clock-fill status-primary me-2"></i>Continuous</td>
+                            <td class="text-end"><strong>@Model.ByFrequency.ContinuousCount</strong></td>
+                        </tr>
+                        <tr>
+                            <td><i class="bi bi-calendar-day status-info me-2"></i>Daily</td>
+                            <td class="text-end"><strong>@Model.ByFrequency.DailyCount</strong></td>
+                        </tr>
+                        <tr>
+                            <td><i class="bi bi-calendar-week status-success me-2"></i>Weekly</td>
+                            <td class="text-end"><strong>@Model.ByFrequency.WeeklyCount</strong></td>
+                        </tr>
+                        <tr>
+                            <td><i class="bi bi-calendar-month status-warning me-2"></i>Monthly</td>
+                            <td class="text-end"><strong>@Model.ByFrequency.MonthlyCount</strong></td>
+                        </tr>
+                        <tr>
+                            <td><i class="bi bi-calendar3 status-danger me-2"></i>Quarterly</td>
+                            <td class="text-end"><strong>@Model.ByFrequency.QuarterlyCount</strong></td>
+                        </tr>
+                        <tr>
+                            <td><i class="bi bi-calendar-event status-secondary me-2"></i>Annual+</td>
+                            <td class="text-end"><strong>@Model.ByFrequency.AnnualCount</strong></td>
+                        </tr>
+                        <tr>
+                            <td><i class="bi bi-calendar-range me-2"></i>Other</td>
+                            <td class="text-end"><strong>@Model.ByFrequency.OtherCount</strong></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td><strong>Total Active</strong></td>
+                            <td class="text-end"><strong>@Model.ActiveRequirements</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <hr class="my-4" style="border-color: var(--border);">
+
+        <div class="row g-4">
+            <!-- Overdue Activities Table -->
+            <div class="col-lg-6">
+                <h6 class="analytics-section-title">Overdue Activities</h6>
+                @if (Model.OverdueActivities.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover analytics-table">
+                            <thead>
+                                <tr>
+                                    <th>Requirement</th>
+                                    <th>Control</th>
+                                    <th>Scheduled</th>
+                                    <th>Days Overdue</th>
+                                    <th>Priority</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.OverdueActivities)
+                                {
+                                    <tr>
+                                        <td class="text-truncate" style="max-width: 150px;" title="@item.RequirementName">
+                                            <a href="@Url.Action("Details", "ConMon", new { id = item.RequirementId })">
+                                                @item.RequirementName
+                                            </a>
+                                        </td>
+                                        <td>@item.ControlId</td>
+                                        <td>@item.ScheduledDate.ToString("MM/dd/yyyy")</td>
+                                        <td class="status-danger fw-bold">@item.DaysOverdue days</td>
+                                        <td><span class="badge @item.PriorityBadgeClass">@item.Priority</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="analytics-alert-success">
+                        <i class="bi bi-check-circle me-2 status-success"></i>
+                        No overdue activities - All monitoring is on schedule!
+                    </div>
+                }
+            </div>
+
+            <!-- Recent Completions Table -->
+            <div class="col-lg-6">
+                <h6 class="analytics-section-title">Recent Completions</h6>
+                @if (Model.RecentCompletions.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover analytics-table">
+                            <thead>
+                                <tr>
+                                    <th>Requirement</th>
+                                    <th>Completed</th>
+                                    <th>Result</th>
+                                    <th>By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.RecentCompletions)
+                                {
+                                    <tr>
+                                        <td class="text-truncate" style="max-width: 150px;" title="@item.RequirementName">
+                                            @item.RequirementName
+                                        </td>
+                                        <td>@item.CompletedDate.ToString("MM/dd HH:mm")</td>
+                                        <td><span class="badge @item.ResultBadgeClass">@item.Result</span></td>
+                                        <td>@item.CompletedBy</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="analytics-alert-info">
+                        <i class="bi bi-info-circle me-2 status-info"></i>
+                        No recent completions to display.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

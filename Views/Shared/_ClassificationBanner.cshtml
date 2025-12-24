@@ -1,0 +1,34 @@
+@using Compliance_Tracker.Models
+@using Compliance_Tracker.Services
+@inject IBannerService BannerService
+
+@{
+    var showBanner = await BannerService.GetShowClassificationBannerAsync();
+    var displayMode = await BannerService.GetDisplayModeAsync();
+    var classificationLevel = await BannerService.GetClassificationLevelAsync();
+
+    // Determine if we should show the banner based on display mode and current page
+    var isSplashPage = ViewContext.RouteData.Values["controller"]?.ToString() == "Home" &&
+                       ViewContext.RouteData.Values["action"]?.ToString() == "Index" &&
+                       !User.Identity?.IsAuthenticated == true;
+
+    var shouldShow = showBanner && (
+        displayMode == ClassificationBannerDisplayMode.Everywhere ||
+        (displayMode == ClassificationBannerDisplayMode.SplashOnly && isSplashPage) ||
+        displayMode == ClassificationBannerDisplayMode.Both
+    );
+
+    var levelName = ClassificationLevelHelper.GetDisplayName(classificationLevel);
+    var bgColor = ClassificationLevelHelper.GetBackgroundColor(classificationLevel);
+    var textColor = ClassificationLevelHelper.GetTextColor(classificationLevel);
+    var cssClass = ClassificationLevelHelper.GetCssClass(classificationLevel);
+}
+
+@if (shouldShow)
+{
+    <div class="classification-banner classification-banner-@cssClass" style="background-color: @bgColor; color: @textColor;">
+        <div class="classification-banner-content">
+            <span class="classification-level">@levelName</span>
+        </div>
+    </div>
+}

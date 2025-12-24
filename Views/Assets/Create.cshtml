@@ -1,0 +1,187 @@
+@model Compliance_Tracker.Models.Asset
+
+@{
+    ViewData["Title"] = "Create Asset";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Create New Asset</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="AllAssets">All Assets</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Create</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <form asp-action="Create">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Basic Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Name" class="form-label"></label>
+                                <input asp-for="Name" class="form-control" placeholder="Enter asset name" />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SiteId" class="form-label"></label>
+                                <select asp-for="SiteId" class="form-select" asp-items="ViewBag.Sites">
+                                    <option value="">-- Select Site --</option>
+                                </select>
+                                <span asp-validation-for="SiteId" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Type" class="form-label"></label>
+                                <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<AssetType>()"></select>
+                                <span asp-validation-for="Type" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Status" class="form-label"></label>
+                                <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<AssetStatus>()"></select>
+                                <span asp-validation-for="Status" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="DeviceCategory" class="form-label"></label>
+                                <input asp-for="DeviceCategory" class="form-control" placeholder="e.g. Server, Workstation, Laptop" />
+                                <span asp-validation-for="DeviceCategory" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label"></label>
+                            <textarea asp-for="Description" class="form-control" rows="3" placeholder="Enter asset description"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Network Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Hostname" class="form-label"></label>
+                                <input asp-for="Hostname" class="form-control" placeholder="hostname.domain.com" />
+                                <span asp-validation-for="Hostname" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="IPAddresses" class="form-label"></label>
+                                <input asp-for="IPAddresses" class="form-control" placeholder="192.168.1.10, 10.0.0.5" />
+                                <span asp-validation-for="IPAddresses" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="MACAddress" class="form-label"></label>
+                                <input asp-for="MACAddress" class="form-control" placeholder="00:1B:44:11:3A:B7" />
+                                <span asp-validation-for="MACAddress" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="OperatingSystem" class="form-label"></label>
+                                <input asp-for="OperatingSystem" class="form-control" placeholder="e.g. Windows Server 2022, RHEL 9" />
+                                <span asp-validation-for="OperatingSystem" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Hardware Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Manufacturer" class="form-label"></label>
+                                <input asp-for="Manufacturer" class="form-control" placeholder="e.g. Dell, HP, Lenovo" />
+                                <span asp-validation-for="Manufacturer" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Model" class="form-label"></label>
+                                <input asp-for="Model" class="form-control" placeholder="Model number" />
+                                <span asp-validation-for="Model" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SerialNumber" class="form-label"></label>
+                                <input asp-for="SerialNumber" class="form-control" placeholder="Serial number" />
+                                <span asp-validation-for="SerialNumber" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="AssetTag" class="form-label"></label>
+                                <input asp-for="AssetTag" class="form-control" placeholder="Internal asset tag" />
+                                <span asp-validation-for="AssetTag" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PurchaseDate" class="form-label"></label>
+                                <input asp-for="PurchaseDate" class="form-control" type="date" />
+                                <span asp-validation-for="PurchaseDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="WarrantyExpiration" class="form-label"></label>
+                                <input asp-for="WarrantyExpiration" class="form-control" type="date" />
+                                <span asp-validation-for="WarrantyExpiration" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mb-3">
+                    <button type="submit" class="btn btn-primary">
+                        @{ ViewData["Icon"] = "check"; }
+                        <partial name="_Icon" />
+                        Create Asset
+                    </button>
+                    <a asp-action="AllAssets" class="btn btn-secondary">
+                        @{ ViewData["Icon"] = "x"; }
+                        <partial name="_Icon" />
+                        Cancel
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Help</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted-foreground">
+                            <strong>Asset Types:</strong>
+                        </p>
+                        <ul class="small text-muted-foreground">
+                            <li><strong>Physical:</strong> Physical hardware devices</li>
+                            <li><strong>Virtual:</strong> Virtual machines</li>
+                            <li><strong>Cloud:</strong> Cloud-based instances</li>
+                            <li><strong>Container:</strong> Container instances</li>
+                        </ul>
+                        <hr>
+                        <p class="small text-muted-foreground mb-0">
+                            Fill in as much information as available. Fields marked with * are required.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

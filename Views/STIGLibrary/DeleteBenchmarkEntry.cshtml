@@ -1,0 +1,89 @@
+@model Compliance_Tracker.Models.Benchmark
+
+@{
+    ViewData["Title"] = "Delete Benchmark";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 text-danger">Delete Benchmark</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">STIG Library</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Benchmarks">Benchmarks</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Delete</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="alert alert-danger">
+                <h4 class="alert-heading">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    Warning: You are about to delete a benchmark entry
+                </h4>
+                <p class="mb-0">
+                    This action will only delete the benchmark metadata entry. It will <strong>NOT</strong> delete the associated STIG rules.
+                    To delete STIG rules, use the "Delete Benchmark" action from the main library.
+                </p>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="card-title mb-0">Benchmark Details</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Benchmark ID</dt>
+                        <dd class="col-sm-8"><code>@Model.BenchmarkId</code></dd>
+
+                        <dt class="col-sm-4">Title</dt>
+                        <dd class="col-sm-8"><strong>@Model.Title</strong></dd>
+
+                        <dt class="col-sm-4">Version</dt>
+                        <dd class="col-sm-8">
+                            @Model.Version
+                            @if (Model.IsCurrentVersion)
+                            {
+                                <span class="badge bg-success">Current Version</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-4">Release</dt>
+                        <dd class="col-sm-8">@(Model.Release ?? "-")</dd>
+
+                        <dt class="col-sm-4">Benchmark Date</dt>
+                        <dd class="col-sm-8">@(Model.BenchmarkDate?.ToString("MMMM dd, yyyy") ?? "-")</dd>
+
+                        <dt class="col-sm-4">Description</dt>
+                        <dd class="col-sm-8">@(Model.Description ?? "-")</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-body">
+                    <form asp-action="DeleteBenchmarkEntry" method="post">
+                        <input type="hidden" asp-for="Id" />
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="confirmDelete" required />
+                            <label class="form-check-label" for="confirmDelete">
+                                I understand that this action cannot be undone
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-danger">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            Confirm Delete
+                        </button>
+                        <a asp-action="BenchmarkDetails" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

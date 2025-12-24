@@ -1,0 +1,583 @@
+@model Compliance_Tracker.Models.STPTestCase
+
+@{
+    ViewData["Title"] = $"Test Case: {Model.VulnId}";
+    var stp = Model.STP;
+
+    var severityBadge = Model.Severity?.ToLower() switch {
+        "high" => "bg-danger",
+        "medium" => "bg-warning text-dark",
+        "low" => "bg-info",
+        _ => "bg-secondary"
+    };
+
+    var statusBadge = Model.TestStatus switch {
+        "Pass" => "bg-success",
+        "Fail" => "bg-danger",
+        "In Progress" => "bg-warning text-dark",
+        "Not Applicable" => "bg-secondary",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">@Model.VulnId - @Model.CCINumber</h1>
+            <p class="text-muted-foreground">@Model.VulnTitle</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "Security Test Plans", Url = Url.Action("Index") },
+                    new { Text = stp!.STPNumber, Url = Url.Action("Details", new { id = stp.Id }) },
+                    new { Text = Model.VulnId, Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+        <div class="col-auto">
+            <a asp-action="Details" asp-route-id="@stp.Id" class="btn btn-secondary">
+                @{ ViewData["Icon"] = "arrow-left"; }
+                <partial name="_Icon" />
+                Back to STP
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Vulnerability Information Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-card">
+                    <h5 class="mb-0">Vulnerability Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p class="mb-2"><strong>Vuln ID:</strong> @Model.VulnId</p>
+                            <p class="mb-2"><strong>Rule ID:</strong> @Model.RuleId</p>
+                            <p class="mb-2"><strong>Severity:</strong> <span class="badge @severityBadge">@Model.Severity</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-2"><strong>CCI:</strong> @Model.CCINumber</p>
+                            <p class="mb-2"><strong>Control:</strong> @Model.ControlId</p>
+                            <p class="mb-2"><strong>Status:</strong> <span class="badge @statusBadge">@Model.TestStatus</span></p>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <p class="mb-1"><strong>CCI Definition:</strong></p>
+                        <p class="text-muted-foreground mb-0">@Model.CCIDefinition</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STIG Check and Fix Text Card -->
+            @if (ViewBag.STIGLibrary != null)
+            {
+                var stig = ViewBag.STIGLibrary as Compliance_Tracker.Models.STIGLibrary;
+                if (stig != null)
+                {
+                    <div class="card mb-4">
+                        <div class="card-header bg-card">
+                            <h5 class="mb-0">STIG Rule Details</h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- Check Content -->
+                            @if (!string.IsNullOrEmpty(stig.CheckContent))
+                            {
+                                <div class="mb-3">
+                                    <h6 class="mb-2">
+                                        @{ ViewData["Icon"] = "clipboard-check"; }
+                                        <partial name="_Icon" />
+                                        Check Content
+                                        @if (!string.IsNullOrEmpty(stig.CheckId))
+                                        {
+                                            <span class="text-muted small">(@stig.CheckId)</span>
+                                        }
+                                    </h6>
+                                    <div class="bg-light p-3 rounded border">
+                                        <pre style="white-space: pre-wrap; font-family: inherit; margin: 0; font-size: 0.9rem;">@stig.CheckContent</pre>
+                                    </div>
+                                </div>
+                            }
+
+                            <!-- Fix Text -->
+                            @if (!string.IsNullOrEmpty(stig.FixText))
+                            {
+                                <div class="mb-3">
+                                    <h6 class="mb-2">
+                                        @{ ViewData["Icon"] = "wrench"; }
+                                        <partial name="_Icon" />
+                                        Fix Text / Remediation Instructions
+                                        @if (!string.IsNullOrEmpty(stig.FixId))
+                                        {
+                                            <span class="text-muted small">(@stig.FixId)</span>
+                                        }
+                                    </h6>
+                                    <div class="bg-light p-3 rounded border">
+                                        <pre style="white-space: pre-wrap; font-family: inherit; margin: 0; font-size: 0.9rem;">@stig.FixText</pre>
+                                    </div>
+                                </div>
+                            }
+
+                            <!-- Vulnerability Discussion -->
+                            @if (!string.IsNullOrEmpty(stig.VulnDiscussion))
+                            {
+                                <div>
+                                    <h6 class="mb-2">
+                                        @{ ViewData["Icon"] = "info-circle"; }
+                                        <partial name="_Icon" />
+                                        Vulnerability Discussion
+                                    </h6>
+                                    <div class="text-muted-foreground">
+                                        <p style="margin: 0; font-size: 0.9rem;">@stig.VulnDiscussion</p>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+
+            <!-- Test Execution Form -->
+            <div class="card mb-4">
+                <div class="card-header bg-card">
+                    <h5 class="mb-0">Test Execution</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="UpdateTestCase" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="testCaseId" value="@Model.Id" />
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Test Method <span class="text-danger">*</span></label>
+                                <select class="form-select" name="testMethod" required>
+                                    <option value="Examine" selected="@(Model.TestMethod == "Examine")">Examine</option>
+                                    <option value="Interview" selected="@(Model.TestMethod == "Interview")">Interview</option>
+                                    <option value="Test" selected="@(Model.TestMethod == "Test")">Test</option>
+                                    <option value="Automated" selected="@(Model.TestMethod == "Automated")">Automated</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Test Status <span class="text-danger">*</span></label>
+                                <select class="form-select" name="testStatus" required>
+                                    <option value="Not Started" selected="@(Model.TestStatus == "Not Started")">Not Started</option>
+                                    <option value="In Progress" selected="@(Model.TestStatus == "In Progress")">In Progress</option>
+                                    <option value="Pass" selected="@(Model.TestStatus == "Pass")">Pass</option>
+                                    <option value="Fail" selected="@(Model.TestStatus == "Fail")">Fail</option>
+                                    <option value="Not Applicable" selected="@(Model.TestStatus == "Not Applicable")">Not Applicable</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Assigned To (User)</label>
+                                <select class="form-select" name="assignedToUserId">
+                                    <option value="">-- Unassigned --</option>
+                                    @foreach (var user in ViewBag.Users as List<Compliance_Tracker.Models.UserDto> ?? new List<Compliance_Tracker.Models.UserDto>())
+                                    {
+                                        <option value="@user.Id" selected="@(Model.AssignedToUserId == user.Id)">@user.FullName</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Assigned To (Team)</label>
+                                <select class="form-select" name="assignedToTeamId">
+                                    <option value="">-- No Team --</option>
+                                    @foreach (var team in ViewBag.Teams as List<Compliance_Tracker.Models.Team> ?? new List<Compliance_Tracker.Models.Team>())
+                                    {
+                                        <option value="@team.Id" selected="@(Model.AssignedToTeamId == team.Id)">@team.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Test Date</label>
+                                <input type="date" class="form-control" name="testDate"
+                                       value="@(Model.TestDate?.ToString("yyyy-MM-dd"))">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Test Procedure</label>
+                            <textarea class="form-control" name="testProcedure" rows="4"
+                                      placeholder="Step-by-step test procedure...">@Model.TestProcedure</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Expected Result</label>
+                            <textarea class="form-control" name="expectedResult" rows="2"
+                                      placeholder="What should happen if compliant...">@Model.ExpectedResult</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Actual Result</label>
+                            <textarea class="form-control" name="actualResult" rows="2"
+                                      placeholder="What actually happened...">@Model.ActualResult</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Notes</label>
+                            <textarea class="form-control" name="notes" rows="2"
+                                      placeholder="Additional observations...">@Model.Notes</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Recommended Action (if failed)</label>
+                            <textarea class="form-control" name="recommendedAction" rows="2"
+                                      placeholder="What should be done to remediate...">@Model.RecommendedAction</textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-action="Details" asp-route-id="@stp.Id" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">
+                                @{ ViewData["Icon"] = "save"; }
+                                <partial name="_Icon" />
+                                Save Test Results
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- STP Context Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-card">
+                    <h6 class="mb-0">Test Plan Context</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>STP:</strong> <a asp-action="Details" asp-route-id="@stp.Id">@stp.STPNumber</a></p>
+                    <p class="mb-2"><strong>Site:</strong> @stp.Site?.Name</p>
+                    <p class="mb-2"><strong>Asset:</strong> @stp.Asset?.Name</p>
+                    <p class="mb-0"><strong>Environment:</strong> @stp.TestEnvironment</p>
+                </div>
+            </div>
+
+            <!-- Evidence Section -->
+            <div class="card mb-4">
+                <div class="card-header bg-card d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        @{ ViewData["Icon"] = "folder"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Evidence
+                    </h6>
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#linkEvidenceSection">
+                            @{ ViewData["Icon"] = "link"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Link
+                        </button>
+                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#uploadEvidenceModal">
+                            @{ ViewData["Icon"] = "upload"; ViewData["IconClass"] = "icon icon-sm"; }
+                            <partial name="_Icon" />
+                            Upload
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Link Evidence Section (Collapsible) -->
+                    <div class="collapse mb-3" id="linkEvidenceSection">
+                        <div class="border rounded p-3 evidence-link-form">
+                            <form id="quickLinkEvidenceForm">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="testCaseId" value="@Model.Id" />
+
+                                <div class="mb-3">
+                                    <label class="form-label">Select Evidence File <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="evidenceFileId" id="evidenceFileSelect" required>
+                                        <option value="">-- Select Evidence --</option>
+                                        @foreach (var file in ViewBag.EvidenceFiles as dynamic)
+                                        {
+                                            <option value="@file.Id">
+                                                @file.OriginalFileName (@file.FileSizeFormatted) - @file.Category
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Link Type <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="linkType" required>
+                                        <option value="Test Results" selected>Test Results</option>
+                                        <option value="Screenshot">Screenshot</option>
+                                        <option value="Log">Log</option>
+                                        <option value="Configuration">Configuration</option>
+                                        <option value="Report">Report</option>
+                                        <option value="General">General</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Notes (Optional)</label>
+                                    <textarea class="form-control" name="notes" rows="2"
+                                              placeholder="Why is this evidence being linked?"></textarea>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary btn-sm w-100">
+                                    @{ ViewData["Icon"] = "link"; ViewData["IconClass"] = "icon icon-sm"; }
+                                    <partial name="_Icon" />
+                                    Link Evidence
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Linked Evidence List -->
+                    @if (Model.EvidenceLinks != null && Model.EvidenceLinks.Any())
+                    {
+                        <div class="list-group">
+                            @foreach (var link in Model.EvidenceLinks.Where(e => e.EvidenceFile != null && !e.EvidenceFile.IsDeleted))
+                            {
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-1">
+                                                @{ ViewData["Icon"] = link.EvidenceFile?.FileIconClass; ViewData["IconClass"] = "icon icon-sm"; }
+                                                <partial name="_Icon" />
+                                                @link.EvidenceFile?.OriginalFileName
+                                            </h6>
+                                            @if (!string.IsNullOrEmpty(link.EvidenceFile?.Description))
+                                            {
+                                                <p class="mb-1 small text-muted-foreground">@link.EvidenceFile?.Description</p>
+                                            }
+                                            <div class="small text-muted-foreground">
+                                                <span class="badge badge-secondary">@link.LinkType</span>
+                                                @if (!string.IsNullOrEmpty(link.Notes))
+                                                {
+                                                    <span class="ms-2">@link.Notes</span>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="ms-3">
+                                            <a href="@Url.Action("Download", "EvidenceLocker", new { id = link.EvidenceFileId })"
+                                               class="btn btn-sm btn-outline-primary" target="_blank">
+                                                @{ ViewData["Icon"] = "download"; ViewData["IconClass"] = "icon icon-sm"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                                    onclick="unlinkEvidence(@link.Id)">
+                                                @{ ViewData["Icon"] = "unlink"; ViewData["IconClass"] = "icon icon-sm"; }
+                                                <partial name="_Icon" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted-foreground text-center py-3 mb-0">
+                            @{ ViewData["Icon"] = "inbox"; ViewData["IconClass"] = "icon icon-lg"; }
+                            <partial name="_Icon" />
+                            <br />
+                            No evidence linked yet.
+                        </p>
+                    }
+                </div>
+            </div>
+
+            <!-- POAM Section -->
+            @if (Model.TestStatus == "Fail")
+            {
+                <div class="card mb-4">
+                    <div class="card-header bg-card">
+                        <h6 class="mb-0">Plan of Action & Milestones</h6>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.POAMCreated && Model.POAMId.HasValue)
+                        {
+                            <p class="mb-2">A POAM has been created for this failed test.</p>
+                            <a asp-controller="POAM" asp-action="Details" asp-route-id="@Model.POAMId"
+                               class="btn btn-sm btn-primary">
+                                @{ ViewData["Icon"] = "external-link"; ViewData["IconClass"] = "icon icon-sm"; }
+                                <partial name="_Icon" />
+                                View POAM
+                            </a>
+                        }
+                        else
+                        {
+                            <p class="mb-2">This test has failed. Create a POAM to track remediation.</p>
+                            <form asp-action="CreatePOAMFromTestCase" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="testCaseId" value="@Model.Id" />
+                                <button type="submit" class="btn btn-sm btn-danger"
+                                        onclick="return confirm('Create a POAM for this failed test case?');">
+                                    @{ ViewData["Icon"] = "alert-triangle"; ViewData["IconClass"] = "icon icon-sm"; }
+                                    <partial name="_Icon" />
+                                    Create POAM
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Upload Evidence Modal -->
+<div class="modal fade" id="uploadEvidenceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="uploadEvidenceForm" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="testCaseId" value="@Model.Id" />
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        @{ ViewData["Icon"] = "upload"; ViewData["IconClass"] = "icon icon-sm"; }
+                        <partial name="_Icon" />
+                        Upload Evidence File
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="evidenceFile" class="form-label">Select File <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="evidenceFile" name="file" required>
+                        <small class="text-muted-foreground">Maximum file size: 100 MB</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="fileDescription" class="form-label">Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="fileDescription" name="description" rows="3" required
+                                  placeholder="Describe the evidence file..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="uploadLinkType" class="form-label">Link Type <span class="text-danger">*</span></label>
+                        <select class="form-select" id="uploadLinkType" name="linkType" required>
+                            <option value="Test Results" selected>Test Results</option>
+                            <option value="Screenshot">Screenshot</option>
+                            <option value="Log">Log</option>
+                            <option value="Configuration">Configuration</option>
+                            <option value="Report">Report</option>
+                            <option value="General">General</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="uploadCategory" class="form-label">Category (Optional)</label>
+                        <input type="text" class="form-control" id="uploadCategory" name="category"
+                               placeholder="e.g., STP Evidence, Test Results">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="uploadTags" class="form-label">Tags (Optional)</label>
+                        <input type="text" class="form-control" id="uploadTags" name="tags"
+                               placeholder="Comma-separated tags">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Upload & Link</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Quick Link Evidence Form Submit
+        document.getElementById('quickLinkEvidenceForm')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Linking...';
+
+            try {
+                const response = await fetch('/STP/LinkEvidence', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    location.reload();
+                } else {
+                    alert(result.message || 'Failed to link evidence');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalText;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred while linking evidence');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        });
+
+        // Upload Evidence Form Submit
+        document.getElementById('uploadEvidenceForm')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Uploading...';
+
+            try {
+                const response = await fetch('/STP/UploadAndLinkEvidence', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    location.reload();
+                } else {
+                    alert(result.message || 'Failed to upload evidence');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Upload & Link';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred while uploading evidence');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Upload & Link';
+            }
+        });
+
+        // Unlink Evidence
+        async function unlinkEvidence(linkId) {
+            if (!confirm('Are you sure you want to unlink this evidence file from this test case?')) {
+                return;
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('linkId', linkId);
+
+                const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                formData.append('__RequestVerificationToken', token);
+
+                const response = await fetch('/STP/UnlinkEvidence', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    location.reload();
+                } else {
+                    alert(result.message || 'Failed to unlink evidence');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred while unlinking evidence');
+            }
+        }
+    </script>
+}

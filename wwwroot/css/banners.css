@@ -1,0 +1,298 @@
+/* =============================================
+   Banners CSS - Data Classification and Warning Banners
+   ============================================= */
+
+/* =============================================
+   Classification Banner Styles
+   ============================================= */
+
+.classification-banner {
+    width: 100%;
+    padding: 4px 0;
+    text-align: center;
+    font-weight: bold;
+    font-size: 0.875rem;
+    letter-spacing: 0.05em;
+    z-index: 1050;
+}
+
+.classification-banner-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.classification-level {
+    padding: 2px 12px;
+}
+
+/* Classification Level Colors (DoD Standard) */
+.classification-banner-unclassified {
+    background-color: #228b22 !important;
+    color: #ffffff !important;
+}
+
+.classification-banner-cui {
+    background-color: #4b0082 !important;
+    color: #ffffff !important;
+}
+
+.classification-banner-confidential {
+    background-color: #0000ff !important;
+    color: #ffffff !important;
+}
+
+.classification-banner-secret {
+    background-color: #ff0000 !important;
+    color: #ffffff !important;
+}
+
+.classification-banner-top-secret {
+    background-color: #ffa500 !important;
+    color: #000000 !important;
+}
+
+.classification-banner-ts-sci {
+    background-color: #ffff00 !important;
+    color: #000000 !important;
+}
+
+/* Classification Badge (for inline use) */
+.classification-badge {
+    display: inline-block;
+    padding: 0.5rem 1.5rem;
+    font-weight: bold;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    border-radius: 4px;
+}
+
+.classification-badge.unclassified {
+    background-color: #228b22;
+    color: #ffffff;
+    border: 2px solid #1a6b1a;
+}
+
+.classification-badge.cui {
+    background-color: #4b0082;
+    color: #ffffff;
+    border: 2px solid #6a0dad;
+}
+
+.classification-badge.confidential {
+    background-color: #0000ff;
+    color: #ffffff;
+    border: 2px solid #0000cc;
+}
+
+.classification-badge.secret {
+    background-color: #ff0000;
+    color: #ffffff;
+    border: 2px solid #cc0000;
+}
+
+.classification-badge.top-secret {
+    background-color: #ffa500;
+    color: #000000;
+    border: 2px solid #cc8400;
+}
+
+.classification-badge.ts-sci {
+    background-color: #ffff00;
+    color: #000000;
+    border: 2px solid #cccc00;
+}
+
+/* =============================================
+   Warning Banner Styles
+   ============================================= */
+
+.warning-banners-container {
+    width: 100%;
+}
+
+.warning-banner {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid;
+    margin-bottom: 0;
+}
+
+.warning-banner-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.warning-banner-icon {
+    flex-shrink: 0;
+    font-size: 1.25rem;
+    line-height: 1;
+    margin-top: 2px;
+}
+
+.warning-banner-text {
+    flex-grow: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.warning-banner-title {
+    font-weight: 600;
+}
+
+.warning-banner-message {
+    font-size: 0.9rem;
+}
+
+.warning-banner-dismiss {
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    padding: 0.25rem;
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+    font-size: 1rem;
+}
+
+.warning-banner-dismiss:hover {
+    opacity: 1;
+}
+
+/* Warning Banner Types */
+.warning-banner-info {
+    background-color: #cce5ff;
+    border-color: #004085;
+    color: #004085;
+}
+
+.warning-banner-info .warning-banner-dismiss {
+    color: #004085;
+}
+
+.warning-banner-warning {
+    background-color: #fff3cd;
+    border-color: #856404;
+    color: #856404;
+}
+
+.warning-banner-warning .warning-banner-dismiss {
+    color: #856404;
+}
+
+.warning-banner-critical {
+    background-color: #f8d7da;
+    border-color: #721c24;
+    color: #721c24;
+}
+
+.warning-banner-critical .warning-banner-dismiss {
+    color: #721c24;
+}
+
+.warning-banner-maintenance {
+    background-color: #ffe5cc;
+    border-color: #cc5500;
+    color: #8b3a00;
+}
+
+.warning-banner-maintenance .warning-banner-dismiss {
+    color: #8b3a00;
+}
+
+/* =============================================
+   Dark Mode Support
+   ============================================= */
+
+.dark .warning-banner-info {
+    background-color: rgba(0, 64, 133, 0.3);
+    border-color: #66b3ff;
+    color: #99ccff;
+}
+
+.dark .warning-banner-info .warning-banner-dismiss {
+    color: #99ccff;
+}
+
+.dark .warning-banner-warning {
+    background-color: rgba(133, 100, 4, 0.3);
+    border-color: #ffc107;
+    color: #ffe066;
+}
+
+.dark .warning-banner-warning .warning-banner-dismiss {
+    color: #ffe066;
+}
+
+.dark .warning-banner-critical {
+    background-color: rgba(114, 28, 36, 0.3);
+    border-color: #ff6b6b;
+    color: #ff9999;
+}
+
+.dark .warning-banner-critical .warning-banner-dismiss {
+    color: #ff9999;
+}
+
+.dark .warning-banner-maintenance {
+    background-color: rgba(204, 85, 0, 0.3);
+    border-color: #ff9933;
+    color: #ffb366;
+}
+
+.dark .warning-banner-maintenance .warning-banner-dismiss {
+    color: #ffb366;
+}
+
+/* =============================================
+   Responsive Styles
+   ============================================= */
+
+@media (max-width: 768px) {
+    .warning-banner-content {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .warning-banner-text {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .warning-banner-dismiss {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+    }
+
+    .warning-banner {
+        position: relative;
+        padding-right: 2.5rem;
+    }
+
+    .classification-banner {
+        font-size: 0.75rem;
+    }
+}
+
+/* =============================================
+   Home Page Data Classification Notice (Legacy Support)
+   ============================================= */
+
+.data-classification-notice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+}
+
+.data-classification-notice .classification-badge {
+    font-size: 1.25rem;
+    padding: 0.75rem 2rem;
+}

@@ -1,0 +1,312 @@
+html {
+  font-size: 14px;
+  height: 100%;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+body {
+  margin: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Focus styles */
+.btn:focus:not(:focus-visible),
+.btn:active:focus:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.btn:focus-visible,
+.btn:active:focus-visible,
+.btn-link.nav-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.form-control:focus,
+.form-check-input:focus,
+.form-select:focus {
+  box-shadow: 0 0 0 3px rgba(30, 157, 241, 0.1);
+}
+
+/* Form floating labels */
+.form-floating > .form-control-plaintext::placeholder, 
+.form-floating > .form-control::placeholder {
+  color: var(--muted-foreground);
+  text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder, 
+.form-floating > .form-control:focus::placeholder {
+  text-align: start;
+}
+
+/* Main content wrapper */
+main {
+  min-height: calc(100vh - 200px);
+}
+
+/* Container adjustments */
+.container,
+.container-fluid {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+/* Increase container width by 200px (100px each side) */
+@media (min-width: 576px) {
+  .container, .container-sm {
+    max-width: 740px; /* 540px + 200px */
+  }
+}
+
+@media (min-width: 768px) {
+  .container, .container-sm, .container-md {
+    max-width: 920px; /* 720px + 200px */
+  }
+}
+
+@media (min-width: 992px) {
+  .container, .container-sm, .container-md, .container-lg {
+    max-width: 1160px; /* 960px + 200px */
+  }
+}
+
+@media (min-width: 1200px) {
+  .container, .container-sm, .container-md, .container-lg, .container-xl {
+    max-width: 1340px; /* 1140px + 200px */
+  }
+}
+
+@media (min-width: 1400px) {
+  .container, .container-sm, .container-md, .container-lg, .container-xl, .container-xxl {
+    max-width: 1520px; /* 1320px + 200px */
+  }
+}
+
+/* Link styling */
+a {
+  color: var(--primary);
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+a:hover {
+  opacity: 0.8;
+}
+
+/* Enhanced accessibility */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Text selection */
+::selection {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Improved text rendering */
+body, 
+input, 
+textarea, 
+select, 
+button {
+  font-feature-settings: 'kern' 1;
+  text-rendering: optimizeLegibility;
+}
+
+/* Code blocks */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background-color: var(--muted);
+  padding: 0.125rem 0.25rem;
+  border-radius: var(--radius-sm);
+}
+
+pre {
+  background-color: var(--muted);
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+
+pre code {
+  background-color: transparent;
+  padding: 0;
+}
+
+/* Horizontal rules */
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.5rem 0;
+}
+
+/* Images */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Nav Tabs - Dark Mode Support */
+.nav-tabs {
+  border-bottom-color: var(--border);
+}
+
+.nav-tabs .nav-link {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--muted-foreground);
+  transition: all 0.2s ease;
+}
+
+.nav-tabs .nav-link:hover {
+  background-color: var(--muted);
+  border-color: transparent;
+  color: var(--foreground);
+}
+
+.nav-tabs .nav-link.active {
+  background-color: var(--card);
+  border-color: var(--border) var(--border) var(--card);
+  color: var(--foreground);
+}
+
+.nav-tabs .nav-link:focus {
+  border-color: transparent;
+  box-shadow: 0 0 0 3px rgba(30, 157, 241, 0.1);
+}
+
+.nav-tabs .nav-link.active:focus {
+  border-color: var(--border) var(--border) var(--card);
+}
+
+/* Form Controls - Dark Mode Support */
+.form-select,
+.form-control,
+.form-control:disabled {
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+
+.form-select option,
+.form-control option {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+.form-select:focus,
+.form-control:focus {
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
+  border-color: var(--primary) !important;
+}
+
+/* File Input - Dark Mode Support */
+input[type="file"]::file-selector-button {
+  background-color: var(--muted) !important;
+  color: var(--foreground) !important;
+  border: 1px solid var(--border) !important;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.25rem;
+  margin-right: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+input[type="file"]::file-selector-button:hover {
+  background-color: var(--muted-foreground) !important;
+  color: var(--background) !important;
+}
+
+/* Firefox file input button */
+input[type="file"]::-webkit-file-upload-button {
+  background-color: var(--muted) !important;
+  color: var(--foreground) !important;
+  border: 1px solid var(--border) !important;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.25rem;
+  margin-right: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+input[type="file"]::-webkit-file-upload-button:hover {
+  background-color: var(--muted-foreground) !important;
+  color: var(--background) !important;
+}
+
+/* Evidence Link Form - Light/Dark Theme Support */
+.evidence-link-form {
+  background-color: #f6f8fa;
+  border-color: #d0d7de !important;
+}
+
+.dark .evidence-link-form {
+  background-color: #161b22;
+  border-color: #30363d !important;
+}
+
+.evidence-link-form .form-control,
+.evidence-link-form .form-select {
+  background-color: #ffffff;
+  border-color: #d0d7de;
+  color: #1f2328;
+}
+
+.dark .evidence-link-form .form-control,
+.dark .evidence-link-form .form-select {
+  background-color: #0d1117;
+  border-color: #30363d;
+  color: #c9d1d9;
+}
+
+.evidence-link-form .form-control:focus,
+.evidence-link-form .form-select:focus {
+  background-color: #ffffff;
+  border-color: #0969da;
+  box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.1);
+  color: #1f2328;
+}
+
+.dark .evidence-link-form .form-control:focus,
+.dark .evidence-link-form .form-select:focus {
+  background-color: #0d1117;
+  border-color: #58a6ff;
+  box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.1);
+  color: #c9d1d9;
+}
+
+.evidence-link-form .form-label {
+  color: #57606a;
+  font-size: 13px;
+}
+
+.dark .evidence-link-form .form-label {
+  color: #8b949e;
+}
+
+.evidence-link-form .form-control::placeholder {
+  color: #656d76;
+}
+
+.dark .evidence-link-form .form-control::placeholder {
+  color: #6e7681;
+}

@@ -1,0 +1,470 @@
+@{
+    ViewData["Title"] = "Compliance Calendar";
+    var currentDate = ViewData["CurrentDate"] as DateTime? ?? DateTime.Now;
+    var viewType = ViewData["ViewType"] as string ?? "month";
+    var startDate = ViewData["StartDate"] as DateTime?;
+    var endDate = ViewData["EndDate"] as DateTime?;
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">Compliance Calendar</h1>
+            <p class="text-muted-foreground">Unified calendar for POA&Ms, STPs, documents, and compliance activities</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "Calendar", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+        <div class="col-auto">
+            <button type="button" class="btn btn-primary" id="addEventBtn">
+                @{ ViewData["Icon"] = "plus"; }
+                <partial name="_Icon" />
+                Add Event
+            </button>
+        </div>
+    </div>
+
+    <!-- Calendar Controls -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-auto">
+                    <div class="btn-group" role="group" aria-label="Calendar navigation">
+                        <button type="button" class="btn btn-outline-secondary" id="prevBtn">
+                            @{ ViewData["Icon"] = "chevron-left"; }
+                            <partial name="_Icon" />
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="todayBtn">Today</button>
+                        <button type="button" class="btn btn-outline-secondary" id="nextBtn">
+                            @{ ViewData["Icon"] = "chevron-right"; }
+                            <partial name="_Icon" />
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md">
+                    <h4 class="mb-0 text-center" id="calendarTitle">@currentDate.ToString("MMMM yyyy")</h4>
+                </div>
+
+                <div class="col-md-auto">
+                    <div class="btn-group" role="group" aria-label="View type">
+                        <input type="radio" class="btn-check" name="viewType" id="monthView" value="month" @(viewType == "month" ? "checked" : "")>
+                        <label class="btn btn-outline-primary" for="monthView">Month</label>
+
+                        <input type="radio" class="btn-check" name="viewType" id="weekView" value="week" @(viewType == "week" ? "checked" : "")>
+                        <label class="btn btn-outline-primary" for="weekView">Week</label>
+
+                        <input type="radio" class="btn-check" name="viewType" id="dayView" value="day" @(viewType == "day" ? "checked" : "")>
+                        <label class="btn btn-outline-primary" for="dayView">Day</label>
+
+                        <input type="radio" class="btn-check" name="viewType" id="agendaView" value="agenda" @(viewType == "agenda" ? "checked" : "")>
+                        <label class="btn btn-outline-primary" for="agendaView">Agenda</label>
+                    </div>
+                </div>
+
+                <div class="col-md-auto">
+                    <button type="button" class="btn btn-outline-secondary" id="filterBtn" data-bs-toggle="collapse" data-bs-target="#filterPanel">
+                        @{ ViewData["Icon"] = "filter"; }
+                        <partial name="_Icon" />
+                        Filters
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter Panel (Collapsible) -->
+            <div class="collapse mt-3" id="filterPanel">
+                <hr>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="categoryFilter" class="form-label">Category</label>
+                        <select class="form-select" id="categoryFilter">
+                            <option value="">All Categories</option>
+                            <option value="POA&M">POA&M</option>
+                            <option value="STP">STP</option>
+                            <option value="Document">Document</option>
+                            <option value="Training">Training</option>
+                            <option value="Assessment">Assessment</option>
+                            <option value="Meeting">Meeting</option>
+                            <option value="Deadline">Deadline</option>
+                            <option value="Custom">Custom</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="statusFilter" class="form-label">Status</label>
+                        <select class="form-select" id="statusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="Scheduled">Scheduled</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Cancelled">Cancelled</option>
+                            <option value="Overdue">Overdue</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="priorityFilter" class="form-label">Priority</label>
+                        <select class="form-select" id="priorityFilter">
+                            <option value="">All Priorities</option>
+                            <option value="Critical">Critical</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="button" class="btn btn-secondary w-100" id="clearFiltersBtn">Clear Filters</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar View Container -->
+    <div class="card">
+        <div class="card-body p-0">
+            <!-- Month View -->
+            <div id="monthViewContainer" class="calendar-view" style="display: @(viewType == "month" ? "block" : "none")">
+                <div class="calendar-grid">
+                    <!-- Calendar will be rendered here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Week View -->
+            <div id="weekViewContainer" class="calendar-view" style="display: @(viewType == "week" ? "block" : "none")">
+                <div class="week-grid">
+                    <!-- Week view will be rendered here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Day View -->
+            <div id="dayViewContainer" class="calendar-view" style="display: @(viewType == "day" ? "block" : "none")">
+                <div class="day-grid">
+                    <!-- Day view will be rendered here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Agenda View -->
+            <div id="agendaViewContainer" class="calendar-view" style="display: @(viewType == "agenda" ? "block" : "none")">
+                <div class="agenda-list">
+                    <!-- Agenda list will be rendered here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="calendarLoading" class="text-center py-5" style="display: none;">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="text-muted-foreground mt-2">Loading events...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overdue Events Table -->
+    <div class="card mt-4 border-danger" id="overdueEventsCard" style="display: none;">
+        <div class="card-header bg-danger text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    @{ ViewData["Icon"] = "alert-triangle"; }
+                    <partial name="_Icon" />
+                    Overdue Events
+                </h5>
+                <span class="badge bg-white text-danger" id="overdueCount">0</span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="overdueEventsTable">
+                    <thead class="table-danger">
+                        <tr>
+                            <th>Due Date</th>
+                            <th>Days Overdue</th>
+                            <th>Event</th>
+                            <th>Category</th>
+                            <th>Priority</th>
+                            <th>Assigned To</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="6" class="text-center text-muted-foreground py-4">
+                                <div class="spinner-border spinner-border-sm me-2" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                Checking for overdue events...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upcoming Events Table -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">Upcoming Events (Next 30 Days)</h5>
+                <span class="badge bg-primary" id="upcomingCount">0</span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0" id="upcomingEventsTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Event</th>
+                            <th>Category</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Assigned To</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="6" class="text-center text-muted-foreground py-4">
+                                <div class="spinner-border spinner-border-sm me-2" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                Loading upcoming events...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Event Details Modal -->
+<div class="modal fade" id="eventDetailsModal" tabindex="-1" aria-labelledby="eventDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventDetailsModalLabel">Event Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="eventDetailsContent">
+                <!-- Event details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="editEventBtn" style="display: none;">Edit Event</button>
+                <button type="button" class="btn btn-success" id="completeEventBtn" style="display: none;">Mark Complete</button>
+                <button type="button" class="btn btn-danger" id="deleteEventBtn" style="display: none;">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create/Edit Event Modal -->
+<div class="modal fade" id="eventFormModal" tabindex="-1" aria-labelledby="eventFormModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventFormModalLabel">Create Event</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="eventForm">
+                <div class="modal-body">
+                    <input type="hidden" id="eventId" name="Id">
+
+                    <div class="row g-3">
+                        <!-- Basic Information -->
+                        <div class="col-12">
+                            <h6 class="border-bottom pb-2">Basic Information</h6>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="eventTitle" class="form-label">Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="eventTitle" name="Title" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="eventCategory" class="form-label">Category <span class="text-danger">*</span></label>
+                            <select class="form-select" id="eventCategory" name="EventCategory" required>
+                                <option value="POA&M">POA&M</option>
+                                <option value="STP">STP</option>
+                                <option value="Document">Document</option>
+                                <option value="Training">Training</option>
+                                <option value="Assessment">Assessment</option>
+                                <option value="Meeting">Meeting</option>
+                                <option value="Deadline">Deadline</option>
+                                <option value="Custom">Custom</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="eventType" class="form-label">Event Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="eventType" name="EventType" required>
+                                <option value="POAMMilestone">POA&M Milestone</option>
+                                <option value="POAMDueDate">POA&M Due Date</option>
+                                <option value="STPScheduled">STP Scheduled</option>
+                                <option value="DocumentReview">Document Review</option>
+                                <option value="Training">Training</option>
+                                <option value="SecurityAssessment">Security Assessment</option>
+                                <option value="Meeting">Meeting</option>
+                                <option value="Deadline">Deadline</option>
+                                <option value="Custom">Custom</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="eventDescription" class="form-label">Description</label>
+                            <textarea class="form-control" id="eventDescription" name="Description" rows="3"></textarea>
+                        </div>
+
+                        <!-- Date & Time -->
+                        <div class="col-12 mt-4">
+                            <h6 class="border-bottom pb-2">Date & Time</h6>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="eventStartDate" class="form-label">Start Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="eventStartDate" name="StartDate" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="eventStartTime" class="form-label">Start Time</label>
+                            <input type="time" class="form-control" id="eventStartTime" name="StartTime">
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="eventEndDate" class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="eventEndDate" name="EndDate">
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="eventEndTime" class="form-label">End Time</label>
+                            <input type="time" class="form-control" id="eventEndTime" name="EndTime">
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="form-check mt-4">
+                                <input class="form-check-input" type="checkbox" id="eventIsAllDay" name="IsAllDay" checked>
+                                <label class="form-check-label" for="eventIsAllDay">All Day Event</label>
+                            </div>
+                        </div>
+
+                        <!-- Status & Priority -->
+                        <div class="col-12 mt-4">
+                            <h6 class="border-bottom pb-2">Status & Priority</h6>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="eventStatus" class="form-label">Status</label>
+                            <select class="form-select" id="eventStatus" name="Status">
+                                <option value="Scheduled">Scheduled</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Cancelled">Cancelled</option>
+                                <option value="Overdue">Overdue</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="eventPriority" class="form-label">Priority</label>
+                            <select class="form-select" id="eventPriority" name="Priority">
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="eventColor" class="form-label">Color</label>
+                            <input type="color" class="form-control form-control-color" id="eventColor" name="Color" value="#3b82f6">
+                        </div>
+
+                        <!-- Location & Resources -->
+                        <div class="col-12 mt-4">
+                            <h6 class="border-bottom pb-2">Location & Resources</h6>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="eventLocation" class="form-label">Location</label>
+                            <input type="text" class="form-control" id="eventLocation" name="Location" placeholder="Conference Room, Building, etc.">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="eventMeetingUrl" class="form-label">Meeting URL</label>
+                            <input type="url" class="form-control" id="eventMeetingUrl" name="MeetingUrl" placeholder="https://...">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="eventAssignedTo" class="form-label">Assigned To</label>
+                            <input type="text" class="form-control" id="eventAssignedTo" name="AssignedTo" placeholder="Username">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="eventAttendees" class="form-label">Attendees</label>
+                            <input type="text" class="form-control" id="eventAttendees" name="Attendees" placeholder="Comma-separated usernames">
+                        </div>
+
+                        <!-- Reminders -->
+                        <div class="col-12 mt-4">
+                            <h6 class="border-bottom pb-2">Reminders</h6>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="eventSendReminder" name="SendReminder" checked>
+                                <label class="form-check-label" for="eventSendReminder">Send Reminder</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="eventReminderDaysBefore" class="form-label">Days Before</label>
+                            <input type="number" class="form-control" id="eventReminderDaysBefore" name="ReminderDaysBefore" value="7" min="0">
+                        </div>
+
+                        <!-- Recurrence (Future Enhancement) -->
+                        <div class="col-12 mt-4">
+                            <h6 class="border-bottom pb-2">Recurrence (Optional)</h6>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="eventIsRecurring" name="IsRecurring">
+                                <label class="form-check-label" for="eventIsRecurring">Recurring Event</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3" id="recurrenceFields" style="display: none;">
+                            <label for="eventRecurrencePattern" class="form-label">Pattern</label>
+                            <select class="form-select" id="eventRecurrencePattern" name="RecurrencePattern">
+                                <option value="Daily">Daily</option>
+                                <option value="Weekly">Weekly</option>
+                                <option value="Monthly">Monthly</option>
+                                <option value="Yearly">Yearly</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3" id="recurrenceIntervalFields" style="display: none;">
+                            <label for="eventRecurrenceInterval" class="form-label">Every N</label>
+                            <input type="number" class="form-control" id="eventRecurrenceInterval" name="RecurrenceInterval" value="1" min="1">
+                        </div>
+
+                        <div class="col-md-3" id="recurrenceEndFields" style="display: none;">
+                            <label for="eventRecurrenceEndDate" class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="eventRecurrenceEndDate" name="RecurrenceEndDate">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/calendar.js" asp-append-version="true"></script>
+}

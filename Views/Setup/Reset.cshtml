@@ -1,0 +1,285 @@
+@{
+    ViewData["Title"] = "Reset Database";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Bedrock AG</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-danger">
+                    <div class="card-header bg-danger text-white">
+                        <h4 class="mb-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 0.5rem;">
+                                <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                            </svg>
+                            Reset Database - WARNING
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-danger">
+                            <h5 class="alert-heading">
+                                <strong>DESTRUCTIVE ACTION</strong>
+                            </h5>
+                            <p class="mb-0">
+                                This will <strong>permanently delete</strong> the entire database including:
+                            </p>
+                            <ul class="mb-0 mt-2">
+                                <li>All users and authentication data</li>
+                                <li>All compliance data and records</li>
+                                <li>All configuration settings</li>
+                            </ul>
+                            <hr />
+                            <p class="mb-0"><strong>This action cannot be undone!</strong></p>
+                        </div>
+
+                        <h5>When to use this:</h5>
+                        <ul>
+                            <li>Migration failed and you need to start over</li>
+                            <li>Database schema is corrupted</li>
+                            <li>You want to reset to factory settings for development/testing</li>
+                        </ul>
+
+                        <h5 class="mt-4">Database Connection Information:</h5>
+                        <form id="resetForm">
+                            <div class="mb-3">
+                                <label for="server" class="form-label">SQL Server Address</label>
+                                <input type="text" class="form-control" id="server" value=".\SQLEXPRESS" required />
+                                <div class="form-text">Example: .\SQLEXPRESS or localhost or server.domain.com</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="databaseName" class="form-label">Database Name</label>
+                                <input type="text" class="form-control" id="databaseName" value="BedrockAG" required />
+                                <div class="form-text">The name of the database to drop</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="authType" class="form-label">Authentication Type</label>
+                                <select class="form-select" id="authType">
+                                    <option value="Windows" selected>Windows Authentication</option>
+                                    <option value="SQL">SQL Server Authentication</option>
+                                </select>
+                            </div>
+
+                            <div id="sqlAuthFields" style="display: none;">
+                                <div class="mb-3">
+                                    <label for="username" class="form-label">Username</label>
+                                    <input type="text" class="form-control" id="username" />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="password" class="form-label">Password</label>
+                                    <input type="password" class="form-control" id="password" />
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="trustCertificate" checked />
+                                    <label class="form-check-label" for="trustCertificate">
+                                        Trust Server Certificate
+                                    </label>
+                                </div>
+                            </div>
+
+                            <hr />
+
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="confirmReset" required />
+                                    <label class="form-check-label" for="confirmReset">
+                                        <strong>I understand this will permanently delete all data</strong>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div id="messageArea" class="alert d-none"></div>
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-danger" id="resetBtn" disabled>
+                                    <span class="spinner-border spinner-border-sm d-none" id="spinner"></span>
+                                    Drop Database & Reset
+                                </button>
+                                <a href="/Setup/Database" class="btn btn-outline-secondary">Cancel & Go to Setup</a>
+                                <a href="/" class="btn btn-outline-primary">Go to Home</a>
+                            </div>
+                        </form>
+
+                        <hr class="my-4" />
+
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">Already dropped the database manually?</h6>
+                            <p class="mb-2">If you already deleted the database in SQL Server Management Studio, you just need to clear the setup files:</p>
+                            <button type="button" class="btn btn-sm btn-warning" id="clearSetupBtn">
+                                <span class="spinner-border spinner-border-sm d-none" id="clearSpinner"></span>
+                                Clear Setup Files Only
+                            </button>
+                            <p class="mb-0 mt-2 small text-muted">This will delete setup.json and connection.json from App_Data folder.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">Alternative: Manual Reset</div>
+                    <div class="card-body">
+                        <p>If the automated reset doesn't work, you can manually reset:</p>
+
+                        <h6>For SQL Server:</h6>
+                        <pre class="bg-light p-3 rounded"><code>USE master;
+GO
+
+ALTER DATABASE [BedrockAG] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+GO
+
+DROP DATABASE [BedrockAG];
+GO</code></pre>
+
+                        <h6>For SQLite:</h6>
+                        <p>Simply delete the database file (e.g., <code>bedrock.db</code>) from the application directory.</p>
+
+                        <p class="mb-0">After dropping the database, delete these files from your <code>App_Data</code> folder:</p>
+                        <ul>
+                            <li><code>setup.json</code></li>
+                            <li><code>connection.json</code></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // Toggle SQL auth fields
+            $('#authType').on('change', function () {
+                if ($(this).val() === 'SQL') {
+                    $('#sqlAuthFields').show();
+                } else {
+                    $('#sqlAuthFields').hide();
+                }
+            });
+
+            // Enable/disable reset button based on confirmation checkbox
+            $('#confirmReset').on('change', function () {
+                $('#resetBtn').prop('disabled', !$(this).is(':checked'));
+            });
+
+            // Handle form submission
+            $('#resetForm').on('submit', function (e) {
+                e.preventDefault();
+
+                var server = $('#server').val();
+                var databaseName = $('#databaseName').val();
+                var authType = $('#authType').val();
+                var username = $('#username').val();
+                var password = $('#password').val();
+                var trustCertificate = $('#trustCertificate').is(':checked');
+
+                if (!$('#confirmReset').is(':checked')) {
+                    showMessage('danger', 'Please confirm that you understand this action cannot be undone.');
+                    return;
+                }
+
+                // Build master connection string
+                var masterConnStr = 'Data Source=' + server + ';Initial Catalog=master;';
+                if (authType === 'SQL') {
+                    masterConnStr += 'User ID=' + username + ';Password=' + password + ';';
+                } else {
+                    masterConnStr += 'Integrated Security=true;';
+                }
+                if (trustCertificate) {
+                    masterConnStr += 'TrustServerCertificate=true;';
+                }
+
+                $('#resetBtn').prop('disabled', true);
+                $('#spinner').removeClass('d-none');
+                showMessage('info', 'Dropping database... Please wait.');
+
+                $.ajax({
+                    url: '/Setup/ResetDatabase',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    data: JSON.stringify({
+                        masterConnectionString: masterConnStr,
+                        databaseName: databaseName
+                    }),
+                    success: function (response) {
+                        $('#spinner').addClass('d-none');
+                        if (response.success) {
+                            showMessage('success', response.message + ' Redirecting to setup...');
+                            setTimeout(function () {
+                                window.location.href = '/Setup/Index';
+                            }, 2000);
+                        } else {
+                            $('#resetBtn').prop('disabled', false);
+                            showMessage('danger', response.message);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        $('#spinner').addClass('d-none');
+                        $('#resetBtn').prop('disabled', false);
+                        showMessage('danger', 'Error: ' + error);
+                    }
+                });
+            });
+
+            // Handle clear setup files button click
+            $('#clearSetupBtn').on('click', function () {
+                if (!confirm('This will clear setup files and redirect you to the setup wizard. Continue?')) {
+                    return;
+                }
+
+                $('#clearSetupBtn').prop('disabled', true);
+                $('#clearSpinner').removeClass('d-none');
+
+                $.ajax({
+                    url: '/Setup/ClearSetupOnly',
+                    type: 'POST',
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (response) {
+                        $('#clearSpinner').addClass('d-none');
+                        if (response.success) {
+                            showMessage('success', response.message);
+                            setTimeout(function () {
+                                window.location.href = '/Setup/Index';
+                            }, 1500);
+                        } else {
+                            $('#clearSetupBtn').prop('disabled', false);
+                            showMessage('danger', response.message);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        $('#clearSpinner').addClass('d-none');
+                        $('#clearSetupBtn').prop('disabled', false);
+                        showMessage('danger', 'Error: ' + error);
+                    }
+                });
+            });
+
+            function showMessage(type, message) {
+                var messageArea = $('#messageArea');
+                messageArea.removeClass('d-none alert-success alert-danger alert-info alert-warning');
+                messageArea.addClass('alert-' + type);
+                messageArea.text(message);
+            }
+        });
+    </script>
+    @Html.AntiForgeryToken()
+</body>
+</html>

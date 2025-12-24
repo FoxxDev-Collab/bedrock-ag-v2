@@ -1,0 +1,200 @@
+@model List<Compliance_Tracker.Models.AssetFinding>
+
+@if (Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover">
+            <thead>
+                <tr>
+                    <th style="width: 100px;">Vuln ID</th>
+                    <th style="width: 80px;">Result</th>
+                    <th style="width: 80px;">Severity</th>
+                    <th style="width: 100px;">CCI</th>
+                    <th>Message</th>
+                    <th style="width: 80px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var finding in Model)
+                {
+                    <tr class="@(finding.Result.ToLower() == "fail" ? "table-danger" : finding.Result.ToLower() == "pass" ? "table-success" : "")">
+                        <td>
+                            <strong>@finding.VulnId</strong>
+                            @if (!string.IsNullOrEmpty(finding.StigId))
+                            {
+                                <br />
+                                <small class="text-muted-foreground">@finding.StigId</small>
+                            }
+                        </td>
+                        <td>
+                            @{
+                                var resultClass = finding.Result.ToLower() switch
+                                {
+                                    "pass" => "bg-success",
+                                    "fail" => "bg-danger",
+                                    "notchecked" => "bg-warning",
+                                    "notapplicable" => "bg-secondary",
+                                    "error" => "bg-danger",
+                                    _ => "bg-secondary"
+                                };
+                            }
+                            <span class="badge @resultClass">@finding.Result</span>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(finding.CAT))
+                            {
+                                var catClass = finding.CAT switch
+                                {
+                                    "CAT I" => "bg-danger",
+                                    "CAT II" => "bg-warning",
+                                    "CAT III" => "bg-info",
+                                    _ => "bg-secondary"
+                                };
+                                <span class="badge @catClass">@finding.CAT</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(finding.CCIReferences))
+                            {
+                                var ccis = finding.CCIReferences.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                                foreach (var cci in ccis.Take(2))
+                                {
+                                    <span class="badge bg-primary">@cci</span>
+                                    <br />
+                                }
+                                @if (ccis.Length > 2)
+                                {
+                                    <small class="text-muted-foreground">+@(ccis.Length - 2) more</small>
+                                }
+                            }
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(finding.Message))
+                            {
+                                var messageLines = finding.Message.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                                var firstLine = messageLines.FirstOrDefault();
+                                if (firstLine != null && firstLine.Length > 150)
+                                {
+                                    @(firstLine.Substring(0, 150) + "...")
+                                }
+                                else
+                                {
+                                    @firstLine
+                                }
+                            }
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#findingModal@(finding.Id)">
+                                <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Modals for Finding Details -->
+    @foreach (var finding in Model)
+    {
+        <div class="modal fade" id="findingModal@(finding.Id)" tabindex="-1" aria-labelledby="findingModalLabel@(finding.Id)" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="findingModalLabel@(finding.Id)">Finding Details: @finding.VulnId</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <dl class="row">
+                            <dt class="col-sm-3">Vuln ID</dt>
+                            <dd class="col-sm-9"><strong>@finding.VulnId</strong></dd>
+
+                            @if (!string.IsNullOrEmpty(finding.StigId))
+                            {
+                                <dt class="col-sm-3">STIG ID</dt>
+                                <dd class="col-sm-9">@finding.StigId</dd>
+                            }
+
+                            <dt class="col-sm-3">Result</dt>
+                            <dd class="col-sm-9">
+                                @{
+                                    var resultClass = finding.Result.ToLower() switch
+                                    {
+                                        "pass" => "bg-success",
+                                        "fail" => "bg-danger",
+                                        "notchecked" => "bg-warning",
+                                        "notapplicable" => "bg-secondary",
+                                        "error" => "bg-danger",
+                                        _ => "bg-secondary"
+                                    };
+                                }
+                                <span class="badge @resultClass">@finding.Result</span>
+                            </dd>
+
+                            @if (!string.IsNullOrEmpty(finding.CAT))
+                            {
+                                <dt class="col-sm-3">Severity</dt>
+                                <dd class="col-sm-9">
+                                    @{
+                                        var catClass = finding.CAT switch
+                                        {
+                                            "CAT I" => "bg-danger",
+                                            "CAT II" => "bg-warning",
+                                            "CAT III" => "bg-info",
+                                            _ => "bg-secondary"
+                                        };
+                                    }
+                                    <span class="badge @catClass">@finding.CAT</span> @finding.Severity
+                                </dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(finding.CCIReferences))
+                            {
+                                <dt class="col-sm-3">CCI References</dt>
+                                <dd class="col-sm-9">
+                                    @foreach (var cci in finding.CCIReferences.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                                    {
+                                        <span class="badge bg-primary">@cci</span>
+                                    }
+                                </dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(finding.LegacyIds))
+                            {
+                                <dt class="col-sm-3">Legacy IDs</dt>
+                                <dd class="col-sm-9">@finding.LegacyIds</dd>
+                            }
+
+                            @if (!string.IsNullOrEmpty(finding.Message))
+                            {
+                                <dt class="col-sm-3">Message</dt>
+                                <dd class="col-sm-9">
+                                    <pre class="bg-light p-2 border rounded" style="white-space: pre-wrap; font-size: 0.85em;">@finding.Message</pre>
+                                </dd>
+                            }
+
+                            @if (finding.CheckTime.HasValue)
+                            {
+                                <dt class="col-sm-3">Check Time</dt>
+                                <dd class="col-sm-9">@finding.CheckTime.Value.ToLocalTime().ToString("MM/dd/yyyy HH:mm:ss")</dd>
+                            }
+                        </dl>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <a asp-controller="STIGLibrary" asp-action="Index" asp-route-searchTerm="@finding.VulnId" class="btn btn-primary" target="_blank">
+                            View in STIG Library
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}
+else
+{
+    <div class="alert alert-info">
+        <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        No findings in this category.
+    </div>
+}

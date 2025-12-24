@@ -1,0 +1,180 @@
+@model IEnumerable<Compliance_Tracker.Models.Asset>
+
+@{
+    ViewData["Title"] = "All Assets";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3">All Assets</h1>
+        <a asp-controller="Sites" asp-action="Index" class="btn btn-secondary">
+            @{ ViewData["Icon"] = "home"; }
+            <partial name="_Icon" />
+            Manage Sites
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Dashboard Stats -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted-foreground small">Total Assets</div>
+                            <div class="h2 mb-0">@ViewBag.TotalAssets</div>
+                        </div>
+                        <div>
+                            <svg class="icon icon-xl text-primary" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted-foreground small">Active Assets</div>
+                            <div class="h2 mb-0">@ViewBag.ActiveAssets</div>
+                        </div>
+                        <div>
+                            <svg class="icon icon-xl text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted-foreground small">Physical</div>
+                            <div class="h2 mb-0">@ViewBag.PhysicalAssets</div>
+                        </div>
+                        <div>
+                            <svg class="icon icon-xl text-secondary" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted-foreground small">Virtual</div>
+                            <div class="h2 mb-0">@ViewBag.VirtualAssets</div>
+                        </div>
+                        <div>
+                            <svg class="icon icon-xl text-info" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assets Table -->
+    @if (Model.Any())
+    {
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">All Assets</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>@Html.DisplayNameFor(model => model.Name)</th>
+                                <th>Site</th>
+                                <th>@Html.DisplayNameFor(model => model.Type)</th>
+                                <th>@Html.DisplayNameFor(model => model.DeviceCategory)</th>
+                                <th>@Html.DisplayNameFor(model => model.Status)</th>
+                                <th>@Html.DisplayNameFor(model => model.IPAddresses)</th>
+                                <th>@Html.DisplayNameFor(model => model.AssetTag)</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td><strong>@Html.DisplayFor(modelItem => item.Name)</strong></td>
+                                    <td>
+                                        <a asp-action="BySite" asp-route-id="@item.SiteId">@item.Site?.Name</a>
+                                    </td>
+                                    <td>
+                                        <span class="badge @(item.Type == AssetType.Physical ? "bg-secondary" : item.Type == AssetType.Virtual ? "bg-info" : "bg-primary")">
+                                            @Html.DisplayFor(modelItem => item.Type)
+                                        </span>
+                                    </td>
+                                    <td>@(item.DeviceCategory ?? "-")</td>
+                                    <td>
+                                        <span class="badge @(item.Status == AssetStatus.Active ? "bg-success" : item.Status == AssetStatus.Inactive ? "bg-secondary" : item.Status == AssetStatus.Maintenance ? "bg-warning" : "bg-danger")">
+                                            @Html.DisplayFor(modelItem => item.Status)
+                                        </span>
+                                    </td>
+                                    <td>@(item.IPAddresses ?? "-")</td>
+                                    <td>@(item.AssetTag ?? "-")</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Details">
+                                                @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                @{ ViewData["Icon"] = "edit"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Delete">
+                                                @{ ViewData["Icon"] = "trash"; ViewData["IconClass"] = "icon icon-only"; }
+                                                <partial name="_Icon" />
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <h4 class="alert-heading">No Assets Found</h4>
+            <p>You haven't created any assets yet. Assets represent physical or virtual devices managed at your sites.</p>
+            <hr>
+            <p class="mb-0">
+                <a asp-controller="Sites" asp-action="Index" class="btn btn-primary">
+                    @{ ViewData["Icon"] = "plus"; }
+                    <partial name="_Icon" />
+                    Manage Sites First
+                </a>
+            </p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+    </script>
+}

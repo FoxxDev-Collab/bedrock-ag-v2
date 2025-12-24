@@ -1,0 +1,198 @@
+@model Compliance_Tracker.Models.WarningBannerViewModel
+@{
+    ViewData["Title"] = "Edit Warning Banner";
+}
+
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Banners & Classification</a></li>
+                    <li class="breadcrumb-item active">Edit Banner</li>
+                </ol>
+            </nav>
+            <h1 class="h3 mb-0"><i class="bi bi-pencil me-2"></i>Edit Warning Banner</h1>
+            <p class="text-muted-foreground">Update the warning banner configuration</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <form asp-action="EditBanner" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label">Banner Title <span class="text-danger">*</span></label>
+                            <input asp-for="Title" class="form-control" placeholder="e.g., Scheduled Maintenance" />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Message" class="form-label">Banner Message <span class="text-danger">*</span></label>
+                            <textarea asp-for="Message" class="form-control" rows="4"
+                                      placeholder="Enter the message to display to users..."></textarea>
+                            <span asp-validation-for="Message" class="text-danger"></span>
+                            <div class="form-text">HTML is supported for formatting.</div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label asp-for="BannerType" class="form-label">Banner Type <span class="text-danger">*</span></label>
+                                <select asp-for="BannerType" class="form-select" id="bannerTypeSelect">
+                                    <option value="Info">Info (Blue)</option>
+                                    <option value="Warning">Warning (Yellow)</option>
+                                    <option value="Critical">Critical (Red)</option>
+                                    <option value="Maintenance">Maintenance (Orange)</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="DisplayOrder" class="form-label">Display Order</label>
+                                <input asp-for="DisplayOrder" type="number" class="form-control" min="0" max="1000" />
+                                <div class="form-text">Lower numbers appear first</div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="ExpirationDate" class="form-label">Expiration Date</label>
+                                <input asp-for="ExpirationDate" type="datetime-local" class="form-control" />
+                                <div class="form-text">Leave empty for no expiration</div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Display Location</label>
+                                <div class="form-check">
+                                    <input asp-for="ShowOnAllPages" class="form-check-input" type="checkbox" id="showOnAllPages">
+                                    <label class="form-check-label" for="showOnAllPages">Show on All Pages</label>
+                                </div>
+                                <div class="form-check">
+                                    <input asp-for="ShowOnSplashOnly" class="form-check-input" type="checkbox" id="showOnSplashOnly">
+                                    <label class="form-check-label" for="showOnSplashOnly">Show on Splash Page Only</label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Options</label>
+                                <div class="form-check">
+                                    <input asp-for="IsActive" class="form-check-input" type="checkbox" id="isActive">
+                                    <label class="form-check-label" for="isActive">Active</label>
+                                </div>
+                                <div class="form-check">
+                                    <input asp-for="IsDismissible" class="form-check-input" type="checkbox" id="isDismissible">
+                                    <label class="form-check-label" for="isDismissible">Users Can Dismiss</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1"></i>Save Changes
+                            </button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-lg me-1"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Preview</h6>
+                </div>
+                <div class="card-body">
+                    <div id="bannerPreview" class="warning-banner warning-banner-@Model.BannerType.ToLower() p-3 rounded mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi me-2 mt-1" id="previewIcon"></i>
+                            <div>
+                                <strong id="previewTitle">@Model.Title</strong>
+                                <p class="mb-0 small" id="previewMessage">@Model.Message</p>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-muted small mb-0">This is how the banner will appear to users.</p>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">Banner Types</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-column gap-2">
+                        <div class="warning-banner warning-banner-info p-2 rounded small">
+                            <i class="bi bi-info-circle-fill me-1"></i> <strong>Info</strong> - General information
+                        </div>
+                        <div class="warning-banner warning-banner-warning p-2 rounded small">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> <strong>Warning</strong> - Important notices
+                        </div>
+                        <div class="warning-banner warning-banner-critical p-2 rounded small">
+                            <i class="bi bi-exclamation-octagon-fill me-1"></i> <strong>Critical</strong> - Urgent alerts
+                        </div>
+                        <div class="warning-banner warning-banner-maintenance p-2 rounded small">
+                            <i class="bi bi-tools me-1"></i> <strong>Maintenance</strong> - System maintenance
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/banners.css" />
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const titleInput = document.getElementById('Title');
+            const messageInput = document.getElementById('Message');
+            const typeSelect = document.getElementById('bannerTypeSelect');
+            const preview = document.getElementById('bannerPreview');
+            const previewTitle = document.getElementById('previewTitle');
+            const previewMessage = document.getElementById('previewMessage');
+            const previewIcon = document.getElementById('previewIcon');
+
+            const typeConfig = {
+                'Info': { class: 'warning-banner-info', icon: 'bi-info-circle-fill' },
+                'Warning': { class: 'warning-banner-warning', icon: 'bi-exclamation-triangle-fill' },
+                'Critical': { class: 'warning-banner-critical', icon: 'bi-exclamation-octagon-fill' },
+                'Maintenance': { class: 'warning-banner-maintenance', icon: 'bi-tools' }
+            };
+
+            function updatePreview() {
+                previewTitle.textContent = titleInput.value || 'Banner Title';
+                previewMessage.textContent = messageInput.value || 'Banner message will appear here...';
+
+                const config = typeConfig[typeSelect.value];
+                preview.className = 'warning-banner p-3 rounded mb-3 ' + config.class;
+                previewIcon.className = 'bi me-2 mt-1 ' + config.icon;
+            }
+
+            titleInput.addEventListener('input', updatePreview);
+            messageInput.addEventListener('input', updatePreview);
+            typeSelect.addEventListener('change', updatePreview);
+            updatePreview();
+
+            // Handle mutual exclusivity of display location
+            const showOnAllPages = document.getElementById('showOnAllPages');
+            const showOnSplashOnly = document.getElementById('showOnSplashOnly');
+
+            showOnSplashOnly.addEventListener('change', function() {
+                if (this.checked) {
+                    showOnAllPages.checked = false;
+                }
+            });
+        });
+    </script>
+}

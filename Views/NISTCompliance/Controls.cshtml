@@ -1,0 +1,296 @@
+@using Compliance_Tracker.Models
+@model List<NISTCatalogViewModel>
+@{
+    ViewData["Title"] = "NIST 800-53 Rev 5 Catalog";
+    var sites = ViewData["Sites"] as List<Site> ?? new List<Site>();
+    var controlFamilies = ViewData["ControlFamilies"] as List<string> ?? new List<string>();
+    var searchTerm = ViewData["SearchTerm"] as string;
+    var selectedControlFamily = ViewData["SelectedControlFamily"] as string;
+    var selectedSiteId = ViewData["SelectedSiteId"] as int?;
+    var totalControls = (int)(ViewData["TotalControls"] ?? 0);
+    var controlsWithFindings = (int)(ViewData["ControlsWithFindings"] ?? 0);
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">NIST 800-53 Rev 5 Catalog</h1>
+            <p class="text-muted-foreground">Complete catalog with compliance status tracking</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "NIST Compliance", Url = "" },
+                    new { Text = "Controls", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Total Controls</p>
+                    <h3 class="mb-0">@totalControls</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Controls with Findings</p>
+                    <h3 class="mb-0 text-primary">@controlsWithFindings</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Controls with CCIs</p>
+                    <h3 class="mb-0 text-info">@(ViewData["ControlsWithCCIs"] ?? 0)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <p class="text-muted-foreground small mb-1">Overall Compliance</p>
+                    <h3 class="mb-0 text-success">@(ViewData["OverallCompliance"] ?? 0)%</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label for="searchTerm" class="form-label">Search</label>
+                    <input type="text" class="form-control" id="searchTerm" name="searchTerm"
+                           value="@searchTerm" placeholder="Control ID, name, text, or CCI...">
+                </div>
+                <div class="col-md-2">
+                    <label for="controlFamily" class="form-label">Control Family</label>
+                    <select class="form-select" id="controlFamily" name="controlFamily">
+                        <option value="">All Families</option>
+                        @foreach (var family in controlFamilies)
+                        {
+                            <option value="@family" selected="@(family == selectedControlFamily)">@family</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="siteId" class="form-label">Site</label>
+                    <select class="form-select" id="siteId" name="siteId">
+                        <option value="">All Sites</option>
+                        @foreach (var site in sites)
+                        {
+                            <option value="@site.Id" selected="@(site.Id == selectedSiteId)">@site.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        @{ ViewData["Icon"] = "filter"; }
+                        <partial name="_Icon" />
+                        Filter
+                    </button>
+                </div>
+                @if (!string.IsNullOrEmpty(searchTerm) || !string.IsNullOrEmpty(selectedControlFamily) || selectedSiteId.HasValue)
+                {
+                    <div class="col-md-2 d-flex align-items-end">
+                        <a href="@Url.Action("Controls")" class="btn btn-outline-secondary w-100">
+                            Clear Filters
+                        </a>
+                    </div>
+                }
+            </form>
+        </div>
+    </div>
+
+    <!-- Controls Catalog Table -->
+    <div class="card">
+        <div class="card-header bg-card">
+            <h5 class="card-title mb-0 text-foreground">NIST Controls (@Model.Count)</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-muted">
+                        <tr>
+                            <th rowspan="2" style="width: 120px;" class="align-middle">Control ID</th>
+                            <th rowspan="2" class="align-middle">Name</th>
+                            <th rowspan="2" style="width: 80px;" class="text-center align-middle">CCIs</th>
+                            <th colspan="3" class="text-center border-start border-end" style="border-color: #dee2e6 !important; background-color: #f8f9fa;">
+                                STIG Data (Automated)
+                            </th>
+                            <th rowspan="2" style="width: 160px;" class="text-center align-middle">
+                                Compliance Status<br/><small class="fw-normal">(Manual)</small>
+                            </th>
+                            <th rowspan="2" style="width: 80px;" class="text-end align-middle">Actions</th>
+                        </tr>
+                        <tr>
+                            <th style="width: 90px;" class="text-center border-start" style="background-color: #f8f9fa;">Findings</th>
+                            <th style="width: 100px;" class="text-center" style="background-color: #f8f9fa;">Pass/Fail</th>
+                            <th style="width: 80px;" class="text-center border-end" style="background-color: #f8f9fa;">Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var vm in Model)
+                        {
+                            var totalPassed = vm.SiteScores.Values.Sum(s => s.PassedFindings);
+                            var totalFailed = vm.SiteScores.Values.Sum(s => s.FailedFindings);
+                            var complianceClass = vm.OverallCompliance >= 90 ? "text-success" :
+                                                  vm.OverallCompliance >= 70 ? "text-warning" :
+                                                  vm.TotalFindings > 0 ? "text-danger" : "text-muted-foreground";
+
+                            // Get control status summary (show all site statuses or overall)
+                            var controlStatuses = vm.SiteScores.Values
+                                .Where(s => !string.IsNullOrEmpty(s.ControlStatus))
+                                .ToList();
+                            var hasManualStatus = controlStatuses.Any();
+
+                            <tr>
+                                <td>
+                                    <code class="text-primary">@vm.Control.ControlId</code>
+                                </td>
+                                <td>
+                                    <strong class="text-foreground">@vm.Control.Name</strong>
+                                    @if (!string.IsNullOrEmpty(vm.Control.ControlText) && vm.Control.ControlText.Length > 80)
+                                    {
+                                        <br/><small class="text-muted-foreground">@(vm.Control.ControlText.Substring(0, 80))...</small>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (vm.Control.CCIs.Any())
+                                    {
+                                        <span class="badge bg-info">@vm.Control.CCIs.Count</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted-foreground">-</span>
+                                    }
+                                </td>
+
+                                <!-- STIG Data Section -->
+                                <td class="text-center border-start" style="background-color: #f8f9fa;">
+                                    @if (vm.TotalFindings > 0)
+                                    {
+                                        <span class="fw-bold">@vm.TotalFindings</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted-foreground">-</span>
+                                    }
+                                </td>
+                                <td class="text-center" style="background-color: #f8f9fa;">
+                                    @if (vm.TotalFindings > 0)
+                                    {
+                                        <span class="text-success fw-bold">@totalPassed</span>
+                                        <span class="text-muted">/</span>
+                                        <span class="text-danger fw-bold">@totalFailed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted-foreground">-</span>
+                                    }
+                                </td>
+                                <td class="text-center border-end" style="background-color: #f8f9fa;">
+                                    @if (vm.TotalFindings > 0)
+                                    {
+                                        <span class="@complianceClass fw-bold">@vm.OverallCompliance%</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted-foreground">-</span>
+                                    }
+                                </td>
+
+                                <!-- Manual Compliance Status Section -->
+                                <td class="text-center">
+                                    @{
+                                        if (hasManualStatus)
+                                        {
+                                            // Calculate overall status based on all sites
+                                            // Priority: Non-Compliant > Not Assessed > Partially Compliant > Compliant > Inherited > Not-Applicable
+                                            var statusPriority = new Dictionary<string, int>
+                                            {
+                                                { "Non-Compliant", 1 },
+                                                { "Not Assessed", 2 },
+                                                { "Compliant", 3 },
+                                                { "Inherited", 4 },
+                                                { "Not-Applicable", 5 }
+                                            };
+
+                                            var worstStatus = controlStatuses
+                                                .OrderBy(s => statusPriority.ContainsKey(s.ControlStatus ?? "") ? statusPriority[s.ControlStatus ?? ""] : 999)
+                                                .FirstOrDefault();
+
+                                            // Check if all sites have the same status
+                                            var allSame = controlStatuses.All(s => s.ControlStatus == worstStatus?.ControlStatus);
+                                            var totalSites = controlStatuses.Count;
+
+                                            var statusBadge = worstStatus?.ControlStatus switch
+                                            {
+                                                "Compliant" => "bg-success",
+                                                "Non-Compliant" => "bg-danger",
+                                                "Not Assessed" => "bg-secondary",
+                                                "Inherited" => "bg-info",
+                                                "Not-Applicable" => "bg-secondary",
+                                                _ => "bg-secondary"
+                                            };
+
+                                            if (allSame && worstStatus != null)
+                                            {
+                                                // All sites have the same status
+                                                <span class="badge @statusBadge" title="All @totalSites site(s): @worstStatus.ControlStatus">
+                                                    @worstStatus.ControlStatus
+                                                </span>
+                                            }
+                                            else if (worstStatus != null)
+                                            {
+                                                // Mixed statuses - show worst case with indicator
+                                                var compliantCount = controlStatuses.Count(s => s.ControlStatus == "Compliant");
+                                                var nonCompliantCount = controlStatuses.Count(s => s.ControlStatus == "Non-Compliant");
+                                                var notAssessedCount = controlStatuses.Count(s => s.ControlStatus == "Not Assessed");
+                                                var inheritedCount = controlStatuses.Count(s => s.ControlStatus == "Inherited");
+                                                var notApplicableCount = controlStatuses.Count(s => s.ControlStatus == "Not-Applicable");
+
+                                                var tooltip = $"Total: {totalSites} site(s)\n";
+                                                if (compliantCount > 0) { tooltip += $"Compliant: {compliantCount}\n"; }
+                                                if (nonCompliantCount > 0) { tooltip += $"Non-Compliant: {nonCompliantCount}\n"; }
+                                                if (notAssessedCount > 0) { tooltip += $"Not Assessed: {notAssessedCount}\n"; }
+                                                if (inheritedCount > 0) { tooltip += $"Inherited: {inheritedCount}\n"; }
+                                                if (notApplicableCount > 0) { tooltip += $"Not-Applicable: {notApplicableCount}"; }
+
+                                                <span class="badge @statusBadge" title="@tooltip">
+                                                    @worstStatus.ControlStatus
+                                                    <small>(@totalSites sites)</small>
+                                                </span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted-foreground">Not Set</span>
+                                        }
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="ControlDetails" asp-route-controlId="@vm.Control.ControlId"
+                                       class="btn btn-sm btn-outline-primary" title="View Details">
+                                        <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

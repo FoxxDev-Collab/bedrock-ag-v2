@@ -1,0 +1,290 @@
+@model Compliance_Tracker.Models.CCIControl
+
+@{
+    ViewData["Title"] = Model.CCINumber;
+    var stigs = ViewData["STIGs"] as List<Compliance_Tracker.Models.STIGLibrary> ?? new List<Compliance_Tracker.Models.STIGLibrary>();
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">@Model.CCINumber Details</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">CCI Mapping</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@Model.CCINumber</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <!-- CCI Information -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">CCI Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-3">CCI Number</dt>
+                        <dd class="col-sm-9"><strong>@Model.CCINumber</strong></dd>
+
+                        <dt class="col-sm-3">Definition</dt>
+                        <dd class="col-sm-9">@Model.Definition</dd>
+
+                        @if (!string.IsNullOrEmpty(Model.Status))
+                        {
+                            <dt class="col-sm-3">Status</dt>
+                            <dd class="col-sm-9">
+                                <span class="badge @(Model.Status.ToLower() == "final" ? "bg-success" : Model.Status.ToLower() == "deprecated" ? "bg-danger" : "bg-warning")">
+                                    @Model.Status
+                                </span>
+                            </dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.Type))
+                        {
+                            <dt class="col-sm-3">Type</dt>
+                            <dd class="col-sm-9">
+                                <span class="badge bg-info">@Model.Type</span>
+                            </dd>
+                        }
+
+                        @if (Model.PublishDate.HasValue)
+                        {
+                            <dt class="col-sm-3">Publish Date</dt>
+                            <dd class="col-sm-9">@Model.PublishDate.Value.ToString("MM/dd/yyyy")</dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.Contributor))
+                        {
+                            <dt class="col-sm-3">Contributor</dt>
+                            <dd class="col-sm-9">@Model.Contributor</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+
+            <!-- NIST Control References -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">NIST Control References (@Model.References.Count)</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.References.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Framework</th>
+                                        <th>Version</th>
+                                        <th>Control</th>
+                                        <th>Index</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var reference in Model.References.OrderBy(r => r.Creator).ThenBy(r => r.Version).ThenBy(r => r.Index))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@reference.Creator</strong>
+                                                <br />
+                                                <small class="text-muted-foreground">@reference.Title</small>
+                                            </td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(reference.Version))
+                                                {
+                                                    <span class="badge bg-secondary">@reference.Version</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(reference.ControlFamily) && !string.IsNullOrEmpty(reference.ControlNumber))
+                                                {
+                                                    <span class="badge bg-primary">@reference.ControlFamily</span>
+                                                    <strong>@reference.ControlNumber</strong>
+                                                    @if (!string.IsNullOrEmpty(reference.ControlEnhancement))
+                                                    {
+                                                        <span class="badge bg-info">@reference.ControlEnhancement</span>
+                                                    }
+                                                }
+                                            </td>
+                                            <td>
+                                                <code>@reference.Index</code>
+                                                @if (!string.IsNullOrEmpty(reference.ControlPart))
+                                                {
+                                                    <br />
+                                                    <small class="text-muted-foreground">Part: @reference.ControlPart</small>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info mb-0">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            No NIST control references found for this CCI.
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- STIG Implementations -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">STIG Implementations (@ViewData["STIGCount"])</h5>
+                </div>
+                <div class="card-body">
+                    @if (stigs.Any())
+                    {
+                        <p class="text-muted-foreground small mb-3">
+                            The following STIG requirements implement this CCI control:
+                        </p>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Vuln ID</th>
+                                        <th>Title</th>
+                                        <th>Benchmark</th>
+                                        <th>Severity</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var stig in stigs)
+                                    {
+                                        <tr>
+                                            <td><strong>@stig.VulnId</strong></td>
+                                            <td>
+                                                <div class="text-truncate" style="max-width: 400px;" title="@stig.RuleTitle">
+                                                    @stig.RuleTitle
+                                                </div>
+                                            </td>
+                                            <td><small class="text-muted-foreground">@stig.BenchmarkId</small></td>
+                                            <td>
+                                                @{
+                                                    var severityClass = stig.Severity?.ToLower() switch
+                                                    {
+                                                        "high" => "bg-danger",
+                                                        "medium" => "bg-warning",
+                                                        "low" => "bg-info",
+                                                        _ => "bg-secondary"
+                                                    };
+                                                }
+                                                <span class="badge @severityClass">@stig.CAT</span>
+                                            </td>
+                                            <td>
+                                                <a asp-controller="STIGLibrary" asp-action="Details" asp-route-id="@stig.Id" class="btn btn-sm btn-outline-primary">
+                                                    <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info mb-0">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            No STIG requirements currently reference this CCI. Import STIGs to see implementations.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Quick Stats -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Quick Stats</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center">
+                        <div class="mb-3">
+                            <div class="display-6">@Model.References.Count</div>
+                            <small class="text-muted-foreground">NIST References</small>
+                        </div>
+                        <div class="mb-3">
+                            <div class="display-6">@ViewData["STIGCount"]</div>
+                            <small class="text-muted-foreground">STIG Implementations</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Control Families -->
+            @if (Model.References.Any(r => !string.IsNullOrEmpty(r.ControlFamily)))
+            {
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Control Families</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var family in Model.References.Where(r => !string.IsNullOrEmpty(r.ControlFamily)).Select(r => r.ControlFamily).Distinct().OrderBy(f => f))
+                            {
+                                <span class="badge bg-primary">@family</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Import Information -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Import Information</h6>
+                </div>
+                <div class="card-body">
+                    <dl class="row small mb-0 text-muted-foreground">
+                        @if (!string.IsNullOrEmpty(Model.CCIListVersion))
+                        {
+                            <dt class="col-sm-5">CCI List Version:</dt>
+                            <dd class="col-sm-7">@Model.CCIListVersion</dd>
+                        }
+
+                        @if (Model.CCIListPublishDate.HasValue)
+                        {
+                            <dt class="col-sm-5">List Published:</dt>
+                            <dd class="col-sm-7">@Model.CCIListPublishDate.Value.ToString("MM/dd/yyyy")</dd>
+                        }
+
+                        @if (Model.ImportDate.HasValue)
+                        {
+                            <dt class="col-sm-5">Imported:</dt>
+                            <dd class="col-sm-7">@Model.ImportDate.Value.ToLocalTime().ToString("MM/dd/yyyy HH:mm")</dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.ImportedBy))
+                        {
+                            <dt class="col-sm-5">Imported By:</dt>
+                            <dd class="col-sm-7">@Model.ImportedBy</dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.SourceFileName))
+                        {
+                            <dt class="col-sm-5">Source File:</dt>
+                            <dd class="col-sm-7">@Model.SourceFileName</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <a asp-action="Index" class="btn btn-secondary">
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Back to CCI Mapping
+        </a>
+    </div>
+</div>

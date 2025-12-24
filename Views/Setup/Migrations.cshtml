@@ -1,0 +1,229 @@
+@{
+    ViewData["Title"] = "Database Migrations";
+    Layout = "_SetupLayout";
+}
+
+<h2 class="mb-4">Database Migrations</h2>
+<p class="text-muted mb-4">The following database migrations will create the required tables and schema for Bedrock AG.</p>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Migration Status</span>
+        <span id="migrationSummary" class="badge bg-secondary">Loading...</span>
+    </div>
+    <div class="card-body">
+        <div id="migrationList">
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted">Loading migrations...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="progressSection" class="d-none mb-4">
+    <div class="card">
+        <div class="card-header">Migration Progress</div>
+        <div class="card-body">
+            <div class="progress mb-3" style="height: 25px;">
+                <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%">0%</div>
+            </div>
+            <div id="currentMigration" class="text-muted small"></div>
+            <div id="migrationLog" class="mt-3 small" style="max-height: 200px; overflow-y: auto;"></div>
+        </div>
+    </div>
+</div>
+
+@using (Html.BeginForm(null, null, FormMethod.Post, new { id = "tokenForm" }))
+{
+    @Html.AntiForgeryToken()
+}
+
+<div class="d-flex gap-2">
+    <a asp-action="Database" class="btn btn-outline-secondary">Back</a>
+    <button type="button" class="btn btn-primary" onclick="runMigrations()" id="runMigrationsBtn">
+        <span id="runSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+        Run Migrations
+    </button>
+    <a asp-action="Admin" class="btn btn-success d-none" id="continueBtn">Continue to Admin Setup</a>
+</div>
+
+@section Scripts {
+    <script>
+        let migrations = [];
+
+        function getToken() {
+            return document.querySelector('input[name="__RequestVerificationToken"]').value;
+        }
+
+        async function loadMigrations() {
+            try {
+                const response = await fetch('@Url.Action("GetMigrations", "Setup")');
+                const result = await response.json();
+
+                if (result.success) {
+                    migrations = result.migrations;
+                    renderMigrations();
+                    updateSummary(result);
+
+                    if (result.pendingMigrations === 0) {
+                        // Mark migrations as complete on server if all are already applied
+                        await fetch('@Url.Action("MarkMigrationsComplete", "Setup")', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'RequestVerificationToken': getToken()
+                            }
+                        });
+                        document.getElementById('runMigrationsBtn').classList.add('d-none');
+                        document.getElementById('continueBtn').classList.remove('d-none');
+                    }
+                } else {
+                    showError(result.message);
+                }
+            } catch (error) {
+                showError('Error loading migrations: ' + error.message);
+            }
+        }
+
+        function renderMigrations() {
+            const container = document.getElementById('migrationList');
+            if (migrations.length === 0) {
+                container.innerHTML = '<div class="alert alert-warning">No migration files found. Please check the SQL/Migrations folder.</div>';
+                return;
+            }
+
+            container.innerHTML = migrations.map(m => `
+                <div class="d-flex align-items-center py-2 border-bottom" id="migration-${m.version}">
+                    <div class="me-3">
+                        ${m.isApplied
+                            ? '<span class="badge bg-success rounded-pill">Applied</span>'
+                            : '<span class="badge bg-warning text-dark rounded-pill">Pending</span>'}
+                    </div>
+                    <div class="flex-grow-1">
+                        <strong>${m.version}: ${m.name}</strong>
+                        <p class="mb-0 text-muted small">${m.description}</p>
+                    </div>
+                    <div class="text-muted small">
+                        ${m.isApplied && m.appliedDate ? new Date(m.appliedDate).toLocaleString() : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateSummary(result) {
+            const summary = document.getElementById('migrationSummary');
+            if (result.pendingMigrations === 0) {
+                summary.className = 'badge bg-success';
+                summary.textContent = `All ${result.totalMigrations} migrations applied`;
+            } else {
+                summary.className = 'badge bg-warning text-dark';
+                summary.textContent = `${result.pendingMigrations} of ${result.totalMigrations} pending`;
+            }
+        }
+
+        function showError(message) {
+            const container = document.getElementById('migrationList');
+            container.innerHTML = `<div class="alert alert-danger">${message}</div>`;
+        }
+
+        function addLogEntry(message, isError = false) {
+            const log = document.getElementById('migrationLog');
+            const entry = document.createElement('div');
+            entry.className = isError ? 'text-danger' : 'text-success';
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        async function runMigrations() {
+            const btn = document.getElementById('runMigrationsBtn');
+            const spinner = document.getElementById('runSpinner');
+            const progressSection = document.getElementById('progressSection');
+            const progressBar = document.getElementById('progressBar');
+            const currentMigration = document.getElementById('currentMigration');
+
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+            progressSection.classList.remove('d-none');
+
+            const pendingMigrations = migrations.filter(m => !m.isApplied);
+            const total = pendingMigrations.length;
+            let completed = 0;
+
+            for (const migration of pendingMigrations) {
+                currentMigration.textContent = `Applying: ${migration.version} - ${migration.name}...`;
+
+                try {
+                    const response = await fetch('@Url.Action("ApplyMigration", "Setup")', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': getToken()
+                        },
+                        body: JSON.stringify(migration)
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        completed++;
+                        const percent = Math.round((completed / total) * 100);
+                        progressBar.style.width = percent + '%';
+                        progressBar.textContent = percent + '%';
+
+                        addLogEntry(`${migration.version}: ${migration.name} - Applied successfully`);
+
+                        // Update UI
+                        const migrationEl = document.getElementById(`migration-${migration.version}`);
+                        if (migrationEl) {
+                            const badge = migrationEl.querySelector('.badge');
+                            badge.className = 'badge bg-success rounded-pill';
+                            badge.textContent = 'Applied';
+                        }
+
+                        migration.isApplied = true;
+                    } else {
+                        addLogEntry(`${migration.version}: ${result.message}`, true);
+                        currentMigration.textContent = `Error: ${result.message}`;
+                        spinner.classList.add('d-none');
+                        btn.disabled = false;
+                        btn.textContent = 'Retry Migrations';
+                        return;
+                    }
+                } catch (error) {
+                    addLogEntry(`${migration.version}: ${error.message}`, true);
+                    currentMigration.textContent = `Error: ${error.message}`;
+                    spinner.classList.add('d-none');
+                    btn.disabled = false;
+                    btn.textContent = 'Retry Migrations';
+                    return;
+                }
+            }
+
+            // All done - mark migrations complete on server
+            await fetch('@Url.Action("MarkMigrationsComplete", "Setup")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': getToken()
+                }
+            });
+
+            currentMigration.textContent = 'All migrations completed successfully!';
+            progressBar.classList.remove('progress-bar-animated');
+            progressBar.classList.add('bg-success');
+
+            document.getElementById('migrationSummary').className = 'badge bg-success';
+            document.getElementById('migrationSummary').textContent = `All ${migrations.length} migrations applied`;
+
+            btn.classList.add('d-none');
+            document.getElementById('continueBtn').classList.remove('d-none');
+        }
+
+        // Load migrations on page load
+        loadMigrations();
+    </script>
+}

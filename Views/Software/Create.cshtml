@@ -1,0 +1,350 @@
+@model Compliance_Tracker.Models.Software
+
+@{
+    ViewData["Title"] = "Add Software";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">Add Software Installation</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Software Lifecycle</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Add Software</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <form asp-action="Create">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Basic Information -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Basic Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label asp-for="AssetId" class="form-label"></label>
+                                <select asp-for="AssetId" class="form-select" asp-items="ViewBag.Assets">
+                                    <option value="">-- Select Asset --</option>
+                                </select>
+                                <span asp-validation-for="AssetId" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Name" class="form-label"></label>
+                                <input asp-for="Name" class="form-control" placeholder="e.g. Microsoft Office" />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Vendor" class="form-label"></label>
+                                <input asp-for="Vendor" class="form-control" placeholder="e.g. Microsoft Corporation" />
+                                <span asp-validation-for="Vendor" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Version" class="form-label"></label>
+                                <input asp-for="Version" class="form-control" placeholder="e.g. 2021" />
+                                <span asp-validation-for="Version" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="BuildNumber" class="form-label"></label>
+                                <input asp-for="BuildNumber" class="form-control" placeholder="e.g. 14026.20294" />
+                                <span asp-validation-for="BuildNumber" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="InstallationDate" class="form-label"></label>
+                                <input asp-for="InstallationDate" class="form-control" type="date" />
+                                <span asp-validation-for="InstallationDate" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Category" class="form-label"></label>
+                                <select asp-for="Category" class="form-select" asp-items="Html.GetEnumSelectList<SoftwareCategory>()"></select>
+                                <span asp-validation-for="Category" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Type" class="form-label"></label>
+                                <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<SoftwareType>()"></select>
+                                <span asp-validation-for="Type" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="InstallSizeMB" class="form-label"></label>
+                                <input asp-for="InstallSizeMB" class="form-control" type="number" step="0.01" placeholder="Size in MB" />
+                                <span asp-validation-for="InstallSizeMB" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label asp-for="InstallationPath" class="form-label"></label>
+                                <input asp-for="InstallationPath" class="form-control" placeholder="e.g. C:\Program Files\..." />
+                                <span asp-validation-for="InstallationPath" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label"></label>
+                            <textarea asp-for="Description" class="form-control" rows="2" placeholder="Brief description"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- License Information -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">License Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3 form-check">
+                            <input asp-for="IsLicensed" class="form-check-input" checked />
+                            <label asp-for="IsLicensed" class="form-check-label"></label>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="LicenseType" class="form-label"></label>
+                                <select asp-for="LicenseType" class="form-select" asp-items="Html.GetEnumSelectList<LicenseType>()"></select>
+                                <span asp-validation-for="LicenseType" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="LicenseExpiration" class="form-label"></label>
+                                <input asp-for="LicenseExpiration" class="form-control" type="date" />
+                                <span asp-validation-for="LicenseExpiration" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="LicenseCount" class="form-label"></label>
+                                <input asp-for="LicenseCount" class="form-control" type="number" />
+                                <span asp-validation-for="LicenseCount" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="LicenseCost" class="form-label"></label>
+                                <input asp-for="LicenseCost" class="form-control" type="number" step="0.01" placeholder="0.00" />
+                                <span asp-validation-for="LicenseCost" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="PurchaseOrderNumber" class="form-label"></label>
+                                <input asp-for="PurchaseOrderNumber" class="form-control" placeholder="PO Number" />
+                                <span asp-validation-for="PurchaseOrderNumber" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="LicenseKey" class="form-label"></label>
+                            <input asp-for="LicenseKey" class="form-control" placeholder="License key (if applicable)" />
+                            <span asp-validation-for="LicenseKey" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security & Compliance -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Security & Compliance</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="SecurityStatus" class="form-label"></label>
+                                <select asp-for="SecurityStatus" class="form-select" asp-items="Html.GetEnumSelectList<SecurityStatus>()"></select>
+                                <span asp-validation-for="SecurityStatus" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="ComplianceStatus" class="form-label"></label>
+                                <select asp-for="ComplianceStatus" class="form-select" asp-items="Html.GetEnumSelectList<ComplianceStatus>()"></select>
+                                <span asp-validation-for="ComplianceStatus" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="ATOStatus" class="form-label"></label>
+                                <select asp-for="ATOStatus" class="form-select" asp-items="Html.GetEnumSelectList<ATOStatus>()">
+                                    <option value="">-- Not Set --</option>
+                                </select>
+                                <span asp-validation-for="ATOStatus" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3 form-check">
+                                <input asp-for="HasKnownVulnerabilities" class="form-check-input" />
+                                <label asp-for="HasKnownVulnerabilities" class="form-check-label"></label>
+                            </div>
+                            <div class="col-md-4 mb-3 form-check">
+                                <input asp-for="IsSTIGCompliant" class="form-check-input" />
+                                <label asp-for="IsSTIGCompliant" class="form-check-label"></label>
+                            </div>
+                            <div class="col-md-4 mb-3 form-check">
+                                <input asp-for="IsFISMAApproved" class="form-check-input" />
+                                <label asp-for="IsFISMAApproved" class="form-check-label"></label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="CVEReferences" class="form-label"></label>
+                                <input asp-for="CVEReferences" class="form-control" placeholder="CVE-2024-1234, CVE-2024-5678" />
+                                <span asp-validation-for="CVEReferences" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ATOExpirationDate" class="form-label"></label>
+                                <input asp-for="ATOExpirationDate" class="form-control" type="date" />
+                                <span asp-validation-for="ATOExpirationDate" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="VulnerabilityDetails" class="form-label"></label>
+                            <textarea asp-for="VulnerabilityDetails" class="form-control" rows="2" placeholder="Details about known vulnerabilities"></textarea>
+                            <span asp-validation-for="VulnerabilityDetails" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Support & Maintenance -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Support & Maintenance</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SupportEndDate" class="form-label"></label>
+                                <input asp-for="SupportEndDate" class="form-control" type="date" />
+                                <span asp-validation-for="SupportEndDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ExtendedSupportEndDate" class="form-label"></label>
+                                <input asp-for="ExtendedSupportEndDate" class="form-control" type="date" />
+                                <span asp-validation-for="ExtendedSupportEndDate" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SupportContact" class="form-label"></label>
+                                <input asp-for="SupportContact" class="form-control" placeholder="Contact name" />
+                                <span asp-validation-for="SupportContact" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SupportPhone" class="form-label"></label>
+                                <input asp-for="SupportPhone" class="form-control" placeholder="Support phone" />
+                                <span asp-validation-for="SupportPhone" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SupportEmail" class="form-label"></label>
+                                <input asp-for="SupportEmail" class="form-control" type="email" placeholder="support@vendor.com" />
+                                <span asp-validation-for="SupportEmail" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SupportWebsite" class="form-label"></label>
+                                <input asp-for="SupportWebsite" class="form-control" placeholder="https://support.vendor.com" />
+                                <span asp-validation-for="SupportWebsite" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Approval Information -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Approval & Configuration Management</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3 form-check">
+                                <input asp-for="IsApproved" class="form-check-input" />
+                                <label asp-for="IsApproved" class="form-check-label"></label>
+                            </div>
+                            <div class="col-md-6 mb-3 form-check">
+                                <input asp-for="IsBaselineSoftware" class="form-check-input" />
+                                <label asp-for="IsBaselineSoftware" class="form-check-label"></label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ApprovalDate" class="form-label"></label>
+                                <input asp-for="ApprovalDate" class="form-control" type="date" />
+                                <span asp-validation-for="ApprovalDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ApprovedBy" class="form-label"></label>
+                                <input asp-for="ApprovedBy" class="form-control" placeholder="Approver name" />
+                                <span asp-validation-for="ApprovedBy" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ConfigurationManagementID" class="form-label"></label>
+                                <input asp-for="ConfigurationManagementID" class="form-control" placeholder="CM ID" />
+                                <span asp-validation-for="ConfigurationManagementID" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DocumentationURL" class="form-label"></label>
+                                <input asp-for="DocumentationURL" class="form-control" placeholder="https://..." />
+                                <span asp-validation-for="DocumentationURL" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="ApprovalJustification" class="form-label"></label>
+                            <textarea asp-for="ApprovalJustification" class="form-control" rows="2" placeholder="Business justification"></textarea>
+                            <span asp-validation-for="ApprovalJustification" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Notes" class="form-label"></label>
+                            <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Additional notes"></textarea>
+                            <span asp-validation-for="Notes" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mb-3">
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                        Add Software
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        Cancel
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Help</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted-foreground">
+                            <strong>Software Categories:</strong>
+                        </p>
+                        <ul class="small text-muted-foreground">
+                            <li><strong>Operating System:</strong> Windows, Linux, etc.</li>
+                            <li><strong>Application:</strong> Business applications</li>
+                            <li><strong>Security Software:</strong> Antivirus, firewall</li>
+                            <li><strong>Database:</strong> SQL Server, Oracle</li>
+                        </ul>
+                        <hr>
+                        <p class="small text-muted-foreground">
+                            <strong>Compliance:</strong>
+                        </p>
+                        <ul class="small text-muted-foreground">
+                            <li><strong>STIG:</strong> Security Technical Implementation Guide</li>
+                            <li><strong>FISMA:</strong> Federal Information Security Management Act</li>
+                            <li><strong>ATO:</strong> Authority to Operate</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,526 @@
+@model Compliance_Tracker.Models.BenchmarkComparisonModel
+@{
+    ViewData["Title"] = "Benchmark Version Comparison";
+    var versions = ViewData["Versions"] as List<Compliance_Tracker.Models.Benchmark> ?? new List<Compliance_Tracker.Models.Benchmark>();
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                </svg>
+                Benchmark Version Comparison
+            </h1>
+            <p class="text-muted-foreground">@Model.NewerBenchmark?.Title</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "STIG Analysis", Url = Url.Action("Index") },
+                    new { Text = "Benchmark Comparison", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-secondary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                </svg>
+                Back to Analysis
+            </a>
+        </div>
+    </div>
+
+    <!-- Version Selector -->
+    <div class="card mb-4">
+        <div class="card-header bg-card">
+            <h5 class="mb-0">Select Versions to Compare</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" asp-action="CompareBenchmarks">
+                <input type="hidden" name="benchmarkId" value="@Model.OlderBenchmark?.BenchmarkId" />
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold">Older Version</label>
+                        <select name="olderVersionId" class="form-select" onchange="this.form.submit()">
+                            @foreach (var version in versions)
+                            {
+                                <option value="@version.Id" selected="@(version.Id == Model.OlderBenchmark?.Id)">
+                                    V@(version.Version)R@(version.Release) - @version.ImportDate.ToString("MM/dd/yyyy")
+                                    (@version.TotalRules rules)
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-center justify-content-center">
+                        <svg class="icon text-primary" style="width: 32px; height: 32px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18l6-6-6-6"/>
+                            <line x1="17" y1="12" x2="3" y2="12"/>
+                        </svg>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold">Newer Version</label>
+                        <select name="newerVersionId" class="form-select" onchange="this.form.submit()">
+                            @foreach (var version in versions)
+                            {
+                                <option value="@version.Id" selected="@(version.Id == Model.NewerBenchmark?.Id)">
+                                    V@(version.Version)R@(version.Release) - @version.ImportDate.ToString("MM/dd/yyyy")
+                                    (@version.TotalRules rules)
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-2">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <h3 class="text-primary">@Model.TotalRulesOlder</h3>
+                    <small class="text-muted-foreground">Rules (Older)</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <h3 class="text-primary">@Model.TotalRulesNewer</h3>
+                    <small class="text-muted-foreground">Rules (Newer)</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-success">
+                <div class="card-body">
+                    <h3 class="text-success">@Model.AddedRules</h3>
+                    <small class="text-muted-foreground">Added</small>
+                    <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-danger">
+                <div class="card-body">
+                    <h3 class="text-danger">@Model.RemovedRules</h3>
+                    <small class="text-muted-foreground">Removed</small>
+                    <svg class="icon text-danger" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-warning">
+                <div class="card-body">
+                    <h3 class="text-warning">@Model.ModifiedRules</h3>
+                    <small class="text-muted-foreground">Modified</small>
+                    <svg class="icon text-warning" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <h3 class="text-muted">@Model.UnchangedRules</h3>
+                    <small class="text-muted-foreground">Unchanged</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Change Summary -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-card">
+                    <h5 class="mb-0">Content Changes in Modified Rules</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <span class="badge bg-danger" style="font-size: 1.2rem;">@Model.SeverityUpgrades</span>
+                                <p class="text-muted-foreground mt-2 mb-0">Severity Upgrades</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <span class="badge bg-success" style="font-size: 1.2rem;">@Model.SeverityDowngrades</span>
+                                <p class="text-muted-foreground mt-2 mb-0">Severity Downgrades</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <span class="badge bg-info" style="font-size: 1.2rem;">@Model.CheckContentChanged</span>
+                                <p class="text-muted-foreground mt-2 mb-0">Check Content Changed</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <span class="badge bg-warning text-dark" style="font-size: 1.2rem;">@Model.FixTextChanged</span>
+                                <p class="text-muted-foreground mt-2 mb-0">Fix Text Changed</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">Filter by Status</label>
+                    <select id="statusFilter" class="form-select">
+                        <option value="all">All Rules</option>
+                        <option value="added">Added Only</option>
+                        <option value="removed">Removed Only</option>
+                        <option value="modified" selected>Modified Only</option>
+                        <option value="unchanged">Unchanged Only</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Search</label>
+                    <input type="text" id="searchBox" class="form-control" placeholder="Search Vuln ID or Rule ID..." />
+                </div>
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-secondary w-100" onclick="clearFilters()">Clear Filters</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rule Comparisons -->
+    <div class="card">
+        <div class="card-header bg-card d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Rule Comparisons</h5>
+            <span class="badge bg-primary" id="visibleCount">@Model.RuleComparisons.Count rules</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="comparisonTable">
+                    <thead class="bg-muted">
+                        <tr>
+                            <th style="width: 100px;">Vuln ID</th>
+                            <th>Rule Title</th>
+                            <th style="width: 100px;">Status</th>
+                            <th>Changes</th>
+                            <th style="width: 80px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ruleComp in Model.RuleComparisons.OrderBy(r => r.Status))
+                        {
+                            var rowClass = ruleComp.Status switch
+                            {
+                                Compliance_Tracker.Models.RuleComparisonStatus.Added => "diff-row-added",
+                                Compliance_Tracker.Models.RuleComparisonStatus.Removed => "diff-row-removed",
+                                Compliance_Tracker.Models.RuleComparisonStatus.Modified => "diff-row-modified",
+                                _ => ""
+                            };
+
+                            var statusBadge = ruleComp.Status switch
+                            {
+                                Compliance_Tracker.Models.RuleComparisonStatus.Added => "bg-success",
+                                Compliance_Tracker.Models.RuleComparisonStatus.Removed => "bg-danger",
+                                Compliance_Tracker.Models.RuleComparisonStatus.Modified => "bg-warning text-dark",
+                                _ => "bg-secondary"
+                            };
+
+                            <tr class="@rowClass" data-status="@ruleComp.Status.ToString().ToLower()" data-vuln-id="@ruleComp.VulnId">
+                                <td>
+                                    <code class="small">@ruleComp.VulnId</code>
+                                </td>
+                                <td>
+                                    <strong>@ruleComp.RuleTitle</strong>
+                                    <br/><small class="text-muted-foreground">@ruleComp.RuleId</small>
+                                </td>
+                                <td>
+                                    <span class="badge @statusBadge">@ruleComp.Status</span>
+                                </td>
+                                <td>
+                                    @if (ruleComp.Changes.Any())
+                                    {
+                                        <ul class="list-unstyled mb-0 small">
+                                            @foreach (var change in ruleComp.Changes.Take(3))
+                                            {
+                                                <li>
+                                                    @if (change.Contains("Severity"))
+                                                    {
+                                                        <span class="badge bg-danger">@change</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted-foreground">@change</span>
+                                                    }
+                                                </li>
+                                            }
+                                            @if (ruleComp.Changes.Count > 3)
+                                            {
+                                                <li class="text-muted">+@(ruleComp.Changes.Count - 3) more...</li>
+                                            }
+                                        </ul>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (ruleComp.Status != Compliance_Tracker.Models.RuleComparisonStatus.Unchanged)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                                data-bs-toggle="modal" data-bs-target="#detailModal-@(ruleComp.VulnId?.Replace(" ", "").Replace("-", ""))"
+                                                title="View Details">
+                                            <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                                            </svg>
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detail Modals for Rule Comparisons -->
+@foreach (var ruleComp in Model.RuleComparisons.Where(r => r.Status != Compliance_Tracker.Models.RuleComparisonStatus.Unchanged))
+{
+    var modalId = $"detailModal-{ruleComp.VulnId?.Replace(" ", "").Replace("-", "")}";
+    <div class="modal fade" id="@modalId" tabindex="-1" aria-labelledby="@(modalId)Label" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="@(modalId)Label">
+                        <code>@ruleComp.VulnId</code> - @ruleComp.RuleTitle
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    @if (ruleComp.Status == Compliance_Tracker.Models.RuleComparisonStatus.Added)
+                    {
+                        <div class="alert diff-alert-added">
+                            <strong>New Rule Added in V@(Model.NewerBenchmark?.Version)R@(Model.NewerBenchmark?.Release)</strong>
+                        </div>
+                        <div class="card">
+                            <div class="card-header" style="background-color: rgba(34, 197, 94, 0.2); border-bottom: 1px solid var(--border);">
+                                <strong class="text-foreground">New Rule Content</strong>
+                            </div>
+                            <div class="card-body">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-3 text-foreground">Rule ID</dt>
+                                    <dd class="col-sm-9"><code>@ruleComp.NewerRule?.RuleId</code></dd>
+
+                                    <dt class="col-sm-3 text-foreground">Severity</dt>
+                                    <dd class="col-sm-9">
+                                        <span class="diff-severity-badge diff-severity-@(ruleComp.NewerRule?.Severity)">
+                                            @ruleComp.NewerRule?.Severity?.ToUpper() (@ruleComp.NewerRule?.CAT)
+                                        </span>
+                                    </dd>
+
+                                    <dt class="col-sm-3 text-foreground">Discussion</dt>
+                                    <dd class="col-sm-9"><pre class="pre-themed">@ruleComp.NewerRule?.VulnDiscussion</pre></dd>
+
+                                    <dt class="col-sm-3 text-foreground">Check Content</dt>
+                                    <dd class="col-sm-9"><pre class="pre-themed">@ruleComp.NewerRule?.CheckContent</pre></dd>
+
+                                    <dt class="col-sm-3 text-foreground">Fix Text</dt>
+                                    <dd class="col-sm-9"><pre class="pre-themed">@ruleComp.NewerRule?.FixText</pre></dd>
+                                </dl>
+                            </div>
+                        </div>
+                    }
+                    else if (ruleComp.Status == Compliance_Tracker.Models.RuleComparisonStatus.Removed)
+                    {
+                        <div class="alert diff-alert-removed">
+                            <strong>Rule Removed in V@(Model.NewerBenchmark?.Version)R@(Model.NewerBenchmark?.Release)</strong> - This rule existed in V@(Model.OlderBenchmark?.Version)R@(Model.OlderBenchmark?.Release) but is no longer present.
+                        </div>
+                        <div class="card">
+                            <div class="card-header" style="background-color: rgba(239, 68, 68, 0.2); border-bottom: 1px solid var(--border);">
+                                <strong class="text-foreground">Removed Rule Content</strong>
+                            </div>
+                            <div class="card-body">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-3 text-foreground">Rule ID</dt>
+                                    <dd class="col-sm-9"><code>@ruleComp.OlderRule?.RuleId</code></dd>
+
+                                    <dt class="col-sm-3 text-foreground">Severity</dt>
+                                    <dd class="col-sm-9">
+                                        <span class="diff-severity-badge diff-severity-@(ruleComp.OlderRule?.Severity)">
+                                            @ruleComp.OlderRule?.Severity?.ToUpper() (@ruleComp.OlderRule?.CAT)
+                                        </span>
+                                    </dd>
+
+                                    <dt class="col-sm-3 text-foreground">Discussion</dt>
+                                    <dd class="col-sm-9"><pre class="pre-themed">@ruleComp.OlderRule?.VulnDiscussion</pre></dd>
+
+                                    <dt class="col-sm-3 text-foreground">Check Content</dt>
+                                    <dd class="col-sm-9"><pre class="pre-themed">@ruleComp.OlderRule?.CheckContent</pre></dd>
+
+                                    <dt class="col-sm-3 text-foreground">Fix Text</dt>
+                                    <dd class="col-sm-9"><pre class="pre-themed">@ruleComp.OlderRule?.FixText</pre></dd>
+                                </dl>
+                            </div>
+                        </div>
+                    }
+                    else if (ruleComp.Status == Compliance_Tracker.Models.RuleComparisonStatus.Modified)
+                    {
+                        <div class="alert diff-alert-modified">
+                            <strong>Rule Modified</strong> - Changes detected between versions
+                        </div>
+
+                        @if (ruleComp.Changes.Any())
+                        {
+                            <div class="mb-3">
+                                <strong class="text-foreground">Summary of Changes:</strong>
+                                <ul class="mb-0">
+                                    @foreach (var change in ruleComp.Changes)
+                                    {
+                                        <li class="text-foreground">@change</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+
+                        <!-- Side-by-side comparison -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card diff-card-older h-100">
+                                    <div class="card-header">
+                                        <strong>Older Version</strong> (V@(Model.OlderBenchmark?.Version)R@(Model.OlderBenchmark?.Release))
+                                    </div>
+                                    <div class="card-body small">
+                                        <dl class="row mb-0">
+                                            <dt class="col-12 diff-section-label">Severity</dt>
+                                            <dd class="col-12 @(ruleComp.SeverityChanged ? "diff-highlight-old" : "")">
+                                                <span class="diff-severity-badge diff-severity-@(ruleComp.OlderRule?.Severity)">
+                                                    @ruleComp.OlderRule?.Severity?.ToUpper() (@ruleComp.OlderRule?.CAT)
+                                                </span>
+                                            </dd>
+
+                                            <dt class="col-12 mt-2 diff-section-label">Discussion</dt>
+                                            <dd class="col-12 @(ruleComp.VulnDiscussionChanged ? "diff-highlight-old" : "")">
+                                                <pre class="pre-themed">@ruleComp.OlderRule?.VulnDiscussion</pre>
+                                            </dd>
+
+                                            <dt class="col-12 mt-2 diff-section-label">Check Content</dt>
+                                            <dd class="col-12 @(ruleComp.CheckContentChanged ? "diff-highlight-old" : "")">
+                                                <pre class="pre-themed">@ruleComp.OlderRule?.CheckContent</pre>
+                                            </dd>
+
+                                            <dt class="col-12 mt-2 diff-section-label">Fix Text</dt>
+                                            <dd class="col-12 @(ruleComp.FixTextChanged ? "diff-highlight-old" : "")">
+                                                <pre class="pre-themed">@ruleComp.OlderRule?.FixText</pre>
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card diff-card-newer h-100">
+                                    <div class="card-header">
+                                        <strong>Newer Version</strong> (V@(Model.NewerBenchmark?.Version)R@(Model.NewerBenchmark?.Release))
+                                    </div>
+                                    <div class="card-body small">
+                                        <dl class="row mb-0">
+                                            <dt class="col-12 diff-section-label">Severity</dt>
+                                            <dd class="col-12 @(ruleComp.SeverityChanged ? "diff-highlight-new" : "")">
+                                                <span class="diff-severity-badge diff-severity-@(ruleComp.NewerRule?.Severity)">
+                                                    @ruleComp.NewerRule?.Severity?.ToUpper() (@ruleComp.NewerRule?.CAT)
+                                                </span>
+                                            </dd>
+
+                                            <dt class="col-12 mt-2 diff-section-label">Discussion</dt>
+                                            <dd class="col-12 @(ruleComp.VulnDiscussionChanged ? "diff-highlight-new" : "")">
+                                                <pre class="pre-themed">@ruleComp.NewerRule?.VulnDiscussion</pre>
+                                            </dd>
+
+                                            <dt class="col-12 mt-2 diff-section-label">Check Content</dt>
+                                            <dd class="col-12 @(ruleComp.CheckContentChanged ? "diff-highlight-new" : "")">
+                                                <pre class="pre-themed">@ruleComp.NewerRule?.CheckContent</pre>
+                                            </dd>
+
+                                            <dt class="col-12 mt-2 diff-section-label">Fix Text</dt>
+                                            <dd class="col-12 @(ruleComp.FixTextChanged ? "diff-highlight-new" : "")">
+                                                <pre class="pre-themed">@ruleComp.NewerRule?.FixText</pre>
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        const table = document.getElementById('comparisonTable');
+        const tbody = table.querySelector('tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        const visibleCount = document.getElementById('visibleCount');
+
+        function applyFilters() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+
+            let visibleRows = 0;
+
+            rows.forEach(row => {
+                const status = row.dataset.status;
+                const vulnId = row.dataset.vulnId?.toLowerCase() || '';
+
+                let show = true;
+
+                // Status filter
+                if (statusFilter !== 'all' && status !== statusFilter) {
+                    show = false;
+                }
+
+                // Search filter
+                if (searchTerm && !vulnId.includes(searchTerm)) {
+                    show = false;
+                }
+
+                row.style.display = show ? '' : 'none';
+                if (show) visibleRows++;
+            });
+
+            visibleCount.textContent = `${visibleRows} rule${visibleRows !== 1 ? 's' : ''}`;
+        }
+
+        function clearFilters() {
+            document.getElementById('statusFilter').value = 'all';
+            document.getElementById('searchBox').value = '';
+            applyFilters();
+        }
+
+        document.getElementById('statusFilter').addEventListener('change', applyFilters);
+        document.getElementById('searchBox').addEventListener('input', applyFilters);
+
+        // Apply default filter on load
+        applyFilters();
+    </script>
+}

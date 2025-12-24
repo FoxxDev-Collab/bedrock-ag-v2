@@ -1,0 +1,474 @@
+@model Compliance_Tracker.Models.ChecklistComparisonModel
+@{
+    ViewData["Title"] = "Checklist Comparison";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-1">
+                <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                </svg>
+                Checklist Comparison
+            </h1>
+            <p class="text-muted-foreground">@Model.BenchmarkTitle</p>
+            @{
+                ViewData["Items"] = new List<dynamic> {
+                    new { Text = "STIG Analysis", Url = Url.Action("Index") },
+                    new { Text = "Select Checklists", Url = Url.Action("SelectChecklists") },
+                    new { Text = "Comparison Results", Url = "" }
+                };
+            }
+            <partial name="_Breadcrumb" />
+        </div>
+        <div class="col-auto">
+            <a asp-action="SelectChecklists" asp-route-benchmarkId="@Model.BenchmarkId" class="btn btn-secondary">
+                <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                </svg>
+                Back to Selection
+            </a>
+        </div>
+    </div>
+
+    <!-- Assets Being Compared -->
+    <div class="row mb-4">
+        <div class="col-md-5">
+            <div class="card h-100 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+                        </svg>
+                        @Model.LeftAsset?.Name
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.LeftAsset?.Site != null)
+                    {
+                        <p class="mb-1"><strong>Site:</strong> @Model.LeftAsset.Site.Name</p>
+                    }
+                    @if (Model.LeftScanDate.HasValue)
+                    {
+                        <p class="mb-1"><strong>Scan Date:</strong> @Model.LeftScanDate.Value.ToString("MMMM dd, yyyy")</p>
+                    }
+                    <div class="mt-3">
+                        <div class="d-flex gap-2 flex-wrap">
+                            <span class="badge bg-success fs-6">@Model.LeftPassCount Pass</span>
+                            <span class="badge bg-danger fs-6">@Model.LeftFailCount Fail</span>
+                            <span class="badge bg-secondary fs-6">@Model.LeftNotCheckedCount Not Checked</span>
+                        </div>
+                        @{
+                            var leftTotal = Model.LeftPassCount + Model.LeftFailCount + Model.LeftNotCheckedCount;
+                            var leftCompliance = leftTotal > 0 ? Math.Round((double)Model.LeftPassCount / leftTotal * 100, 1) : 0;
+                        }
+                        <div class="progress mt-2" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: @(leftCompliance)%"></div>
+                        </div>
+                        <small class="text-muted-foreground">@leftCompliance% Compliant</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-2 d-flex align-items-center justify-content-center">
+            <div class="text-center">
+                <svg class="text-primary" style="width: 48px; height: 48px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                </svg>
+                <p class="text-muted-foreground mb-0 small">vs</p>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card h-100 border-info">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <svg class="icon me-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+                        </svg>
+                        @Model.RightAsset?.Name
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.RightAsset?.Site != null)
+                    {
+                        <p class="mb-1"><strong>Site:</strong> @Model.RightAsset.Site.Name</p>
+                    }
+                    @if (Model.RightScanDate.HasValue)
+                    {
+                        <p class="mb-1"><strong>Scan Date:</strong> @Model.RightScanDate.Value.ToString("MMMM dd, yyyy")</p>
+                    }
+                    <div class="mt-3">
+                        <div class="d-flex gap-2 flex-wrap">
+                            <span class="badge bg-success fs-6">@Model.RightPassCount Pass</span>
+                            <span class="badge bg-danger fs-6">@Model.RightFailCount Fail</span>
+                            <span class="badge bg-secondary fs-6">@Model.RightNotCheckedCount Not Checked</span>
+                        </div>
+                        @{
+                            var rightTotal = Model.RightPassCount + Model.RightFailCount + Model.RightNotCheckedCount;
+                            var rightCompliance = rightTotal > 0 ? Math.Round((double)Model.RightPassCount / rightTotal * 100, 1) : 0;
+                        }
+                        <div class="progress mt-2" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: @(rightCompliance)%"></div>
+                        </div>
+                        <small class="text-muted-foreground">@rightCompliance% Compliant</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-2">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <h3 class="text-primary">@Model.TotalFindings</h3>
+                    <small class="text-muted-foreground">Total Findings</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-success">
+                <div class="card-body">
+                    <h3 class="text-success">@Model.MatchingResults</h3>
+                    <small class="text-muted-foreground">Matching</small>
+                    <svg class="icon text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-warning">
+                <div class="card-body">
+                    <h3 class="text-warning">@Model.DifferentResults</h3>
+                    <small class="text-muted-foreground">Different</small>
+                    <svg class="icon text-warning" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-primary">
+                <div class="card-body">
+                    <h3 class="text-primary">@Model.OnlyInLeft</h3>
+                    <small class="text-muted-foreground">Only Left</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center border-info">
+                <div class="card-body">
+                    <h3 class="text-info">@Model.OnlyInRight</h3>
+                    <small class="text-muted-foreground">Only Right</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    @{
+                        var matchPercent = Model.TotalFindings > 0 ? Math.Round((double)Model.MatchingResults / Model.TotalFindings * 100, 1) : 0;
+                    }
+                    <h3 class="@(matchPercent >= 80 ? "text-success" : matchPercent >= 50 ? "text-warning" : "text-danger")">@matchPercent%</h3>
+                    <small class="text-muted-foreground">Match Rate</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Severity Breakdown of Differences -->
+    @if (Model.DifferentResults > 0)
+    {
+        <div class="card mb-4">
+            <div class="card-header bg-card">
+                <h5 class="mb-0">Severity Breakdown of Differences</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <div class="p-3">
+                            <span class="badge bg-danger" style="font-size: 1.2rem;">@Model.CATIDifferences</span>
+                            <p class="text-muted-foreground mt-2 mb-0">CAT I (Critical)</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3">
+                            <span class="badge bg-warning text-dark" style="font-size: 1.2rem;">@Model.CATIIDifferences</span>
+                            <p class="text-muted-foreground mt-2 mb-0">CAT II (High)</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3">
+                            <span class="badge bg-info" style="font-size: 1.2rem;">@Model.CATIIIDifferences</span>
+                            <p class="text-muted-foreground mt-2 mb-0">CAT III (Medium/Low)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Filters -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Filter by Status</label>
+                    <select id="statusFilter" class="form-select">
+                        <option value="all">All Findings</option>
+                        <option value="different" selected>Differences Only</option>
+                        <option value="same">Matching Only</option>
+                        <option value="onlyleft">Only in Left</option>
+                        <option value="onlyright">Only in Right</option>
+                        <option value="bothpass">Both Pass</option>
+                        <option value="bothfail">Both Fail</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Filter by CAT</label>
+                    <select id="catFilter" class="form-select">
+                        <option value="all">All Categories</option>
+                        <option value="CAT I">CAT I Only</option>
+                        <option value="CAT II">CAT II Only</option>
+                        <option value="CAT III">CAT III Only</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Search</label>
+                    <input type="text" id="searchBox" class="form-control" placeholder="Search Vuln ID or Rule Title..." />
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-secondary w-100" onclick="clearFilters()">Clear</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="card">
+        <div class="card-header bg-card d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Finding Comparison</h5>
+            <span class="badge bg-primary" id="visibleCount">@Model.FindingComparisons.Count findings</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="comparisonTable">
+                    <thead class="bg-muted">
+                        <tr>
+                            <th style="width: 100px;">Vuln ID</th>
+                            <th style="width: 80px;">CAT</th>
+                            <th>Rule Title</th>
+                            <th style="width: 120px;" class="text-center">@Model.LeftAsset?.Name</th>
+                            <th style="width: 120px;" class="text-center">@Model.RightAsset?.Name</th>
+                            <th style="width: 100px;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var fc in Model.FindingComparisons.OrderBy(f => f.Status == Compliance_Tracker.Models.ChecklistComparisonStatus.Different ? 0 : 1).ThenBy(f => f.CAT == "CAT I" ? 0 : f.CAT == "CAT II" ? 1 : 2).ThenBy(f => f.VulnId))
+                        {
+                            var rowClass = fc.Status switch
+                            {
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.Different => "diff-row-modified",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.OnlyLeft => "diff-row-removed",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.OnlyRight => "diff-row-added",
+                                _ => ""
+                            };
+
+                            var statusBadge = fc.Status switch
+                            {
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.Different => "bg-warning text-dark",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.OnlyLeft => "bg-primary",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.OnlyRight => "bg-info",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.BothPass => "bg-success",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.BothFail => "bg-danger",
+                                _ => "bg-secondary"
+                            };
+
+                            var statusText = fc.Status switch
+                            {
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.Different => "Different",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.OnlyLeft => "Left Only",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.OnlyRight => "Right Only",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.BothPass => "Both Pass",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.BothFail => "Both Fail",
+                                Compliance_Tracker.Models.ChecklistComparisonStatus.BothNotChecked => "Both N/C",
+                                _ => "Same"
+                            };
+
+                            var catBadge = fc.CAT switch
+                            {
+                                "CAT I" => "bg-danger",
+                                "CAT II" => "bg-warning text-dark",
+                                "CAT III" => "bg-info",
+                                _ => "bg-secondary"
+                            };
+
+                            <tr class="@rowClass"
+                                data-status="@fc.Status.ToString().ToLower()"
+                                data-cat="@fc.CAT"
+                                data-vuln-id="@fc.VulnId"
+                                data-rule-title="@fc.RuleTitle?.ToLower()">
+                                <td>
+                                    <code class="small">@fc.VulnId</code>
+                                </td>
+                                <td>
+                                    <span class="badge @catBadge">@fc.CAT</span>
+                                </td>
+                                <td>
+                                    <span class="text-foreground">@(fc.RuleTitle ?? fc.STIGData?.RuleTitle ?? "Unknown Rule")</span>
+                                    @if (!string.IsNullOrEmpty(fc.RuleId))
+                                    {
+                                        <br/><small class="text-muted-foreground">@fc.RuleId</small>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (fc.LeftFinding != null)
+                                    {
+                                        var leftResultBadge = fc.LeftFinding.Result.ToLower() switch
+                                        {
+                                            "pass" => "bg-success",
+                                            "fail" => "bg-danger",
+                                            _ => "bg-secondary"
+                                        };
+                                        <span class="badge @leftResultBadge">@fc.LeftFinding.Result</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (fc.RightFinding != null)
+                                    {
+                                        var rightResultBadge = fc.RightFinding.Result.ToLower() switch
+                                        {
+                                            "pass" => "bg-success",
+                                            "fail" => "bg-danger",
+                                            _ => "bg-secondary"
+                                        };
+                                        <span class="badge @rightResultBadge">@fc.RightFinding.Result</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @statusBadge">@statusText</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="card mt-4">
+        <div class="card-header bg-card">
+            <h6 class="mb-0">Legend</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Status Badges</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-1"><span class="badge bg-warning text-dark">Different</span> - Results differ between checklists</li>
+                        <li class="mb-1"><span class="badge bg-primary">Left Only</span> - Finding only exists in left checklist</li>
+                        <li class="mb-1"><span class="badge bg-info">Right Only</span> - Finding only exists in right checklist</li>
+                        <li class="mb-1"><span class="badge bg-success">Both Pass</span> - Both checklists show passing</li>
+                        <li class="mb-1"><span class="badge bg-danger">Both Fail</span> - Both checklists show failing</li>
+                        <li class="mb-1"><span class="badge bg-secondary">Both N/C</span> - Both checklists show not checked</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Result Badges</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-1"><span class="badge bg-success">pass</span> - Compliant with the security control</li>
+                        <li class="mb-1"><span class="badge bg-danger">fail</span> - Non-compliant finding</li>
+                        <li class="mb-1"><span class="badge bg-secondary">notchecked</span> - Not yet evaluated</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const table = document.getElementById('comparisonTable');
+        const tbody = table.querySelector('tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        const visibleCount = document.getElementById('visibleCount');
+
+        function applyFilters() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const catFilter = document.getElementById('catFilter').value;
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+
+            let visibleRows = 0;
+
+            rows.forEach(row => {
+                const status = row.dataset.status;
+                const cat = row.dataset.cat;
+                const vulnId = row.dataset.vulnId?.toLowerCase() || '';
+                const ruleTitle = row.dataset.ruleTitle || '';
+
+                let show = true;
+
+                // Status filter
+                if (statusFilter !== 'all') {
+                    if (statusFilter === 'different' && status !== 'different') {
+                        show = false;
+                    } else if (statusFilter === 'same' && !['bothpass', 'bothfail', 'bothnotchecked'].includes(status)) {
+                        show = false;
+                    } else if (statusFilter === 'onlyleft' && status !== 'onlyleft') {
+                        show = false;
+                    } else if (statusFilter === 'onlyright' && status !== 'onlyright') {
+                        show = false;
+                    } else if (statusFilter === 'bothpass' && status !== 'bothpass') {
+                        show = false;
+                    } else if (statusFilter === 'bothfail' && status !== 'bothfail') {
+                        show = false;
+                    }
+                }
+
+                // CAT filter
+                if (catFilter !== 'all' && cat !== catFilter) {
+                    show = false;
+                }
+
+                // Search filter
+                if (searchTerm && !vulnId.includes(searchTerm) && !ruleTitle.includes(searchTerm)) {
+                    show = false;
+                }
+
+                row.style.display = show ? '' : 'none';
+                if (show) visibleRows++;
+            });
+
+            visibleCount.textContent = `${visibleRows} finding${visibleRows !== 1 ? 's' : ''}`;
+        }
+
+        function clearFilters() {
+            document.getElementById('statusFilter').value = 'all';
+            document.getElementById('catFilter').value = 'all';
+            document.getElementById('searchBox').value = '';
+            applyFilters();
+        }
+
+        document.getElementById('statusFilter').addEventListener('change', applyFilters);
+        document.getElementById('catFilter').addEventListener('change', applyFilters);
+        document.getElementById('searchBox').addEventListener('input', applyFilters);
+
+        // Apply default filter on load
+        applyFilters();
+    </script>
+}

@@ -1,0 +1,321 @@
+@model Compliance_Tracker.Models.ConMonRequirement
+@{
+    ViewData["Title"] = "Activity History";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i data-lucide="history" class="text-primary me-2"></i>
+                Activity History
+            </h2>
+            <p class="text-muted-foreground mb-0">@Model.ConMonStrategy?.Site?.Name - @Model.RequirementName</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Requirements", new { strategyId = Model.ConMonStrategyId })" class="btn btn-outline-secondary">
+                <i data-lucide="arrow-left" class="me-1"></i> Back to Requirements
+            </a>
+            <a href="@Url.Action("EditRequirement", new { id = Model.Id })" class="btn btn-outline-primary">
+                <i data-lucide="edit" class="me-1"></i> Edit Requirement
+            </a>
+        </div>
+    </div>
+
+    <!-- Requirement Summary -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <h5 class="mb-2">
+                        @Model.RequirementName
+                        <span class="badge bg-@Model.StatusBadgeVariant ms-2">@Model.Status</span>
+                        <span class="badge bg-@Model.PriorityBadgeVariant ms-1">@Model.Priority</span>
+                    </h5>
+                    <p class="text-muted mb-2">@Model.RequirementDescription</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-primary">@Model.ControlId</span>
+                        @if (!string.IsNullOrEmpty(Model.CCINumber))
+                        {
+                            <span class="badge bg-info">@Model.CCINumber</span>
+                        }
+                        <span class="badge bg-secondary">@Model.MonitoringType</span>
+                        <span class="badge bg-secondary">@Model.FrequencyDisplay</span>
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    @if (Model.NextDueDate.HasValue)
+                    {
+                        <div class="mb-2">
+                            <div class="small text-muted">Next Due</div>
+                            <div class="fw-semibold @(Model.IsOverdue ? "text-danger" : "")">
+                                @Model.NextDueDate.Value.ToString("MMM dd, yyyy")
+                            </div>
+                        </div>
+                    }
+                    <div>
+                        <div class="small text-muted">Completed</div>
+                        <div class="fw-semibold">@Model.CompletionCount times</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activities Timeline -->
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Activity Timeline</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.Activities.Any())
+                    {
+                        <div class="conmon-timeline">
+                            @foreach (var activity in Model.Activities.OrderByDescending(a => a.ScheduledDate))
+                            {
+                                <div class="conmon-timeline-item">
+                                    <div class="conmon-timeline-dot @(activity.Status == "Completed" ? "success" : activity.IsOverdue ? "danger" : "")"></div>
+                                    <div class="card mb-3 activity-status-@activity.Status.ToLower().Replace(" ", "-")">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <div>
+                                                    <h6 class="mb-1">
+                                                        @activity.ScheduledDate.ToString("MMMM dd, yyyy")
+                                                        <span class="badge bg-@activity.StatusBadgeVariant ms-2">@activity.Status</span>
+                                                    </h6>
+                                                    @if (activity.CompletedDate.HasValue)
+                                                    {
+                                                        <div class="small text-muted">Completed: @activity.CompletedDate.Value.ToString("MMM dd, yyyy") by @activity.CompletedBy</div>
+                                                    }
+                                                </div>
+                                                <span class="badge bg-@activity.ResultBadgeVariant">@activity.Result</span>
+                                            </div>
+
+                                            @if (!string.IsNullOrEmpty(activity.Findings))
+                                            {
+                                                <div class="mb-2">
+                                                    <strong>Findings:</strong>
+                                                    <p class="mb-0">@activity.Findings</p>
+                                                </div>
+                                            }
+
+                                            @if (!string.IsNullOrEmpty(activity.Notes))
+                                            {
+                                                <div class="mb-2">
+                                                    <strong>Notes:</strong>
+                                                    <p class="mb-0">@activity.Notes</p>
+                                                </div>
+                                            }
+
+                                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                                @if (activity.EvidenceCount > 0)
+                                                {
+                                                    <div class="evidence-indicator">
+                                                        <i data-lucide="paperclip"></i>
+                                                        @activity.EvidenceCount evidence file(s)
+                                                    </div>
+                                                }
+
+                                                @if (activity.POAMId.HasValue)
+                                                {
+                                                    <a href="@Url.Action("Details", "POAM", new { id = activity.POAMId })" class="badge bg-warning text-dark text-decoration-none">
+                                                        <i data-lucide="alert-circle" style="width: 12px; height: 12px;"></i>
+                                                        POA&M Created
+                                                    </a>
+                                                }
+
+                                                @if (activity.CalendarEventId.HasValue)
+                                                {
+                                                    <a href="@Url.Action("Index", "Calendar")" class="badge bg-secondary text-decoration-none">
+                                                        <i data-lucide="calendar" style="width: 12px; height: 12px;"></i>
+                                                        View on Calendar
+                                                    </a>
+                                                }
+
+                                                @if (activity.DaysOverdue > 0)
+                                                {
+                                                    <span class="badge bg-danger">
+                                                        <i data-lucide="clock" style="width: 12px; height: 12px;"></i>
+                                                        @activity.DaysOverdue days late
+                                                    </span>
+                                                }
+                                            </div>
+
+                                            @if (activity.ReviewedBy != null)
+                                            {
+                                                <div class="mt-2 pt-2 border-top small text-muted">
+                                                    Reviewed by @activity.ReviewedBy on @activity.ReviewedDate?.ToString("MMM dd, yyyy")
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i data-lucide="inbox" class="text-muted mb-3" style="width: 64px; height: 64px;"></i>
+                            <h5 class="text-muted">No Activity History</h5>
+                            <p class="text-muted-foreground">This monitoring requirement has not been completed yet.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Statistics -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Total Activities</span>
+                            <strong>@Model.Activities.Count</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Completed</span>
+                            <strong class="text-success">@Model.Activities.Count(a => a.Status == "Completed")</strong>
+                        </div>
+                        <div class="progress" style="height: 5px;">
+                            <div class="progress-bar bg-success" style="width: @(Model.Activities.Any() ? (Model.Activities.Count(a => a.Status == "Completed") * 100.0 / Model.Activities.Count) : 0)%"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Passed</span>
+                            <strong class="text-success">@Model.Activities.Count(a => a.Result == "Pass")</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Failed</span>
+                            <strong class="text-danger">@Model.Activities.Count(a => a.Result == "Fail")</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Partial</span>
+                            <strong class="text-warning">@Model.Activities.Count(a => a.Result == "Partial")</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Overdue</span>
+                            <strong class="text-danger">@Model.Activities.Count(a => a.IsOverdue)</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-0">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Avg. Days Overdue</span>
+                            @{
+                                var avgOverdue = Model.Activities.Where(a => a.DaysOverdue > 0).Any()
+                                    ? Model.Activities.Where(a => a.DaysOverdue > 0).Average(a => a.DaysOverdue)
+                                    : 0;
+                            }
+                            <strong>@avgOverdue.ToString("F1")</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Distribution -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Results Distribution</h5>
+                </div>
+                <div class="card-body">
+                    @{
+                        var completedActivities = Model.Activities.Where(a => a.Status == "Completed").ToList();
+                        if (completedActivities.Any())
+                        {
+                            var passCount = completedActivities.Count(a => a.Result == "Pass");
+                            var failCount = completedActivities.Count(a => a.Result == "Fail");
+                            var partialCount = completedActivities.Count(a => a.Result == "Partial");
+                            var naCount = completedActivities.Count(a => a.Result == "N/A");
+                            var total = completedActivities.Count;
+
+                            <div class="mb-3">
+                                <div class="progress" style="height: 20px;">
+                                    @if (passCount > 0)
+                                    {
+                                        <div class="progress-bar bg-success" style="width: @((passCount * 100.0 / total))%" title="Pass: @passCount">
+                                            @if (passCount * 100.0 / total > 10)
+                                            {
+                                                <span>@passCount</span>
+                                            }
+                                        </div>
+                                    }
+                                    @if (partialCount > 0)
+                                    {
+                                        <div class="progress-bar bg-warning" style="width: @((partialCount * 100.0 / total))%" title="Partial: @partialCount">
+                                            @if (partialCount * 100.0 / total > 10)
+                                            {
+                                                <span>@partialCount</span>
+                                            }
+                                        </div>
+                                    }
+                                    @if (failCount > 0)
+                                    {
+                                        <div class="progress-bar bg-danger" style="width: @((failCount * 100.0 / total))%" title="Fail: @failCount">
+                                            @if (failCount * 100.0 / total > 10)
+                                            {
+                                                <span>@failCount</span>
+                                            }
+                                        </div>
+                                    }
+                                    @if (naCount > 0)
+                                    {
+                                        <div class="progress-bar bg-secondary" style="width: @((naCount * 100.0 / total))%" title="N/A: @naCount">
+                                            @if (naCount * 100.0 / total > 10)
+                                            {
+                                                <span>@naCount</span>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="small">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span><span class="badge bg-success">Pass</span></span>
+                                    <span>@passCount (@((passCount * 100.0 / total).ToString("F1"))%)</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span><span class="badge bg-warning">Partial</span></span>
+                                    <span>@partialCount (@((partialCount * 100.0 / total).ToString("F1"))%)</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span><span class="badge bg-danger">Fail</span></span>
+                                    <span>@failCount (@((failCount * 100.0 / total).ToString("F1"))%)</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span><span class="badge bg-secondary">N/A</span></span>
+                                    <span>@naCount (@((naCount * 100.0 / total).ToString("F1"))%)</span>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted text-center mb-0">No completed activities yet</p>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

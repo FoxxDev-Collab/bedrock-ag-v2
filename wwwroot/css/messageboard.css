@@ -1,0 +1,976 @@
+/* Message Board - Modern Terminal Chat Interface */
+
+/* Chat Window Container - Light Mode */
+.chat-window {
+    max-width: 1200px;
+    margin: 0 auto;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(140, 149, 159, 0.2);
+    background: #f6f8fa;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+/* Dark Mode */
+.dark .chat-window {
+    border-color: #30363d;
+    background: #0d1117;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+}
+
+/* Chat Header - Terminal Style - Light Mode */
+.chat-header {
+    background: #ffffff;
+    color: #0969da;
+    padding: 10px 16px;
+    border-bottom: 1px solid #d0d7de;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+.chat-header h5 {
+    font-weight: 600;
+    font-size: 14px;
+    color: #0969da;
+    margin: 0;
+}
+
+.chat-header small {
+    opacity: 0.7;
+    color: #57606a;
+    font-size: 12px;
+}
+
+/* Dark Mode */
+.dark .chat-header {
+    background: #0d1117;
+    color: #58a6ff;
+    border-bottom-color: #21262d;
+}
+
+.dark .chat-header h5 {
+    color: #58a6ff;
+}
+
+.dark .chat-header small {
+    color: #8b949e;
+}
+
+/* Messages Container - Terminal Style - Light Mode */
+.messages-container {
+    height: 600px;
+    overflow-y: auto;
+    background: #ffffff;
+    padding: 12px 16px;
+    position: relative;
+}
+
+/* Dark Mode */
+.dark .messages-container {
+    background: #0d1117;
+}
+
+/* Subtle scan line effect for terminal aesthetic */
+.messages-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.01) 0px,
+        rgba(0, 0, 0, 0.02) 1px,
+        transparent 2px,
+        transparent 4px
+    );
+    pointer-events: none;
+    z-index: 1;
+}
+
+#messagesList {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: relative;
+    z-index: 2;
+}
+
+/* Message Item - Terminal Style (Compact Single Line) - Light Mode */
+.message-item {
+    display: flex;
+    align-items: baseline;
+    padding: 3px 8px;
+    border-radius: 3px;
+    animation: fadeIn 0.2s ease-out;
+    transition: background-color 0.15s ease;
+    font-size: 13px;
+    line-height: 1.5;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+.message-item:hover {
+    background: rgba(175, 184, 193, 0.1);
+}
+
+/* Dark Mode */
+.dark .message-item:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Message Avatar - Hidden in terminal mode, using color coding instead */
+.message-avatar {
+    display: none;
+}
+
+/* Message Content Wrapper */
+.message-content-wrapper {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* First line with timestamp and username */
+.message-header-line {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+/* Message Timestamp - Inline before username - Light Mode */
+.message-timestamp {
+    color: #57606a;
+    font-size: 11px;
+    flex-shrink: 0;
+    font-weight: 500;
+}
+
+/* Dark Mode */
+.dark .message-timestamp {
+    color: #6e7681;
+}
+
+/* Message Username - Terminal prompt style - Light Mode */
+.message-username {
+    color: #0969da;
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.message-own .message-username {
+    color: #1a7f37;
+}
+
+/* Dark Mode */
+.dark .message-username {
+    color: #58a6ff;
+}
+
+.dark .message-own .message-username {
+    color: #3fb950;
+}
+
+/* Message Header - Now inline */
+.message-header {
+    display: contents;
+}
+
+/* Message Body - On new line below username - Light Mode */
+.message-body {
+    color: #1f2328;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+    font-size: 13px;
+    line-height: 1.5;
+    padding-left: 0;
+    margin-top: 0;
+}
+
+/* Dark Mode */
+.dark .message-body {
+    color: #c9d1d9;
+}
+
+/* Message separator (colon after username) - Light Mode */
+.message-username::after {
+    content: ':';
+    margin-right: 4px;
+    color: #57606a;
+}
+
+/* Dark Mode */
+.dark .message-username::after {
+    color: #8b949e;
+}
+
+/* Message Actions - Compact inline buttons - Light Mode */
+.message-actions {
+    display: none;
+    gap: 4px;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.message-item:hover .message-actions {
+    display: flex;
+}
+
+.message-actions .btn {
+    padding: 2px 6px;
+    font-size: 11px;
+    text-decoration: none;
+    background: rgba(175, 184, 193, 0.2);
+    border: 1px solid rgba(175, 184, 193, 0.4);
+    border-radius: 3px;
+    color: #57606a;
+    transition: all 0.15s ease;
+}
+
+.message-actions .btn:hover {
+    background: rgba(175, 184, 193, 0.3);
+    color: #1f2328;
+    border-color: rgba(175, 184, 193, 0.6);
+}
+
+.message-actions .btn.text-danger:hover {
+    color: #cf222e;
+    border-color: rgba(207, 34, 46, 0.4);
+}
+
+/* Dark Mode */
+.dark .message-actions .btn {
+    background: rgba(110, 118, 129, 0.1);
+    border-color: rgba(110, 118, 129, 0.2);
+    color: #8b949e;
+}
+
+.dark .message-actions .btn:hover {
+    background: rgba(110, 118, 129, 0.2);
+    color: #c9d1d9;
+    border-color: rgba(110, 118, 129, 0.3);
+}
+
+.dark .message-actions .btn.text-danger:hover {
+    color: #f85149;
+    border-color: rgba(248, 81, 73, 0.3);
+}
+
+/* Message Input Container - Terminal Style - Light Mode */
+.message-input-container {
+    background: #f6f8fa;
+    border-top: 1px solid #d0d7de;
+    padding: 12px 16px;
+}
+
+.retro-input {
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    background: #ffffff;
+    color: #1f2328;
+    padding: 8px 12px;
+}
+
+.retro-input:focus {
+    border-color: #0969da;
+    box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.1);
+    outline: none;
+}
+
+.retro-input::placeholder {
+    color: #656d76;
+}
+
+/* Dark Mode */
+.dark .message-input-container {
+    background: #0d1117;
+    border-top-color: #21262d;
+}
+
+.dark .retro-input {
+    background: #0d1117;
+    border-color: #30363d;
+    color: #c9d1d9;
+}
+
+.dark .retro-input:focus {
+    border-color: #58a6ff;
+    box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.1);
+}
+
+.dark .retro-input::placeholder {
+    color: #6e7681;
+}
+
+/* Terminal Style Buttons - Light Mode */
+.retro-btn {
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 13px;
+    border: 1px solid;
+    transition: all 0.15s ease;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+.retro-btn:hover {
+    transform: translateY(-1px);
+}
+
+.retro-btn:active {
+    transform: translateY(0);
+}
+
+.btn-primary.retro-btn {
+    background: #1a7f37;
+    border-color: #1a7f37;
+    color: #ffffff;
+}
+
+.btn-primary.retro-btn:hover {
+    background: #2da44e;
+    border-color: #2da44e;
+}
+
+.btn-secondary.retro-btn {
+    background: #f6f8fa;
+    border-color: #d0d7de;
+    color: #1f2328;
+}
+
+.btn-secondary.retro-btn:hover {
+    background: #d0d7de;
+    border-color: #afb8c1;
+}
+
+.btn-outline-primary.retro-btn {
+    background: transparent;
+    color: #0969da;
+    border-color: #0969da;
+}
+
+.btn-outline-primary.retro-btn:hover {
+    background: rgba(9, 105, 218, 0.1);
+    color: #0969da;
+}
+
+/* Dark Mode */
+.dark .btn-primary.retro-btn {
+    background: #238636;
+    border-color: #2ea043;
+}
+
+.dark .btn-primary.retro-btn:hover {
+    background: #2ea043;
+    border-color: #3fb950;
+}
+
+.dark .btn-secondary.retro-btn {
+    background: #21262d;
+    border-color: #30363d;
+    color: #c9d1d9;
+}
+
+.dark .btn-secondary.retro-btn:hover {
+    background: #30363d;
+    border-color: #484f58;
+}
+
+.dark .btn-outline-primary.retro-btn {
+    color: #58a6ff;
+    border-color: #58a6ff;
+}
+
+.dark .btn-outline-primary.retro-btn:hover {
+    background: rgba(88, 166, 255, 0.1);
+    color: #58a6ff;
+}
+
+/* Scrollbar Styling - Terminal Theme - Light Mode */
+.messages-container::-webkit-scrollbar {
+    width: 10px;
+}
+
+.messages-container::-webkit-scrollbar-track {
+    background: #f6f8fa;
+}
+
+.messages-container::-webkit-scrollbar-thumb {
+    background: #d0d7de;
+    border-radius: 5px;
+    border: 2px solid #f6f8fa;
+}
+
+.messages-container::-webkit-scrollbar-thumb:hover {
+    background: #afb8c1;
+}
+
+/* Dark Mode */
+.dark .messages-container::-webkit-scrollbar-track {
+    background: #0d1117;
+}
+
+.dark .messages-container::-webkit-scrollbar-thumb {
+    background: #30363d;
+    border-color: #0d1117;
+}
+
+.dark .messages-container::-webkit-scrollbar-thumb:hover {
+    background: #484f58;
+}
+
+/* Empty State */
+.messages-container .text-center {
+    color: #6e7681;
+}
+
+.dark .messages-container .text-center {
+    color: #6e7681;
+}
+
+.messages-container .text-center .icon {
+    opacity: 0.5;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .chat-window {
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+    }
+
+    .messages-container {
+        height: calc(100vh - 250px);
+    }
+
+    .message-avatar {
+        width: 32px;
+        height: 32px;
+        font-size: 12px;
+    }
+
+    .message-body {
+        font-size: 13px;
+    }
+
+    .message-input-container {
+        padding: 8px;
+    }
+}
+
+/* Loading State */
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Modal Styling - Terminal Theme - Light Mode */
+.modal-content {
+    background: #ffffff;
+    border: 1px solid #d0d7de;
+    color: #1f2328;
+}
+
+.dark .modal-content {
+    background: #161b22;
+    border-color: #30363d;
+    color: #c9d1d9;
+}
+
+.modal-header {
+    background: #f6f8fa;
+    color: #0969da;
+    border-bottom: 1px solid #d0d7de;
+}
+
+.dark .modal-header {
+    background: #0d1117;
+    color: #58a6ff;
+    border-bottom-color: #30363d;
+}
+
+.modal-header .btn-close {
+    opacity: 0.6;
+}
+
+.dark .modal-header .btn-close {
+    filter: brightness(0) invert(1);
+}
+
+.modal-header .btn-close:hover {
+    opacity: 1;
+}
+
+.modal-body {
+    background: #ffffff;
+}
+
+.dark .modal-body {
+    background: #161b22;
+}
+
+.modal-body .form-control,
+.modal-body .form-select {
+    background: #ffffff;
+    border-color: #d0d7de;
+    color: #1f2328;
+}
+
+.dark .modal-body .form-control,
+.dark .modal-body .form-select {
+    background: #0d1117;
+    border-color: #30363d;
+    color: #c9d1d9;
+}
+
+.modal-body .form-control:focus,
+.modal-body .form-select:focus {
+    background: #ffffff;
+    border-color: #0969da;
+    box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.1);
+    color: #1f2328;
+}
+
+.dark .modal-body .form-control:focus,
+.dark .modal-body .form-select:focus {
+    background: #0d1117;
+    border-color: #58a6ff;
+    box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.1);
+    color: #c9d1d9;
+}
+
+.modal-body .form-label {
+    color: #57606a;
+    font-size: 13px;
+}
+
+.dark .modal-body .form-label {
+    color: #8b949e;
+}
+
+.modal-footer {
+    background: #f6f8fa;
+    border-top: 1px solid #d0d7de;
+}
+
+.dark .modal-footer {
+    background: #161b22;
+    border-top-color: #30363d;
+}
+
+/* Character Counter */
+small.text-muted {
+    font-size: 11px;
+    color: #6e7681;
+}
+
+/* Message Type Badges - Terminal Style */
+.badge {
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.badge.bg-info {
+    background-color: #388bfd !important;
+    color: #ffffff;
+}
+
+.badge.bg-warning {
+    background-color: #d29922 !important;
+    color: #0d1117;
+}
+
+.badge.bg-danger {
+    background-color: #da3633 !important;
+    color: #ffffff;
+}
+
+/* Icon sizing */
+.icon {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+}
+
+.icon-sm {
+    width: 12px;
+    height: 12px;
+}
+
+/* Focus States */
+textarea:focus,
+input:focus {
+    outline: none;
+}
+
+/* ============================================ */
+/* Channel Sidebar - Retro AOL Buddy List Style */
+/* ============================================ */
+
+/* Container for Sidebar + Chat Window - Terminal Style - Light Mode */
+.chat-window-with-channels {
+    display: flex;
+    max-width: 1400px;
+    margin: 0 auto;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(140, 149, 159, 0.2);
+}
+
+/* Channel Sidebar - Terminal Style - Light Mode */
+.channel-sidebar {
+    width: 220px;
+    background: #f6f8fa;
+    border-right: 1px solid #d0d7de;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+/* Dark Mode */
+.dark .chat-window-with-channels {
+    border-color: #30363d;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+}
+
+.dark .channel-sidebar {
+    background: #0d1117;
+    border-right-color: #21262d;
+}
+
+/* Channel Sidebar Header - Terminal Style - Light Mode */
+.channel-sidebar-header {
+    padding: 10px 16px;
+    background: #ffffff;
+    border-bottom: 1px solid #d0d7de;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.channel-sidebar-header h6 {
+    color: #0969da;
+    font-weight: 600;
+    margin: 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+.channel-sidebar-header .btn-link {
+    color: #57606a;
+    font-size: 16px;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.channel-sidebar-header .btn-link:hover {
+    color: #0969da;
+}
+
+/* Dark Mode */
+.dark .channel-sidebar-header {
+    background: #0d1117;
+    border-bottom-color: #21262d;
+}
+
+.dark .channel-sidebar-header h6 {
+    color: #58a6ff;
+}
+
+.dark .channel-sidebar-header .btn-link {
+    color: #8b949e;
+}
+
+.dark .channel-sidebar-header .btn-link:hover {
+    color: #58a6ff;
+}
+
+/* Channel List Container */
+.channel-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+}
+
+/* Channel List Scrollbar */
+.channel-list::-webkit-scrollbar {
+    width: 8px;
+}
+
+.channel-list::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.dark .channel-list::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.channel-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+}
+
+.channel-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+/* Individual Channel Item - Terminal Style - Light Mode */
+.channel-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 2px 8px;
+    margin: 1px 4px;
+    border-radius: 4px;
+    transition: background 0.15s ease;
+}
+
+.channel-item:hover {
+    background: rgba(9, 105, 218, 0.08);
+}
+
+/* Active Channel State */
+.channel-item.active {
+    background: rgba(9, 105, 218, 0.15);
+}
+
+/* Channel Link */
+.channel-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #57606a;
+    text-decoration: none;
+    flex: 1;
+    padding: 4px 6px;
+    border-radius: 3px;
+    transition: all 0.15s ease;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 13px;
+}
+
+.channel-link:hover {
+    color: #1f2328;
+}
+
+.channel-item.active .channel-link {
+    color: #0969da;
+}
+
+/* Channel Icon (Hash Symbol) */
+.channel-icon {
+    font-size: 14px;
+    color: #656d76;
+    flex-shrink: 0;
+}
+
+.channel-item.active .channel-icon {
+    color: #0969da;
+}
+
+/* Channel Name */
+.channel-name {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.channel-item.active .channel-name {
+    font-weight: 600;
+}
+
+/* Dark Mode */
+.dark .channel-item:hover {
+    background: rgba(88, 166, 255, 0.05);
+}
+
+.dark .channel-item.active {
+    background: rgba(88, 166, 255, 0.12);
+}
+
+.dark .channel-link {
+    color: #8b949e;
+}
+
+.dark .channel-link:hover {
+    color: #c9d1d9;
+}
+
+.dark .channel-item.active .channel-link {
+    color: #58a6ff;
+}
+
+.dark .channel-icon {
+    color: #6e7681;
+}
+
+.dark .channel-item.active .channel-icon {
+    color: #58a6ff;
+}
+
+/* Channel Actions (Rename/Delete) - Terminal Style - Light Mode */
+.channel-actions {
+    display: none;
+    gap: 2px;
+    margin-left: 4px;
+}
+
+.channel-item:hover .channel-actions {
+    display: flex;
+}
+
+.channel-actions .btn {
+    padding: 2px 6px;
+    font-size: 11px;
+    opacity: 1;
+    transition: all 0.15s ease;
+}
+
+.channel-actions .btn:hover {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+.channel-actions .btn-link {
+    color: #1f2328;
+}
+
+.channel-actions .btn-link:hover {
+    color: #0969da;
+}
+
+.channel-actions .text-danger {
+    color: #cf222e !important;
+}
+
+.channel-actions .text-danger:hover {
+    color: #a40e26 !important;
+}
+
+/* Dark Mode */
+.dark .channel-actions .btn-link {
+    color: #8b949e;
+}
+
+.dark .channel-actions .btn-link:hover {
+    color: #c9d1d9;
+}
+
+.dark .channel-actions .text-danger {
+    color: #f85149 !important;
+}
+
+.dark .channel-actions .text-danger:hover {
+    color: #ff6b6b !important;
+}
+
+/* Main Chat Area within Container */
+.chat-window-with-channels .chat-window {
+    flex: 1;
+    max-width: none;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* Responsive Design for Channels */
+@media (max-width: 992px) {
+    .chat-window-with-channels {
+        flex-direction: column;
+    }
+
+    .channel-sidebar {
+        width: 100%;
+        max-height: 200px;
+        border-right: none;
+        border-bottom: 2px solid #2a4a80;
+    }
+
+    .dark .channel-sidebar {
+        border-bottom-color: #0a2a50;
+    }
+
+    .channel-list {
+        display: flex;
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 8px;
+    }
+
+    .channel-item {
+        margin: 0 4px;
+        white-space: nowrap;
+    }
+
+    .channel-name {
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 768px) {
+    .channel-sidebar {
+        max-height: 150px;
+    }
+
+    .channel-sidebar-header h6 {
+        font-size: 14px;
+    }
+
+    .channel-link {
+        padding: 4px 6px;
+        font-size: 13px;
+    }
+
+    .channel-icon {
+        font-size: 14px;
+    }
+}
+
+/* Print Styling */
+@media print {
+    .chat-header,
+    .message-input-container,
+    .message-actions,
+    .channel-sidebar {
+        display: none;
+    }
+
+    .messages-container {
+        height: auto;
+        overflow: visible;
+    }
+
+    .chat-window-with-channels {
+        border: none;
+    }
+}

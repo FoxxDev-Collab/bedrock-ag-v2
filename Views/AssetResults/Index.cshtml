@@ -1,0 +1,192 @@
+@model List<Compliance_Tracker.Models.AssetFindingsSummary>
+@using Compliance_Tracker.Models
+@{
+    ViewData["Title"] = "Asset Scan Results";
+    var sites = ViewData["Sites"] as List<Site> ?? new List<Site>();
+    var currentSite = ViewData["CurrentSite"] as string;
+    var searchTerm = ViewData["SearchTerm"] as string;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1">Asset Scan Results</h1>
+                    <p class="text-muted-foreground">View STIG compliance findings by asset</p>
+                </div>
+                <a asp-action="Upload" class="btn btn-primary">
+                    <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Import Scan Results
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <svg class="icon icon-xl text-muted mb-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                </svg>
+                <h5>No Scan Results Found</h5>
+                <p class="text-muted-foreground">Import XCCDF files to start tracking STIG compliance.</p>
+                <a asp-action="Upload" class="btn btn-primary mt-2">Import Your First Scan</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Filters -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <form method="get" asp-action="Index" class="row g-3">
+                    <div class="col-md-5">
+                        <label for="searchTerm" class="form-label">Search Assets</label>
+                        <input type="text" class="form-control" id="searchTerm" name="searchTerm"
+                               value="@searchTerm" placeholder="Asset name or hostname...">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="site" class="form-label">Filter by Site</label>
+                        <select class="form-select" id="site" name="site">
+                            <option value="">All Sites</option>
+                            @foreach (var site in sites)
+                            {
+                                <option value="@site.Name" selected="@(site.Name == currentSite)">@site.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary me-2">Apply</button>
+                        <a asp-action="Index" class="btn btn-secondary">Clear</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Assets with Findings (@Model.Count)</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Asset</th>
+                                <th>Site</th>
+                                <th class="text-center">STIGs</th>
+                                <th class="text-center">Total Findings</th>
+                                <th class="text-center">Open</th>
+                                <th class="text-center">CAT I</th>
+                                <th class="text-center">CAT II</th>
+                                <th class="text-center">CAT III</th>
+                                <th class="text-center">Compliance</th>
+                                <th class="text-center">Last Scan</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var summary in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@summary.Asset.Name</strong>
+                                        @if (!string.IsNullOrEmpty(summary.Asset.Hostname))
+                                        {
+                                            <br/><small class="text-muted">@summary.Asset.Hostname</small>
+                                        }
+                                    </td>
+                                    <td>@summary.Asset.Site?.Name</td>
+                                    <td class="text-center">
+                                        @{
+                                            ViewData["Text"] = summary.UniqueStigs.ToString();
+                                            ViewData["Variant"] = "info";
+                                        }
+                                        <partial name="_Badge" />
+                                    </td>
+                                    <td class="text-center">@summary.TotalFindings</td>
+                                    <td class="text-center">
+                                        @if (summary.OpenFindings > 0)
+                                        {
+                                            ViewData["Text"] = summary.OpenFindings.ToString();
+                                            ViewData["Variant"] = "danger";
+                                            <partial name="_Badge" />
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">0</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (summary.CatIFindings > 0)
+                                        {
+                                            ViewData["Text"] = summary.CatIFindings.ToString();
+                                            ViewData["Variant"] = "danger";
+                                            <partial name="_Badge" />
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (summary.CatIIFindings > 0)
+                                        {
+                                            ViewData["Text"] = summary.CatIIFindings.ToString();
+                                            ViewData["Variant"] = "warning";
+                                            <partial name="_Badge" />
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (summary.CatIIIFindings > 0)
+                                        {
+                                            ViewData["Text"] = summary.CatIIIFindings.ToString();
+                                            ViewData["Variant"] = "secondary";
+                                            <partial name="_Badge" />
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @{
+                                            var complianceClass = summary.CompliancePercentage >= 90 ? "text-success" :
+                                                                  summary.CompliancePercentage >= 70 ? "text-warning" :
+                                                                  "text-danger";
+                                        }
+                                        <strong class="@complianceClass">@summary.CompliancePercentage.ToString("F1")%</strong>
+                                    </td>
+                                    <td class="text-center">
+                                        @if (summary.LastScanDate.HasValue)
+                                        {
+                                            <small>@summary.LastScanDate.Value.ToString("MM/dd/yyyy")</small>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-action="Details" asp-route-id="@summary.Asset.Id" class="btn btn-sm btn-outline-primary" title="View Details">
+                                            <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                                            </svg>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

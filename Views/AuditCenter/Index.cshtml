@@ -1,0 +1,190 @@
+@model Compliance_Tracker.Models.AuditCenterDashboardViewModel
+@{
+    ViewData["Title"] = "Audit Center Dashboard";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2>
+                @{ ViewData["Icon"] = "file-text"; }
+                <partial name="_Icon" />
+                Audit Center Dashboard
+            </h2>
+            <p class="text-muted-foreground">NIST 800-53 AU Family - Manual Audit Event Logbook</p>
+        </div>
+        <div class="col-auto">
+            <a asp-action="ExportCsv" class="btn btn-outline-primary">
+                @{ ViewData["Icon"] = "download"; ViewData["IconClass"] = "icon icon-sm"; }
+                <partial name="_Icon" />
+                Export All Events
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics Cards Row -->
+    <div class="row g-3 mb-4">
+        <!-- Total Events Card -->
+        <div class="col-md-3">
+            @{
+                ViewData["Title"] = "Total Events";
+                ViewData["Variant"] = "default";
+                ViewData["Body"] = $@"
+                    <div class='text-center'>
+                        <h2 class='mb-2'>{Model.TotalEvents}</h2>
+                        <p class='text-muted-foreground mb-0'>All Categories</p>
+                    </div>";
+            }
+            <partial name="_Card" />
+        </div>
+
+        <!-- Critical/High Events Card -->
+        <div class="col-md-3">
+            @{
+                var criticalHighCount = Model.CriticalEvents + Model.HighEvents;
+                ViewData["Title"] = "Critical & High";
+                ViewData["Variant"] = "danger";
+                ViewData["Body"] = $@"
+                    <div class='text-center'>
+                        <h2 class='mb-2'>{criticalHighCount}</h2>
+                        <p class='text-muted-foreground mb-0'>
+                            <span class='badge badge-danger'>{Model.CriticalEvents}</span> Critical
+                            <span class='badge badge-warning ms-2'>{Model.HighEvents}</span> High
+                        </p>
+                    </div>";
+            }
+            <partial name="_Card" />
+        </div>
+
+        <!-- Success Rate Card -->
+        <div class="col-md-3">
+            <div class="card card-@(Model.SuccessRate >= 80 ? "success" : Model.SuccessRate >= 60 ? "warning" : "danger")">
+                <div class="card-body">
+                    <h6 class="card-title">Success Rate</h6>
+                    <div class="text-center">
+                        <div class="d-flex justify-content-center align-items-center">
+                            @{
+                                ViewData["Size"] = "md";
+                                ViewData["Percentage"] = (int)Model.SuccessRate;
+                                ViewData["Variant"] = Model.SuccessRate >= 80 ? "success" : Model.SuccessRate >= 60 ? "warning" : "danger";
+                                ViewData["ShowPercentage"] = true;
+                            }
+                            <partial name="_RadialProgress" />
+                        </div>
+                        <p class="text-muted-foreground mb-0 mt-2">
+                            @Model.SuccessfulEvents / @Model.TotalEvents Events
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Last Entry Card -->
+        <div class="col-md-3">
+            @{
+                var lastEntryDisplay = Model.LastEntryDate.HasValue
+                    ? Model.LastEntryDate.Value.ToString("MMM dd, yyyy")
+                    : "No entries yet";
+                ViewData["Title"] = "Last Entry";
+                ViewData["Variant"] = "info";
+                ViewData["Body"] = $@"
+                    <div class='text-center'>
+                        <h4 class='mb-2'>{lastEntryDisplay}</h4>
+                        <p class='text-muted-foreground mb-0'>Most Recent Event</p>
+                    </div>";
+            }
+            <partial name="_Card" />
+        </div>
+    </div>
+
+    <!-- Category Cards Grid -->
+    <div class="row g-3">
+        @foreach (var categoryStat in Model.CategoryStats)
+        {
+            <div class="col-md-6 col-lg-3">
+                <div class="card category-card" style="cursor: pointer;" onclick="window.location='@Url.Action("Category", new { category = categoryStat.Category })'">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="icon-wrapper me-3">
+                                @{ ViewData["Icon"] = categoryStat.IconName; ViewData["IconClass"] = "icon icon-lg"; }
+                                <partial name="_Icon" />
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="card-title mb-0">@categoryStat.CategoryName</h5>
+                            </div>
+                            @if (categoryStat.EventCount > 0)
+                            {
+                                ViewData["Text"] = categoryStat.EventCount.ToString();
+                                ViewData["Variant"] = "primary";
+                                ViewData["Pill"] = true;
+                                <partial name="_Badge" />
+                            }
+                        </div>
+
+                        @if (categoryStat.EventCount > 0)
+                        {
+                            <div class="mb-2">
+                                @if (categoryStat.CriticalCount > 0)
+                                {
+                                    <span class="me-2">
+                                        ViewData["Text"] = $"{categoryStat.CriticalCount} Critical";
+                                        ViewData["Variant"] = "danger";
+                                        <partial name="_Badge" />
+                                    </span>
+                                }
+                                @if (categoryStat.HighCount > 0)
+                                {
+                                    <span>
+                                        ViewData["Text"] = $"{categoryStat.HighCount} High";
+                                        ViewData["Variant"] = "warning";
+                                        <partial name="_Badge" />
+                                    </span>
+                                }
+                            </div>
+
+                            <p class="text-muted-foreground small mb-0">
+                                Last entry: @(categoryStat.LastEntryDate.HasValue ? categoryStat.LastEntryDate.Value.ToString("MMM dd") : "N/A")
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="text-muted-foreground small mb-0">No events recorded</p>
+                        }
+
+                        <div class="mt-3">
+                            <a href="@Url.Action("Category", new { category = categoryStat.Category })" class="btn btn-sm btn-outline-primary w-100">
+                                @{ ViewData["Icon"] = "eye"; ViewData["IconClass"] = "icon icon-sm"; }
+                                <partial name="_Icon" />
+                                View Events
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .icon-wrapper {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--muted);
+        border-radius: var(--radius);
+    }
+
+    .category-card {
+        transition: all 0.2s ease;
+        border: 1px solid var(--border);
+    }
+
+    .category-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-lg);
+        border-color: var(--primary);
+    }
+</style>

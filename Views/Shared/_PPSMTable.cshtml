@@ -1,0 +1,132 @@
+@*
+    PPSM Table Component
+    Displays Ports, Protocols, and Services Management data with dark/light mode support
+    Usage: <partial name="_PPSMTable" model="ppsmEntries" />
+*@
+@model IEnumerable<Compliance_Tracker.Models.PPSM>
+
+@if (Model != null && Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table-themed table-hover table-sm">
+            <thead>
+                <tr>
+                    <th>Port</th>
+                    <th>Protocol</th>
+                    <th>Service Name</th>
+                    <th>Status</th>
+                    <th>Direction</th>
+                    <th>Risk Level</th>
+                    <th>Approved</th>
+                    <th>Asset</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ppsm in Model.OrderBy(p => p.PortNumber))
+                {
+                    <tr>
+                        <td><strong>@ppsm.PortNumber</strong></td>
+                        <td><span class="badge bg-secondary">@ppsm.Protocol</span></td>
+                        <td>
+                            <div class="d-flex flex-column">
+                                <strong>@ppsm.ServiceName</strong>
+                                @if (!string.IsNullOrEmpty(ppsm.ServiceDescription))
+                                {
+                                    <small class="text-muted-foreground">@ppsm.ServiceDescription</small>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            @{
+                                var statusBadge = ppsm.Status switch
+                                {
+                                    PortStatus.Open => "bg-success",
+                                    PortStatus.Closed => "bg-secondary",
+                                    PortStatus.Filtered => "bg-warning",
+                                    PortStatus.PendingApproval => "bg-info",
+                                    PortStatus.PendingClosure => "bg-warning",
+                                    _ => "bg-secondary"
+                                };
+                            }
+                            <span class="badge @statusBadge">@ppsm.Status.ToString()</span>
+                        </td>
+                        <td>
+                            @{
+                                var directionIcon = ppsm.Direction switch
+                                {
+                                    TrafficDirection.Inbound => "↓",
+                                    TrafficDirection.Outbound => "↑",
+                                    TrafficDirection.Bidirectional => "↕",
+                                    _ => "-"
+                                };
+                            }
+                            <span title="@ppsm.Direction">@directionIcon @ppsm.Direction</span>
+                        </td>
+                        <td>
+                            @{
+                                var riskBadge = ppsm.RiskLevel switch
+                                {
+                                    RiskLevel.Low => "bg-success",
+                                    RiskLevel.Medium => "bg-warning",
+                                    RiskLevel.High => "bg-danger",
+                                    RiskLevel.Critical => "bg-danger",
+                                    _ => "bg-secondary"
+                                };
+                            }
+                            <span class="badge @riskBadge">@ppsm.RiskLevel</span>
+                        </td>
+                        <td>
+                            @if (ppsm.IsApproved)
+                            {
+                                <span class="badge bg-success" title="Approved on @ppsm.ApprovalDate?.ToLocalTime().ToString("MM/dd/yyyy")">
+                                    <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">No</span>
+                            }
+                        </td>
+                        <td>
+                            @if (ppsm.Asset != null)
+                            {
+                                <a asp-controller="Assets" asp-action="Details" asp-route-id="@ppsm.AssetId" class="text-primary">
+                                    @ppsm.Asset.Name
+                                </a>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a asp-controller="PPSM" asp-action="Details" asp-route-id="@ppsm.Id" class="btn btn-sm btn-outline-primary" title="View Details">
+                                    <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </a>
+                                <a asp-controller="PPSM" asp-action="Edit" asp-route-id="@ppsm.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                    <svg class="icon icon-only" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                                    </svg>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="alert alert-info mb-0">
+        <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        No PPSM entries found for this site.
+    </div>
+}
